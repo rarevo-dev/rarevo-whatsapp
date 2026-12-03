@@ -19,4 +19,8 @@ test('falls back per category', () => {
   assert.match(suggestion('template', 'REJECTED: INVALID_FORMAT'), /resubmit|submit again/);
   assert.match(suggestion('automation', 'something'), /Executions/);
 });
-test('has six categories', () => assert.equal(CATEGORIES.length, 6));
+test('has the error categories the Errors page shows', () => {
+  const keys = CATEGORIES.map(c => c.key);
+  for (const k of ['number', 'message', 'automation', 'template']) assert.ok(keys.includes(k), k);
+  assert.strictEqual(new Set(keys).size, keys.length, 'no duplicate categories');
+});
