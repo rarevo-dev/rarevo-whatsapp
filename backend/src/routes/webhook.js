@@ -530,6 +530,14 @@ router.post('/webhook/whatsapp', async (req, res) => {
         } catch (e) { console.error('[webhook] ad referral log failed:', e.message); }
       }
 
+      // Marketing categories: tag each incoming text with the category it matches
+      // (same pre-filled wording or keywords) before automations run, so a
+      // "Message category" trigger can answer it.
+      for (const r of allRecords) {
+        if (r.direction !== 'incoming' || r.isDuplicate || ['status', 'reaction'].includes(r.message_type) || !r.message_body) continue;
+        try { await require('../services/categoryStore').tagMessage(r); } catch (e) { console.error('[webhook] category tag failed:', e.message); }
+      }
+
       if (!automationsEnabled) {
         for (const r of allRecords) if (r.direction === 'incoming' && !['status', 'reaction'].includes(r.message_type)) await setOutcome(r, 'paused_business');
       }
