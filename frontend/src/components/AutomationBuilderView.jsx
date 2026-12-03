@@ -355,6 +355,38 @@ const VarTextarea = ({ value, onChange, style, ...p }) => {
   );
 };
 
+// Picks which Marketing categories start this automation (none = every category).
+function CategoryTriggerFields({ node, onUpdateNode }) {
+  const [cats, setCats] = useState(null);
+  const [err, setErr] = useState("");
+  useEffect(() => { api.marketing.categories(30).then(r => setCats(r.categories || [])).catch(e => { setErr(e.message); setCats([]); }); }, []);
+  const ids = (Array.isArray(node.categoryIds) ? node.categoryIds : []).map(String);
+  const toggle = (c) => {
+    const id = String(c.id);
+    const next = ids.includes(id) ? ids.filter(x => x !== id) : [...ids, id];
+    const names = (cats || []).filter(x => next.includes(String(x.id))).map(x => x.name);
+    onUpdateNode(node.id, { categoryIds: next, categoryNames: names, sub: names.length ? `Message in "${names.join('", "')}"` : 'Message in any marketing category' });
+  };
+  return (<>
+    <Field label="Categories" hint={ids.length ? `${ids.length} selected — starts only for messages in these categories.` : "None selected = any category. Categories are made on the Marketing page (Repeated messages → Make a category)."}>
+      {err ? <Alert kind="warn">{err}</Alert> : cats === null ? <div style={{ fontSize:12, color:C.muted }}>Loading categories…</div> : cats.length === 0 ? (
+        <Alert kind="info">No categories yet. Open <b>Marketing</b> in the sidebar, find a repeated message and press <b>Make a category</b>.</Alert>
+      ) : (
+        <div style={{ display:"flex", flexDirection:"column", gap:5, maxHeight:220, overflowY:"auto", border:`1px solid ${C.cardBorder}`, borderRadius:3, padding:6, background:"#fff" }}>
+          {cats.map(c => { const on = ids.includes(String(c.id)); return (
+            <label key={c.id} style={{ display:"flex", alignItems:"center", gap:9, padding:"6px 8px", borderRadius:3, cursor:"pointer", background: on ? C.brandBg : "transparent", opacity: c.active ? 1 : .6 }}>
+              <input type="checkbox" checked={on} onChange={() => toggle(c)} style={{ accentColor: C.brand, cursor:"pointer" }} />
+              <span style={{ width:10, height:10, borderRadius:2, background:c.color, flexShrink:0 }} />
+              <span style={{ fontSize:12, fontWeight:600, color: on ? C.brandDark : C.text1, flex:1 }}>{c.name}{!c.active ? " (paused)" : ""}</span>
+              <span style={{ fontSize:11, color:C.muted }}>{c.contacts} customers / 30 days</span>
+            </label>); })}
+        </div>
+      )}
+    </Field>
+    <Alert kind="info">Tip: a category can also start an automation by itself — Marketing → Categories → <b>Reply with automation</b>.</Alert>
+  </>);
+}
+
 const Field = ({ label, hint, children, style }) => (
   <div style={{ marginBottom:13, ...style }}>
     {label && <div style={{ fontSize:11, fontWeight:600, color:C.text3, marginBottom:5, fontFamily:"'DM Sans'" }}>{label}</div>}
@@ -427,6 +459,10 @@ export const getTriggerDisplay = (n) => {
   if (tk === 'qr') return { title: 'Trigger: QR Scan', sub: 'When contact scans a printed QR code' };
   if (tk === 'newContact') return { title: 'Trigger: New Contact', sub: 'First-time message from a new contact' };
   if (tk === 'anyMessage') return { title: 'Trigger: Any Message', sub: 'Fires on every inbound message' };
+  if (tk === 'category') {
+    const names = Array.isArray(n.categoryNames) ? n.categoryNames.filter(Boolean) : [];
+    return { title: 'Trigger: Message Category', sub: names.length ? `Message in "${names.join('", "')}"` : 'Message in any marketing category' };
+  }
   if (tk === 'adClick') {
     const kw = (n.keyword || '').trim();
     return { title: 'Trigger: Meta Ad', sub: kw ? `From a Click-to-WhatsApp ad or text "${kw}"` : 'Customer came from a Click-to-WhatsApp ad' };
@@ -1024,6 +1060,8 @@ const BLOCK_GROUPS = [
       defaults:{ triggerKind:"newContact", onlyFirstEver:true, title:"Trigger: New Contact", sub:"First-time message from a new contact", summary:"Welcome every new customer" } },
     { name:"Meta Ad (Click-to-WhatsApp)", type:"trigger", icon:IC.zap, desc:"Customer came from your Facebook/Instagram ad",
       defaults:{ triggerKind:"adClick", keyword:"", matchType:"contains", requireAdReferral:false, title:"Trigger: Meta Ad", sub:"Customer came from a Click-to-WhatsApp ad", summary:"Reply to ad leads" } },
+    { name:"Message Category (Marketing)", type:"trigger", icon:IC.tag || IC.zap, desc:"Message matches a category (same pre-filled text / keywords)",
+      defaults:{ triggerKind:"category", categoryIds:[], categoryNames:[], title:"Trigger: Message Category", sub:"Message in any marketing category", summary:"Reply to a marketing category" } },
     { name:"Any Message", type:"trigger", icon:IC.msg, desc:"Any text no keyword matched",
       defaults:{ triggerKind:"anyMessage", skipIfInFlow:true, title:"Trigger: Any Message", sub:"Every incoming message", summary:"Fallback reply" } },
   ]},
@@ -2098,6 +2136,12 @@ const SettingsPanel = ({ node, nodes=[], edges=[], onUpdateNode=()=>{}, onDelete
         title: "New contact created",
         body: "Fires the first time an unknown WhatsApp number messages your business number. Use this for welcome flows, opt-in capture, GDPR/DPDP consent, or any first-time greeting."
       },
+      category: {
+        icon: IC.tag || IC.zap, color: "#0F6E56", bg: "#E7F6F1", border: "#9FD8C5",
+        source: "wa", sourceLabel: "WhatsApp inbound message webhook (Marketing categories)",
+        title: "Message category (Marketing)",
+        body: "Starts when a customer's message falls in one of your Marketing categories: the same pre-filled text from an ad, QR code, Instagram or website link, or one of the category's keywords. Manage categories on the Marketing page."
+      },
       adClick: {
         icon: IC.zap, color: "#1877F2", bg: "#E7F0FD", border: "#9EC3F7",
         source: "wa", sourceLabel: "WhatsApp inbound message webhook (Meta ad referral)",
@@ -2304,6 +2348,10 @@ const SettingsPanel = ({ node, nodes=[], edges=[], onUpdateNode=()=>{}, onDelete
       </>);
     }
 
+    else if (tk === "category") {
+      kindFields = (<CategoryTriggerFields node={node} onUpdateNode={onUpdateNode} />);
+    }
+
     else if (tk === "adClick") {
       const keyword = node.keyword || "";
       const adIds = node.adIds || "";
@@ -2479,19 +2527,21 @@ const SettingsPanel = ({ node, nodes=[], edges=[], onUpdateNode=()=>{}, onDelete
       </div>
 
       <Field label="Trigger type" hint="Meta ad: customer came from your Click-to-WhatsApp ad. Keyword: a specific word. New contact: welcome message for first-time customers. Any message: every incoming message.">
-        <Select value={["keyword","newContact","anyMessage","adClick"].includes(tk) ? tk : "keyword"} style={{ fontWeight:600 }}
+        <Select value={["keyword","newContact","anyMessage","adClick","category"].includes(tk) ? tk : "keyword"} style={{ fontWeight:600 }}
           onChange={e => {
             const k = e.target.value;
             const kw = (node.keyword || '').trim();
             const meta = k === 'newContact' ? { title: 'Trigger: New Contact', sub: 'First-time message from a new contact' }
               : k === 'anyMessage' ? { title: 'Trigger: Any Message', sub: 'Every incoming message' }
               : k === 'adClick' ? { title: 'Trigger: Meta Ad', sub: 'Customer came from a Click-to-WhatsApp ad', matchType: node.matchType || 'contains' }
+              : k === 'category' ? { title: 'Trigger: Message Category', sub: 'Message in any marketing category', categoryIds: node.categoryIds || [], categoryNames: node.categoryNames || [] }
               : { title: kw ? `Trigger: ${kw} keyword` : 'Trigger: Keyword', sub: kw ? `When contact sends "${kw}"` : 'When a contact sends a specific keyword' };
             onUpdateNode(node.id, { triggerKind: k, ...meta });
           }}>
           <option value="keyword">Keyword: customer sends a specific word</option>
           <option value="newContact">New contact: welcome first-time customers</option>
           <option value="adClick">Meta ad: customer came from my Facebook/Instagram ad</option>
+          <option value="category">Message category: same pre-filled text / keywords (Marketing)</option>
           <option value="anyMessage">Any message: every incoming message</option>
         </Select>
       </Field>
@@ -2549,7 +2599,7 @@ const SettingsPanel = ({ node, nodes=[], edges=[], onUpdateNode=()=>{}, onDelete
 
       {kindFields}
 
-      {["keyword","newContact","anyMessage","adClick"].includes(tk) && (() => {
+      {["keyword","newContact","anyMessage","adClick","category"].includes(tk) && (() => {
         const rl = node.runLimit || "always";
         return (
           <Field label="Run limits (optional)" hint="Default: reply every time the message matches. Change only if you want to limit repeats.">
@@ -3430,6 +3480,13 @@ const PhonePreview = ({ onClose, nodes = [], edges = [], templates = [], teamMem
     } else if (tk === "newContact") {
       firstItem = { from:"user", text:"Hello", time: now() };
       setConv([{ from:"system", text:"[New Contact] First time messaging this number", time: now() }, firstItem]);
+      const next = resolveNext(trigger.id);
+      if (next) sched(() => playNode(next, runId), 700);
+      else setEnded(true);
+      return;
+    } else if (tk === "category") {
+      firstItem = { from:"user", text: "Hello! Can I get more info on this?", time: now() };
+      setConv([{ from:"system", text:`[Category] ${(trigger.categoryNames || []).join(', ') || 'Any marketing category'}`, time: now() }, firstItem]);
       const next = resolveNext(trigger.id);
       if (next) sched(() => playNode(next, runId), 700);
       else setEnded(true);
