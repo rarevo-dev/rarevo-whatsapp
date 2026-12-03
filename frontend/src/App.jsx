@@ -35,7 +35,7 @@ const VALID_PAGES = new Set([
   'home', 'chatbot-builder', 'template-builder', 'chats', 'records',
   'contacts', 'pipelines', 'bulk-message', 'admin-settings', 'media-library', 'about',
   'ai-agent-builder', 'businesses', 'team', 'health', 'storage', 'business-storage', 'business-team', 'leads',
-  'follow-ups', 'reports', 'platform-reports', 'customer',
+  'follow-ups', 'marketing', 'reports', 'platform-reports', 'customer',
 ]);
 
 // Pages that work without a selected business (platform level).
