@@ -1,6 +1,6 @@
 import {
   Home, Zap, LayoutTemplate, MessageCircle, Users,
-  Megaphone, Image as ImageIcon, Info, KanbanSquare, Bot,
+  Megaphone, Target, Image as ImageIcon, Info, KanbanSquare, Bot,
   ChevronLeft, ChevronRight, Building2, ArrowLeft, ClipboardList, HardDrive, Shield, Inbox, ListChecks, BarChart3, AlertTriangle,
 } from 'lucide-react';
 import { C, FONT } from '../constants.js';
@@ -18,6 +18,7 @@ export const NAV_ITEMS = [
   { id: 'follow-ups', label: 'Follow-ups', Icon: ListChecks, need: ['automations.view', 'customers.view'] },
   { id: 'contacts', label: 'Contacts', Icon: Users, need: ['customers.view'] },
   { id: 'pipelines', label: 'Pipelines', Icon: KanbanSquare, need: ['customers.view'] },
+  { id: 'marketing', label: 'Marketing', Icon: Target, need: ['automations.view', 'campaigns.view'] },
   { id: 'bulk-message', label: 'Bulk Message', Icon: Megaphone, need: ['campaigns.view'] },
   { id: 'reports', label: 'Reports', Icon: BarChart3, need: ['reports.view', 'analytics.view'] },
   { id: 'health', label: 'Errors', Icon: AlertTriangle, need: ['errors.view'] },
