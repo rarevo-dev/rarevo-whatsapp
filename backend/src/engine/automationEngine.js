@@ -1487,7 +1487,7 @@ async function evaluateTriggers(messageRecord) {
       } catch (e) { return false; }
     };
 
-    const buckets = { adClick: [], newContact: [], keyword: [], anyMessage: [] };
+    const buckets = { adClick: [], category: [], newContact: [], keyword: [], anyMessage: [] };
     for (const automation of automations) {
       const config = automation.config || {};
       const nodes = config.nodes || [];
@@ -1532,6 +1532,28 @@ async function evaluateTriggers(messageRecord) {
       const kwHit = kws.length > 0 && !!matchesAnyKeyword(messageRecord.message_body, { ...triggerNode, matchType: triggerNode.matchType || 'contains' });
       const fire = triggerNode.requireAdReferral ? (fromAd && (kws.length === 0 || kwHit)) : (fromAd || kwHit);
       if (fire && await run(automation, triggerNode, 'ad', fromAd ? `Meta ad ${referral.source_id || ''}` : 'Ad keyword')) return executions;
+    }
+
+    // 1b. Message category (marketing): the message matched a saved category
+    //     (same pre-filled wording or keywords). A "Message category" trigger
+    //     with no categories chosen listens to every category. A category can
+    //     also name its automation directly (Marketing page → Categories).
+    const catId = messageRecord.category_id != null ? String(messageRecord.category_id) : '';
+    if (catId) {
+      const why = `Category ${messageRecord.category_name || catId}`;
+      for (const { automation, triggerNode } of buckets.category) {
+        const ids = (Array.isArray(triggerNode.categoryIds) ? triggerNode.categoryIds : String(triggerNode.categoryIds || '').split(/[,\s]+/))
+          .map(x => String(x).trim()).filter(Boolean);
+        if (ids.length && !ids.includes(catId)) continue;
+        if (await run(automation, triggerNode, 'category', why)) return executions;
+      }
+      const linkedId = messageRecord.category_automation_id != null ? String(messageRecord.category_automation_id) : '';
+      const linked = linkedId && automations.find(a => String(a.id) === linkedId);
+      if (linked && !buckets.category.some(b => b.automation === linked)) {
+        const tn = ((linked.config || {}).nodes || []).find(n => n.type === 'trigger');
+        const acc = tn && Array.isArray(tn.triggerAccounts) ? tn.triggerAccounts : [];
+        if (tn && (!acc.length || acc.includes(messageRecord.wa_number)) && await run(linked, tn, 'category', why + ' (linked)')) return executions;
+      }
     }
 
     // 2. New contact (welcome) — first-ever message only.
