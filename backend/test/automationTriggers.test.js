@@ -92,3 +92,27 @@ test('no keyword match and no fallback → no reply', async () => {
   assert.deepStrictEqual(state.executed, []);
   assert.strictEqual(r.length, 0);
 });
+
+test('message category trigger: fires for its categories, beats welcome + keyword, any-category works', async () => {
+  reset([bot(1, { triggerKind: 'newContact' }), bot(2, { triggerKind: 'keyword', keyword: 'hello' }), bot(5, { triggerKind: 'category', categoryIds: ['7'] })], { incomingCount: 1 });
+  await engine.evaluateTriggers(msg('hello want jute bags', { category_id: 7, category_name: 'Jute ad' }));
+  assert.deepStrictEqual(state.executed, [5]);
+  reset([bot(5, { triggerKind: 'category', categoryIds: ['8'] }), bot(2, { triggerKind: 'keyword', keyword: 'hello' })]);
+  await engine.evaluateTriggers(msg('hello', { category_id: 7 }));
+  assert.deepStrictEqual(state.executed, [2], 'other category → falls through to keyword');
+  reset([bot(6, { triggerKind: 'category' })]);
+  await engine.evaluateTriggers(msg('x', { category_id: 3 }));
+  assert.deepStrictEqual(state.executed, [6], 'no categories chosen = every category');
+  reset([bot(6, { triggerKind: 'category' })]);
+  await engine.evaluateTriggers(msg('x'));
+  assert.deepStrictEqual(state.executed, [], 'uncategorised message never fires a category trigger');
+});
+
+test('category linked to an automation runs it; ad trigger still wins first', async () => {
+  reset([bot(9, { triggerKind: 'keyword', keyword: 'zzz' })]);
+  await engine.evaluateTriggers(msg('hello', { category_id: 4, category_automation_id: 9 }));
+  assert.deepStrictEqual(state.executed, [9]);
+  reset([bot(3, { triggerKind: 'adClick' }), bot(9, { triggerKind: 'keyword', keyword: 'zzz' })]);
+  await engine.evaluateTriggers(msg('hello', { referral: { source_id: 'AD1' }, category_id: 4, category_automation_id: 9 }));
+  assert.deepStrictEqual(state.executed, [3]);
+});
