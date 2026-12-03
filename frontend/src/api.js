@@ -259,6 +259,23 @@ export const api = {
     retryFailed: (id) => req(`/broadcasts/${id}/retry-failed`, { method: 'POST' }),
     test: (id, testNumber) => req(`/broadcasts/${id}/test`, { method: 'POST', body: JSON.stringify({ test_number: testNumber }) }),
   },
+  // Marketing page: repeated messages, categories, Meta ads, numbers.
+  marketing: {
+    summary: (days = 30) => req(`/marketing/summary?days=${days}`),
+    formats: (days = 30, min = 3, threshold = 0.8) => req(`/marketing/formats?days=${days}&min=${min}&threshold=${threshold}`),
+    categories: (days = 30) => req(`/marketing/categories?days=${days}`),
+    createCategory: (data) => req('/marketing/categories', { method: 'POST', body: JSON.stringify(data) }),
+    updateCategory: (id, data) => req(`/marketing/categories/${id}`, { method: 'PUT', body: JSON.stringify(data) }),
+    deleteCategory: (id) => req(`/marketing/categories/${id}`, { method: 'DELETE' }),
+    rescan: (days = 30) => req('/marketing/categories/rescan', { method: 'POST', body: JSON.stringify({ days }) }),
+    testMessage: (text) => req('/marketing/categories/test', { method: 'POST', body: JSON.stringify({ text }) }),
+    categoryContacts: (id, days = 30) => req(`/marketing/categories/${id}/contacts?days=${days}`),
+    ads: (days = 30) => req(`/marketing/ads?days=${days}`),
+    renameAd: (adId, data) => req(`/marketing/ads/${encodeURIComponent(adId)}`, { method: 'PUT', body: JSON.stringify(data) }),
+    numbers: (params) => req(`/marketing/numbers?${new URLSearchParams(params)}`),
+    // Plain link (download): the business travels as ?businessId= like other exports.
+    numbersCsvUrl: (params) => `/api/marketing/numbers.csv?${new URLSearchParams({ ...params, businessId: getBusinessId() })}`,
+  },
   chatbots: {
     list: () => req('/chatbots'),
     get: (id) => req(`/chatbots/${id}`),
