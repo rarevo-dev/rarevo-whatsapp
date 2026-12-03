@@ -15,6 +15,7 @@ import StoragePage from './pages/StoragePage.jsx';
 import BusinessTeamPage from './pages/BusinessTeamPage.jsx';
 import LeadsPage from './pages/LeadsPage.jsx';
 import FollowUpSequencePage from './pages/FollowUpSequencePage.jsx';
+import MarketingPage from './pages/MarketingPage.jsx';
 import ReportsPage from './pages/ReportsPage.jsx';
 import CustomerPage from './pages/CustomerPage.jsx';
 import TemplateBuilderPage from './pages/TemplateBuilderPage.jsx';
@@ -180,6 +181,7 @@ export default function App() {
       case 'reports': return <ReportsPage mode="business" user={user} bizActions={bizActions || []} />;
       case 'platform-reports': return <ReportsPage mode="platform" user={user} onOpenBusiness={openBusiness} />;
       case 'follow-ups': return <FollowUpSequencePage user={user} bizActions={bizActions || []} />;
+      case 'marketing': return <MarketingPage navigate={navigate} />;
       case 'business-team': return <BusinessTeamPage user={user} bizActions={bizActions || []} />;
       case 'businesses': return <BusinessesPage user={user} onOpenBusiness={openBusiness} onNavigate={navigate} />;
       case 'records': return <RecordsPage navigate={navigate} />;
