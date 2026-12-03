@@ -209,6 +209,7 @@ app.use('/api', businessTeamRouter); // business-owned team + audit log
 app.use('/api', leadsRouter); // leads, imports, website forms
 const { router: followUpsRouter } = require('./routes/followUps');
 app.use('/api', followUpsRouter); // follow-up sequences
+app.use('/api', require('./routes/marketing').router); // marketing: repeated messages, categories, ads, numbers
 
 // Error handler
 app.use((err, req, res, next) => {
