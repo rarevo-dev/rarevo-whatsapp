@@ -179,7 +179,7 @@ function AddBusinessWizard({ onClose, onCreated, onAddAnother, canPickTeam }) {
   const [test, setTest] = useState(null);
   const [testing, setTesting] = useState(false);
   const [templates, setTemplates] = useState([]);
-  const [autoOn, setAutoOn] = useState(true);
+  const [autoOn, setAutoOn] = useState(false); // no starter automation unless the admin asks for one
   const [autoName, setAutoName] = useState('');
   const [templateId, setTemplateId] = useState('');
   const [users, setUsers] = useState([]);

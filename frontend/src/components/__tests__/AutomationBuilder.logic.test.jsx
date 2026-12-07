@@ -162,7 +162,7 @@ describe('makeNode', () => {
   it('creates handoff node with defaults', () => {
     const n = makeNode('handoff', 0, 0, 'n1', []);
     expect(n.type).toBe('handoff');
-    expect(n.assignMode).toBe('specific');
+    expect(n.assignMode).toBe('first_accept');
     expect(n.priority).toBe('high');
   });
 

@@ -1487,7 +1487,7 @@ async function evaluateTriggers(messageRecord) {
       } catch (e) { return false; }
     };
 
-    const buckets = { adClick: [], category: [], newContact: [], keyword: [], anyMessage: [] };
+    const buckets = { adClick: [], category: [], newContact: [], keyword: [], returningContact: [], anyMessage: [] };
     for (const automation of automations) {
       const config = automation.config || {};
       const nodes = config.nodes || [];
@@ -1574,6 +1574,15 @@ async function evaluateTriggers(messageRecord) {
     hits.sort((x, y) => y.score - x.score);
     for (const h of hits) {
       if (await run(h.automation, h.triggerNode, 'keyword', `Keyword match "${h.hit}"`)) return executions;
+    }
+
+    // 3b. Returning customer — has messaged this number before. After keywords so a
+    //     specific keyword reply still wins; skipped while another flow is running.
+    if (buckets.returningContact.length && !(await isFirstEver())) {
+      for (const { automation, triggerNode } of buckets.returningContact) {
+        if (triggerNode.skipIfInFlow !== false && await inAnotherFlow()) continue;
+        if (await run(automation, triggerNode, 'returningContact', 'Returning customer')) return executions;
+      }
     }
 
     // 4. Any message — optional fallback (only if you created one).

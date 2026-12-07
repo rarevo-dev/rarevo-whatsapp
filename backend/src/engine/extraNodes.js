@@ -133,6 +133,21 @@ async function executeHandoffNode(client, executionId, node, context, { logStep 
   const ids = (Array.isArray(node.assigned) ? node.assigned : []).map(Number).filter(Boolean);
   const { getBusinessId, runAsPlatform } = require('../tenant');
   const bid = getBusinessId();
+  // "Talk to Support": offer the chat to the chosen members (or the whole team) at once;
+  // the first to press Accept gets it and it opens for them (services/chatRequests.js).
+  if ((node.assignMode || 'specific') === 'first_accept') {
+    if (!wa || !phone) {
+      return logStep(client, executionId, node, { assigned: ids, mode: 'first_accept' }, { error: 'No conversation to hand off' }, 'error', 'No conversation to hand off');
+    }
+    const reason = [node.internalNote, context.trigger_data && context.trigger_data.message_body && `Last message: "${String(context.trigger_data.message_body).slice(0, 200)}"`]
+      .filter(Boolean).join(' · ') || 'Customer asked to talk to support';
+    const { request, created } = await require('../services/chatRequests').openRequest({
+      waNumber: wa, contactNumber: phone, reason, source: 'automation', candidateUserIds: ids,
+    });
+    const output = { mode: 'first_accept', requestId: request ? request.id : null, alreadyWaiting: !created, aiPaused: true,
+      message: created ? 'Offered to the team: first to accept gets the chat' : 'Already waiting for a team member' };
+    return logStep(client, executionId, node, { assigned: ids, mode: 'first_accept' }, output, 'success');
+  }
   // Eligible = chosen people (or everyone who can reply to chats) who are active in this business.
   const { rows: members } = await runAsPlatform(() => pool.query(
     `SELECT u.id, u.display_name AS name, m.role FROM coexistence.business_members m JOIN coexistence.forgecrm_users u ON u.id = m.user_id
@@ -142,7 +157,7 @@ async function executeHandoffNode(client, executionId, node, context, { logStep 
       ORDER BY u.id`, [bid, ids]));
   let pick = null;
   if (members.length) {
-    if ((node.assignMode || 'specific') === 'least_busy' || node.assignMode === 'round_robin') {
+    if ((node.assignMode || 'specific') === 'least_busy' || node.assignMode === 'round_robin' || node.assignMode === 'round-robin') {
       const { rows: load } = await client.query(
         `SELECT assigned_user_id AS id, COUNT(*)::int n FROM coexistence.contacts WHERE assigned_user_id = ANY($1::bigint[]) GROUP BY 1`, [members.map(m => m.id)]);
       const n = Object.fromEntries(load.map(r => [r.id, r.n]));

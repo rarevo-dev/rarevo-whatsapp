@@ -49,76 +49,50 @@ function StatusBadge({ status }) {
   );
 }
 
-// Ready-made starters so a new automation isn't an empty canvas.
+// New automations start from the trigger the user picks: no pre-filled content.
 const uid = () => 'n' + Math.random().toString(36).slice(2, 9);
+const TRIGGER_TEXT = {
+  newContact:       { title: 'Trigger: New Customer', sub: 'First-ever message from this number' },
+  returningContact: { title: 'Trigger: Returning Customer', sub: 'Customer who has messaged before' },
+  adClick:          { title: 'Trigger: Meta Ad', sub: 'Customer came from a Click-to-WhatsApp ad' },
+  category:         { title: 'Trigger: Message Category', sub: 'Message in any marketing category' },
+  anyMessage:       { title: 'Trigger: Any Message', sub: 'Every incoming message' },
+};
 function triggerNode(kind, keyword = '', matchType = 'exact', extra = {}) {
-  const t = kind === 'adClick' ? { title: 'Trigger: Meta Ad', sub: keyword ? `From a Click-to-WhatsApp ad or text "${keyword}"` : 'Customer came from a Click-to-WhatsApp ad' }
-    : kind === 'newContact' ? { title: 'Trigger: New Contact', sub: 'First-time message from a new contact' }
-    : kind === 'anyMessage' ? { title: 'Trigger: Any Message', sub: 'Every incoming message' }
-    : { title: keyword ? `Trigger: ${keyword} keyword` : 'Trigger: Keyword', sub: keyword ? `When contact sends "${keyword}"` : 'When a contact sends a specific keyword' };
-  return { id: uid(), type: 'trigger', x: 80, y: 120, ...t, triggerKind: kind, keyword, matchType, caseSensitive: false, onlyFirstEver: true, skipIfInFlow: true, ...extra };
+  const t = TRIGGER_TEXT[kind]
+    || { title: keyword ? `Trigger: ${keyword} keyword` : 'Trigger: Keyword', sub: keyword ? `When contact sends "${keyword}"` : 'When a contact sends a specific keyword' };
+  return { id: uid(), type: 'trigger', x: 80, y: 120, ...t, triggerKind: kind, keyword, matchType, caseSensitive: false, onlyFirstEver: true, skipIfInFlow: true,
+    ...(kind === 'category' ? { categoryIds: [], categoryNames: [] } : {}),
+    ...(kind === 'returningContact' ? { runLimit: 'cooldown', cooldownHours: 24 } : {}), ...extra };
 }
-function textNode(body, y = 120) {
-  return { id: uid(), type: 'message', x: 400, y, title: 'Message', sub: 'Text reply', templateId: '', bindings: {},
-    messageMode: 'direct', directType: 'text', directData: { body } };
-}
-function buttonsNode(body, buttons) {
-  return { id: uid(), type: 'message', x: 400, y: 120, title: 'Welcome menu', sub: 'Message with buttons', templateId: '', bindings: {},
-    messageMode: 'direct', directType: 'quick_reply', directData: { body, buttons: buttons.map((t, i) => ({ id: `btn_${i}`, title: t })) } };
-}
-const flow = (a, b) => ({ nodes: [a, b].filter(Boolean), edges: b ? [{ from: a.id, to: b.id, fromHandle: 'default' }] : [] });
 
 const STARTERS = [
-  { key: 'ad', label: 'Meta ad leads (Click-to-WhatsApp)', desc: 'Customer taps your Facebook/Instagram ad and sends the prefilled text → instant reply with buttons. Also creates one reply per button.' },
-  { key: 'welcome', label: 'Welcome new customers', desc: 'Sends a welcome with buttons to every new customer (any first message, incl. ads). Also creates one reply per button.' },
-  { key: 'keyword', label: 'Keyword reply', desc: 'Customer message contains a word (e.g. price, rate) → one automatic reply. Messages that match nothing get no reply.' },
-  { key: 'blank', label: 'Blank', desc: 'Start with only a keyword trigger and build it yourself.' },
+  { key: 'newContact', label: 'New customer', desc: 'Their very first message to this WhatsApp number.' },
+  { key: 'returningContact', label: 'Returning customer', desc: 'Someone who has messaged you before writes again.' },
+  { key: 'adClick', label: 'Came from a Meta ad', desc: 'Click-to-WhatsApp ad, or the ad’s pre-filled text.' },
+  { key: 'category', label: 'Message category', desc: 'Message matches a category (e.g. the same ad text). Manage categories in Marketing.' },
+  { key: 'keyword', label: 'Keyword', desc: 'Message contains a word you choose, e.g. price.' },
+  { key: 'anyMessage', label: 'Any message', desc: 'Fallback for messages nothing else answered.' },
 ];
 
 function NewAutomationModal({ open, onClose, onCreate }) {
   const [name, setName] = useState('');
   const [description, setDescription] = useState('');
   const [creating, setCreating] = useState(false);
-  const [starter, setStarter] = useState('ad');
-  const [welcomeText, setWelcomeText] = useState('👋 Welcome to Rarevo! What are you looking for? Tap an option below.');
-  const [buttons, setButtons] = useState(['Bags', 'Marketing', 'Website']);
-  const [replies, setReplies] = useState({
-    Bags: '👜 We make laptop, travel and custom printed bags. Share the type and quantity you need and we will send prices.',
-    Marketing: '📈 We offer Google Ads, Meta Ads, SEO, social media and lead generation. Share your business type and budget and our team will call you.',
-    Website: '🌐 We build business websites, e-commerce stores and booking platforms: https://rarevoindia.com',
-  });
-  const [keyword, setKeyword] = useState('PRICE');
-  const [replyText, setReplyText] = useState('Thanks for your message! Our team will get back to you shortly.');
-  const [activate, setActivate] = useState(true);
-  const [adText, setAdText] = useState('Hi! I want to know more');
+  const [starter, setStarter] = useState('newContact');
+  const [keyword, setKeyword] = useState('');
 
   if (!open) return null;
 
   const handleSubmit = async () => {
-    const nm = name.trim() || (starter === 'ad' ? 'Meta ad leads' : starter === 'welcome' ? 'Welcome new customers' : starter === 'keyword' ? `Reply: ${keyword}` : '');
-    if (!nm) { alert('Name is required'); return; }
+    const nm = name.trim();
+    if (!nm) { alert('Give the automation a name'); return; }
     if (starter === 'keyword' && !keyword.trim()) { alert('Enter the keyword'); return; }
-    const btns = buttons.map(b => b.trim()).filter(Boolean).slice(0, 3);
-    const withButtons = starter === 'welcome' || starter === 'ad';
-    if (withButtons && (!welcomeText.trim() || btns.length === 0)) { alert('Enter the welcome text and at least one button'); return; }
-    const limits = { runLimit: 'always' }; // reply every time it matches (no limit)
     setCreating(true);
-    const status = activate && starter !== 'blank' ? 'active' : 'draft';
     try {
-      let config;
-      if (starter === 'ad') config = flow(triggerNode('adClick', adText.trim(), 'contains', limits), buttonsNode(welcomeText.trim(), btns));
-      else if (starter === 'welcome') config = flow(triggerNode('newContact', '', 'exact', limits), buttonsNode(welcomeText.trim(), btns));
-      else if (starter === 'keyword') config = flow(triggerNode('keyword', keyword.trim(), 'contains'), textNode(replyText.trim()));
-      else config = flow(triggerNode('keyword', ''), null);
-      const data = await api.chatbots.create({ name: nm, description: description || null, status, trigger_type: starter === 'ad' ? 'adClick' : starter === 'welcome' ? 'newContact' : 'keyword', config });
-      // Welcome menu: one small automation per button (button text = exact keyword).
-      if (withButtons) {
-        for (const b of btns) {
-          const body = (replies[b] || `Thanks for choosing ${b}! Our team will share the details with you shortly.`).trim();
-          await api.chatbots.create({ name: `Button: ${b}`, description: `Reply when a customer taps "${b}" in "${nm}"`, status, trigger_type: 'keyword',
-            config: flow(triggerNode('keyword', b, 'exact'), textNode(body)) }).catch(() => {});
-        }
-      }
+      const t = triggerNode(starter, starter === 'keyword' ? keyword.trim() : '', starter === 'keyword' ? 'contains' : 'exact');
+      // Saved as a draft with only its trigger; the builder opens next to add the steps.
+      const data = await api.chatbots.create({ name: nm, description: description || null, status: 'draft', trigger_type: starter, config: { nodes: [t], edges: [] } });
       onCreate(data);
     } catch (err) {
       alert(err.message || 'Create failed');
@@ -132,6 +106,7 @@ function NewAutomationModal({ open, onClose, onCreate }) {
   const inpStyle = { border: '1.5px solid #D5D5D0', borderRadius: 3, padding: '9px 14px', fontSize: 13, fontFamily: FONT, width: '100%', background: 'var(--c-cardBg)', color: 'var(--c-text)', outline: 'none' };
   const btnPriStyle = { padding: '10px 22px', background: B.accent, color: '#fff', border: 'none', borderRadius: 3, fontSize: 13, fontWeight: 700, cursor: 'pointer', fontFamily: FONT };
   const btnGhostStyle = { padding: '10px 22px', background: 'var(--c-cardBg)', border: '1.5px solid #D5D5D0', borderRadius: 3, fontSize: 13, fontWeight: 600, cursor: 'pointer', fontFamily: FONT, color: '#444' };
+  const label = { fontSize: 12, fontWeight: 600, color: B.t3, display: 'block', marginBottom: 5, fontFamily: FONT };
 
   return (
     <div style={overlayStyle} onClick={onClose}>
@@ -140,70 +115,37 @@ function NewAutomationModal({ open, onClose, onCreate }) {
           <h2 style={{ fontSize: 18, fontWeight: 700, color: B.t1, margin: 0, fontFamily: FONT }}>New Automation</h2>
           <button onClick={onClose} style={{ background: 'none', border: 'none', cursor: 'pointer', color: B.t5 }}><X size={18} /></button>
         </div>
-        <div style={{ fontSize: 12, color: B.t5, marginBottom: 12, fontFamily: FONT }}>Pick a starter. You can change everything later in the builder.</div>
-        <div style={{ display: 'flex', flexDirection: 'column', gap: 6, marginBottom: 14 }}>
+        <div style={{ marginBottom: 12 }}>
+          <label style={label}>Name</label>
+          <input style={inpStyle} placeholder="e.g. Ad leads – bags" value={name} onChange={e => setName(e.target.value)} autoFocus />
+        </div>
+        <label style={label}>When should it start?</label>
+        <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 6, marginBottom: 14 }}>
           {STARTERS.map(st => (
-            <label key={st.key} style={{ display: 'flex', gap: 10, alignItems: 'flex-start', padding: '9px 11px', borderRadius: 3, cursor: 'pointer', fontFamily: FONT,
+            <label key={st.key} style={{ display: 'flex', gap: 8, alignItems: 'flex-start', padding: '9px 11px', borderRadius: 3, cursor: 'pointer', fontFamily: FONT,
               border: `1.5px solid ${starter === st.key ? B.accent : '#E5E5E0'}`, background: starter === st.key ? '#FEF2F2' : 'transparent' }}>
               <input type="radio" checked={starter === st.key} onChange={() => setStarter(st.key)} style={{ marginTop: 3 }} />
               <span><b style={{ fontSize: 13, color: B.t1 }}>{st.label}</b><br /><span style={{ fontSize: 11.5, color: B.t5 }}>{st.desc}</span></span>
             </label>
           ))}
         </div>
-        <div style={{ display: 'flex', flexDirection: 'column', gap: 12, maxHeight: '45vh', overflowY: 'auto', paddingRight: 4 }}>
-          <div>
-            <label style={{ fontSize: 12, fontWeight: 600, color: B.t3, display: 'block', marginBottom: 5, fontFamily: FONT }}>Name</label>
-            <input style={inpStyle} placeholder={starter === 'welcome' ? 'Welcome new customers' : starter === 'keyword' ? `Reply: ${keyword || 'PRICE'}` : 'e.g. My automation'} value={name} onChange={e => setName(e.target.value)} autoFocus />
+        {starter === 'keyword' && (
+          <div style={{ marginBottom: 12 }}>
+            <label style={label}>Keyword(s) — message contains (separate with commas)</label>
+            <input style={inpStyle} value={keyword} onChange={e => setKeyword(e.target.value)} placeholder="price, rate, cost" />
           </div>
-          {starter === 'ad' && (
-            <div>
-              <label style={{ fontSize: 12, fontWeight: 600, color: B.t3, display: 'block', marginBottom: 5, fontFamily: FONT }}>Ad prefilled text (Meta Ads Manager → Message template → Pre-filled message)</label>
-              <input style={inpStyle} value={adText} onChange={e => setAdText(e.target.value)} placeholder="Hi! I want to know more" />
-              <div style={{ fontSize: 11, color: B.t6, marginTop: 4, fontFamily: FONT }}>Fires when Meta marks the message as coming from an ad, or when it contains this text. Separate several with commas.</div>
-            </div>
-          )}
-          {(starter === 'welcome' || starter === 'ad') && (<>
-            <div>
-              <label style={{ fontSize: 12, fontWeight: 600, color: B.t3, display: 'block', marginBottom: 5, fontFamily: FONT }}>{starter === 'ad' ? 'Reply message' : 'Welcome message'}</label>
-              <textarea style={{ ...inpStyle, resize: 'vertical', lineHeight: 1.5 }} rows={3} value={welcomeText} onChange={e => setWelcomeText(e.target.value)} />
-            </div>
-            <div>
-              <label style={{ fontSize: 12, fontWeight: 600, color: B.t3, display: 'block', marginBottom: 5, fontFamily: FONT }}>Buttons (max 3, max 20 letters) and the reply for each</label>
-              {[0, 1, 2].map(i => (
-                <div key={i} style={{ display: 'flex', gap: 6, marginBottom: 6 }}>
-                  <input style={{ ...inpStyle, width: 130, flexShrink: 0 }} maxLength={20} placeholder={`Button ${i + 1}`} value={buttons[i] || ''}
-                    onChange={e => { const v = e.target.value; const old = buttons[i] || ''; setButtons(bs => { const n = [...bs]; n[i] = v; return n; });
-                      setReplies(r => { const n = { ...r }; if (old && old !== v) { n[v] = n[old]; delete n[old]; } return n; }); }} />
-                  <input style={inpStyle} placeholder="Reply when tapped" value={replies[buttons[i]] || ''} disabled={!buttons[i]}
-                    onChange={e => setReplies(r => ({ ...r, [buttons[i]]: e.target.value }))} />
-                </div>
-              ))}
-            </div>
-          </>)}
-          {starter === 'keyword' && (<>
-            <div>
-              <label style={{ fontSize: 12, fontWeight: 600, color: B.t3, display: 'block', marginBottom: 5, fontFamily: FONT }}>Keyword(s) — message contains (separate with commas)</label>
-              <input style={inpStyle} value={keyword} onChange={e => setKeyword(e.target.value)} placeholder="price, rate, cost" />
-            </div>
-            <div>
-              <label style={{ fontSize: 12, fontWeight: 600, color: B.t3, display: 'block', marginBottom: 5, fontFamily: FONT }}>Reply</label>
-              <textarea style={{ ...inpStyle, resize: 'vertical', lineHeight: 1.5 }} rows={3} value={replyText} onChange={e => setReplyText(e.target.value)} />
-            </div>
-          </>)}
-          <div>
-            <label style={{ fontSize: 12, fontWeight: 600, color: B.t3, display: 'block', marginBottom: 5, fontFamily: FONT }}>Description</label>
-            <textarea style={{ ...inpStyle, resize: 'vertical', lineHeight: 1.5 }} rows={2} placeholder="What does this automation do?" value={description} onChange={e => setDescription(e.target.value)} />
-          </div>
-          {starter !== 'blank' && (
-            <label style={{ display: 'flex', gap: 8, alignItems: 'center', fontSize: 12.5, color: B.t3, fontFamily: FONT }}>
-              <input type="checkbox" checked={activate} onChange={e => setActivate(e.target.checked)} /> Turn it on right away
-            </label>
-          )}
+        )}
+        <div>
+          <label style={label}>Description (optional)</label>
+          <textarea style={{ ...inpStyle, resize: 'vertical', lineHeight: 1.5 }} rows={2} placeholder="What does this automation do?" value={description} onChange={e => setDescription(e.target.value)} />
+        </div>
+        <div style={{ fontSize: 11.5, color: B.t5, marginTop: 10, fontFamily: FONT }}>
+          It is saved as a draft. Next, build the steps: messages, buttons, conditions, delays, tags and “Talk to support”. Turn it on when it is ready.
         </div>
         <div style={{ display: 'flex', justifyContent: 'flex-end', gap: 10, marginTop: 20 }}>
           <button onClick={onClose} style={btnGhostStyle}>Cancel</button>
           <button onClick={handleSubmit} disabled={creating} style={btnPriStyle}>
-            {creating ? <Loader2 size={14} style={{ animation: 'spin 1s linear infinite' }} /> : 'Next →'}
+            {creating ? <Loader2 size={14} style={{ animation: 'spin 1s linear infinite' }} /> : 'Build the flow →'}
           </button>
         </div>
       </div>
@@ -211,7 +153,7 @@ function NewAutomationModal({ open, onClose, onCreate }) {
   );
 }
 
-const TRIGGER_LABEL = { adClick: 'Meta ad', newContact: 'New contact', keyword: 'Keyword', anyMessage: 'Any message' };
+const TRIGGER_LABEL = { adClick: 'Meta ad', newContact: 'New customer', returningContact: 'Returning customer', category: 'Message category', keyword: 'Keyword', anyMessage: 'Any message' };
 const fmtN = (n) => Number(n || 0).toLocaleString('en-IN');
 // Scroll boxes: fixed max height, own scrollbar, sticky header, sideways scroll on small screens.
 const scrollBox = (maxH) => ({ maxHeight: maxH, overflow: 'auto', overscrollBehavior: 'contain', border: `1px solid ${B.innerBorder}`, borderRadius: 3, resize: 'vertical', minHeight: 80 });

@@ -458,6 +458,7 @@ export const getTriggerDisplay = (n) => {
   if (tk === 'link') return { title: 'Trigger: wa.me Link', sub: 'When contact opens a click-to-chat link' };
   if (tk === 'qr') return { title: 'Trigger: QR Scan', sub: 'When contact scans a printed QR code' };
   if (tk === 'newContact') return { title: 'Trigger: New Contact', sub: 'First-time message from a new contact' };
+  if (tk === 'returningContact') return { title: 'Trigger: Returning Customer', sub: 'Customer who has messaged before' };
   if (tk === 'anyMessage') return { title: 'Trigger: Any Message', sub: 'Fires on every inbound message' };
   if (tk === 'category') {
     const names = Array.isArray(n.categoryNames) ? n.categoryNames.filter(Boolean) : [];
@@ -574,7 +575,7 @@ export const makeNode = (type, x, y, id, templates) => {
   if (type === "action") return { ...base, actions: [] };
   if (type === "delay") return { ...base, delayMode: "duration", waitValue: "10", waitUnit: "minutes", useContactTz: false };
   if (type === "api") return { ...base, method: "POST", apiUrl: "", headers: {}, body: "", onError: "continue" };
-  if (type === "handoff") return { ...base, assignMode: "specific", assigned: [], priority: "high", slaValue: "15", slaUnit: "minutes", internalNote: "", notify: { wa:true, email:true, task:false } };
+  if (type === "handoff") return { ...base, assignMode: "first_accept", assigned: [], priority: "high", slaValue: "15", slaUnit: "minutes", internalNote: "", notify: { wa:true, email:true, task:false } };
   if (type === "ai") return { ...base, aiTask: "lead_qualification", aiGoal: "", aiContext: "", aiSaveTo: "ai_answer", aiFallback: "continue" };
   if (type === "subflow") return { ...base, flowId: "", waitMode: "await" };
   return base;
@@ -1058,6 +1059,8 @@ const BLOCK_GROUPS = [
       defaults:{ triggerKind:"keyword", keyword:"PRICE", matchType:"exact", caseSensitive:false, summary:"Trigger when contact sends a specific keyword" } },
     { name:"New Contact (Welcome)", type:"trigger", icon:IC.user || IC.zap, desc:"First message from a new customer",
       defaults:{ triggerKind:"newContact", onlyFirstEver:true, title:"Trigger: New Contact", sub:"First-time message from a new contact", summary:"Welcome every new customer" } },
+    { name:"Returning Customer", type:"trigger", icon:IC.user || IC.zap, desc:"Someone who messaged before writes again",
+      defaults:{ triggerKind:"returningContact", runLimit:"cooldown", cooldownHours:24, skipIfInFlow:true, title:"Trigger: Returning Customer", sub:"Customer who has messaged before", summary:"Greet returning customers" } },
     { name:"Meta Ad (Click-to-WhatsApp)", type:"trigger", icon:IC.zap, desc:"Customer came from your Facebook/Instagram ad",
       defaults:{ triggerKind:"adClick", keyword:"", matchType:"contains", requireAdReferral:false, title:"Trigger: Meta Ad", sub:"Customer came from a Click-to-WhatsApp ad", summary:"Reply to ad leads" } },
     { name:"Message Category (Marketing)", type:"trigger", icon:IC.tag || IC.zap, desc:"Message matches a category (same pre-filled text / keywords)",
@@ -1098,8 +1101,8 @@ const BLOCK_GROUPS = [
       defaults:{ aiTask:"lead_qualification", aiGoal:"", aiContext:"", aiSaveTo:"ai_answer", aiFallback:"continue" } },
   ]},
   { title:"Workflows", color:"#5B5851", items:[
-    { name:"Human Handoff", type:"handoff", icon:IC.agent, desc:"Assign a team member and pause bot replies",
-      defaults:{ assignMode:"specific", assigned:[], priority:"high" } },
+    { name:"Talk to Support (team)", type:"handoff", icon:IC.agent, desc:"Offer the chat to the team; first to accept gets it",
+      defaults:{ assignMode:"first_accept", assigned:[], priority:"high", title:"Talk to Support", sub:"First team member to accept gets the chat" } },
     { name:"Run Another Automation", type:"subflow", icon:IC.flow, desc:"Run a sub-flow",
       defaults:{ flowId:"", waitMode:"await" } },
   ]},
@@ -1981,15 +1984,17 @@ const SettingsPanel = ({ node, nodes=[], edges=[], onUpdateNode=()=>{}, onDelete
         </div>
       </div>
 
-      <Field label="Assignment mode" hint="Pick one specific person, or rotate through several.">
-        <div style={{ display:"flex", gap:6 }}>
+      <Field label="Who gets the chat?" hint="First to accept: every chosen member (or the whole team) gets a popup; whoever presses Accept first takes the chat and it opens for them.">
+        <div style={{ display:"flex", gap:6, flexWrap:"wrap" }}>
+          <Pill active={assignMode==="first_accept"} onClick={()=>onUpdateNode(node.id, { assignMode: "first_accept" })}>First to accept (recommended)</Pill>
           <Pill active={assignMode==="specific"}    onClick={()=>onUpdateNode(node.id, { assignMode: "specific"    })}>Specific team member</Pill>
           <Pill active={assignMode==="round-robin"} onClick={()=>onUpdateNode(node.id, { assignMode: "round-robin" })}>Round robin</Pill>
         </div>
       </Field>
 
       <Sec style={{ marginBottom:8 }}>
-        {assignMode==="round-robin" ? `Eligible team members (${eligible.length} selected)` : "Pick the team member"}
+        {assignMode==="first_accept" ? (eligible.length ? `Offer to these members (${eligible.length} selected)` : "Offer to: whole team (or pick members below)")
+          : assignMode==="round-robin" ? `Eligible team members (${eligible.length} selected)` : "Pick the team member"}
       </Sec>
       <div style={{ background:C.sectionBg, border:`1px solid ${C.innerBorder}`, borderRadius:3, padding:6, marginBottom:14, maxHeight:260, overflowY:"auto" }}>
         {teamMembers.map(m => {
@@ -2135,6 +2140,12 @@ const SettingsPanel = ({ node, nodes=[], edges=[], onUpdateNode=()=>{}, onDelete
         source: "wa", sourceLabel: "WhatsApp inbound message webhook (first-time contact)",
         title: "New contact created",
         body: "Fires the first time an unknown WhatsApp number messages your business number. Use this for welcome flows, opt-in capture, GDPR/DPDP consent, or any first-time greeting."
+      },
+      returningContact: {
+        icon: IC.user, color: C.purpleDark, bg: C.purpleBg, border: "#C7C2F4",
+        source: "wa", sourceLabel: "WhatsApp inbound message webhook (known contact)",
+        title: "Returning customer",
+        body: "Fires when a customer who has messaged this number before writes again. Runs after Meta ad, category and keyword triggers, and not while another flow is already talking to them. By default it runs at most once every 24 hours per customer."
       },
       category: {
         icon: IC.tag || IC.zap, color: "#0F6E56", bg: "#E7F6F1", border: "#9FD8C5",
@@ -2527,11 +2538,12 @@ const SettingsPanel = ({ node, nodes=[], edges=[], onUpdateNode=()=>{}, onDelete
       </div>
 
       <Field label="Trigger type" hint="Meta ad: customer came from your Click-to-WhatsApp ad. Keyword: a specific word. New contact: welcome message for first-time customers. Any message: every incoming message.">
-        <Select value={["keyword","newContact","anyMessage","adClick","category"].includes(tk) ? tk : "keyword"} style={{ fontWeight:600 }}
+        <Select value={["keyword","newContact","returningContact","anyMessage","adClick","category"].includes(tk) ? tk : "keyword"} style={{ fontWeight:600 }}
           onChange={e => {
             const k = e.target.value;
             const kw = (node.keyword || '').trim();
             const meta = k === 'newContact' ? { title: 'Trigger: New Contact', sub: 'First-time message from a new contact' }
+              : k === 'returningContact' ? { title: 'Trigger: Returning Customer', sub: 'Customer who has messaged before', runLimit: node.runLimit || 'cooldown', cooldownHours: node.cooldownHours || 24 }
               : k === 'anyMessage' ? { title: 'Trigger: Any Message', sub: 'Every incoming message' }
               : k === 'adClick' ? { title: 'Trigger: Meta Ad', sub: 'Customer came from a Click-to-WhatsApp ad', matchType: node.matchType || 'contains' }
               : k === 'category' ? { title: 'Trigger: Message Category', sub: 'Message in any marketing category', categoryIds: node.categoryIds || [], categoryNames: node.categoryNames || [] }
@@ -2540,6 +2552,7 @@ const SettingsPanel = ({ node, nodes=[], edges=[], onUpdateNode=()=>{}, onDelete
           }}>
           <option value="keyword">Keyword: customer sends a specific word</option>
           <option value="newContact">New contact: welcome first-time customers</option>
+          <option value="returningContact">Returning customer: has messaged before</option>
           <option value="adClick">Meta ad: customer came from my Facebook/Instagram ad</option>
           <option value="category">Message category: same pre-filled text / keywords (Marketing)</option>
           <option value="anyMessage">Any message: every incoming message</option>
@@ -2599,7 +2612,7 @@ const SettingsPanel = ({ node, nodes=[], edges=[], onUpdateNode=()=>{}, onDelete
 
       {kindFields}
 
-      {["keyword","newContact","anyMessage","adClick","category"].includes(tk) && (() => {
+      {["keyword","newContact","returningContact","anyMessage","adClick","category"].includes(tk) && (() => {
         const rl = node.runLimit || "always";
         return (
           <Field label="Run limits (optional)" hint="Default: reply every time the message matches. Change only if you want to limit repeats.">
