@@ -695,6 +695,14 @@ export default function ChatbotBuilderPage({ subParts = [], navigate }) {
     : (sameId(editingChatbot) ? editingChatbot
       : chatbots.find(sameId) || (sameId(fetchedChatbot) ? fetchedChatbot : null));
   const [loadFailed, setLoadFailed] = useState(false);
+  const [slow, setSlow] = useState(false);
+  useEffect(() => {
+    setSlow(false);
+    if (!routeId || current) return undefined;
+    const t = setTimeout(() => setSlow(true), 8000);
+    return () => clearTimeout(t);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [routeId, !!current]);
   useEffect(() => {
     setLoadFailed(false);
     if (!routeId || current) return undefined;
@@ -794,6 +802,12 @@ export default function ChatbotBuilderPage({ subParts = [], navigate }) {
           {loadFailed ? (<>
             <span>This automation could not be opened. It may have been deleted.</span>
             <button onClick={handleBack} style={{ padding: '8px 14px', borderRadius: 6, border: `1.5px solid ${B.cardBorder}`, background: 'var(--c-cardBg)', cursor: 'pointer', fontWeight: 700, fontFamily: FONT, color: B.t2 }}>Back to automations</button>
+          </>) : slow ? (<>
+            <span>Still loading… this is taking longer than usual.</span>
+            <div style={{ display: 'flex', gap: 8 }}>
+              <button onClick={() => window.location.reload()} style={{ padding: '8px 14px', borderRadius: 6, border: 'none', background: C.primary, color: '#fff', cursor: 'pointer', fontWeight: 700, fontFamily: FONT }}>Reload</button>
+              <button onClick={handleBack} style={{ padding: '8px 14px', borderRadius: 6, border: `1.5px solid ${B.cardBorder}`, background: 'var(--c-cardBg)', cursor: 'pointer', fontWeight: 700, fontFamily: FONT, color: B.t2 }}>Back to automations</button>
+            </div>
           </>) : 'Loading automation…'}
         </div>
       );
