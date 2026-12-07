@@ -54,21 +54,21 @@ export default function TagMultiSelect({ categories = [], tags = [], selectedIds
         onClick={() => toggle(tag.id)}
         style={{
           display: 'flex', alignItems: 'center', gap: 8, padding: '7px 8px',
-          borderRadius: 3, cursor: 'pointer', fontFamily: FONT,
+          borderRadius: 6, cursor: 'pointer', fontFamily: FONT,
           background: on ? '#FDF6F6' : 'transparent',
         }}
         onMouseEnter={e => { if (!on) e.currentTarget.style.background = '#F5F5F0'; }}
         onMouseLeave={e => { if (!on) e.currentTarget.style.background = 'transparent'; }}
       >
         <span style={{
-          width: 16, height: 16, borderRadius: 3, flexShrink: 0,
+          width: 16, height: 16, borderRadius: 6, flexShrink: 0,
           border: `1.5px solid ${on ? C.primary : C.border}`,
           background: on ? C.primary : 'var(--c-cardBg)',
           display: 'flex', alignItems: 'center', justifyContent: 'center',
         }}>
           {on && <Check size={11} color="#fff" />}
         </span>
-        <span style={{ width: 10, height: 10, borderRadius: 3, background: tag.color || C.textMuted, flexShrink: 0 }} />
+        <span style={{ width: 10, height: 10, borderRadius: 6, background: tag.color || C.textMuted, flexShrink: 0 }} />
         <span style={{ fontSize: 13, color: C.text, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{tag.name}</span>
       </div>
     );
@@ -80,7 +80,7 @@ export default function TagMultiSelect({ categories = [], tags = [], selectedIds
         onClick={() => setOpen(o => !o)}
         style={{
           width: '100%', display: 'flex', alignItems: 'center', gap: 8,
-          padding: '10px 12px', borderRadius: 3,
+          padding: '10px 12px', borderRadius: 6,
           border: `1.5px solid ${(open || count) ? C.primary : C.border}`, background: 'var(--c-cardBg)',
           cursor: 'pointer', fontFamily: FONT, boxSizing: 'border-box',
         }}
@@ -106,7 +106,7 @@ export default function TagMultiSelect({ categories = [], tags = [], selectedIds
         <div style={{
           position: 'absolute', top: 'calc(100% + 4px)', left: 0,
           minWidth: Math.max(minWidth, 220), background: 'var(--c-cardBg)',
-          border: `1px solid ${C.border}`, borderRadius: 3, boxShadow: C.shadowLg,
+          border: `1px solid ${C.border}`, borderRadius: 6, boxShadow: C.shadowLg,
           zIndex: 60, fontFamily: FONT, overflow: 'hidden',
         }}>
           {showSearch && (
@@ -119,7 +119,7 @@ export default function TagMultiSelect({ categories = [], tags = [], selectedIds
                   onChange={e => setQuery(e.target.value)}
                   placeholder="Search tags…"
                   style={{
-                    width: '100%', padding: '7px 9px 7px 28px', borderRadius: 3,
+                    width: '100%', padding: '7px 9px 7px 28px', borderRadius: 6,
                     border: `1px solid ${C.border}`, fontSize: 12.5, fontFamily: FONT,
                     color: C.text, outline: 'none', background: 'var(--c-cardBg)', boxSizing: 'border-box',
                   }}

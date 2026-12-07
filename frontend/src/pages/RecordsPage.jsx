@@ -25,7 +25,7 @@ function dayLabel(d) {
   return new Date(d).toLocaleDateString('en-IN', { timeZone: TZ, weekday: 'long', day: '2-digit', month: 'short', year: 'numeric' });
 }
 
-const card = { background: C.cardBg, border: `1px solid ${C.border}`, borderRadius: 3 };
+const card = { background: C.cardBg, border: `1px solid ${C.border}`, borderRadius: 6 };
 const th = { textAlign: 'left', fontSize: 11, fontWeight: 700, letterSpacing: '.05em', textTransform: 'uppercase', color: C.textSecondary, padding: '9px 12px', whiteSpace: 'nowrap' };
 const td = { padding: '10px 12px', fontSize: 13, borderTop: `1px solid ${C.border}`, verticalAlign: 'middle' };
 
@@ -123,7 +123,7 @@ export default function RecordsPage({ navigate }) {
   const c = data?.counts;
   const pages = data ? Math.max(1, Math.ceil(data.total / pageSize)) : 1;
   const chip = (active) => ({
-    height: 34, padding: '0 14px', borderRadius: 3, fontFamily: FONT, fontSize: 13, fontWeight: 600, cursor: 'pointer',
+    height: 34, padding: '0 14px', borderRadius: 6, fontFamily: FONT, fontSize: 13, fontWeight: 600, cursor: 'pointer',
     border: `1.5px solid ${active ? C.primary : C.border}`, background: active ? C.primary : C.cardBg, color: active ? '#fff' : C.text,
   });
 
@@ -141,7 +141,7 @@ export default function RecordsPage({ navigate }) {
             <div style={{ position: 'absolute', right: 0, top: 40, zIndex: 20, width: 290, background: C.cardBg, border: `1.5px solid ${C.border}`, borderRadius: 4, padding: 14, boxShadow: '0 8px 24px rgba(0,0,0,.12)' }}>
               <div style={{ fontSize: 12, fontWeight: 700, color: C.textSecondary, marginBottom: 6 }}>What to export</div>
               <select value={exRange} onChange={e => setExRange(e.target.value)}
-                style={{ width: '100%', height: 34, borderRadius: 3, border: `1.5px solid ${C.border}`, fontFamily: FONT, fontSize: 13, background: C.cardBg, padding: '0 8px', marginBottom: 8 }}>
+                style={{ width: '100%', height: 34, borderRadius: 6, border: `1.5px solid ${C.border}`, fontFamily: FONT, fontSize: 13, background: C.cardBg, padding: '0 8px', marginBottom: 8 }}>
                 <option value="view">Current view ({RANGES.find(r => r.key === range)?.label}{dq ? ' + search' : ''})</option>
                 <option value="all">All customers</option>
                 <option value="today">Today</option>
@@ -152,8 +152,8 @@ export default function RecordsPage({ navigate }) {
               </select>
               {exRange === 'custom' && (
                 <div style={{ display: 'flex', gap: 6, marginBottom: 8 }}>
-                  <input type="date" value={exFrom} max={exTo || undefined} onChange={e => setExFrom(e.target.value)} style={{ flex: 1, height: 32, border: `1.5px solid ${C.border}`, borderRadius: 3, fontFamily: FONT, fontSize: 12 }} />
-                  <input type="date" value={exTo} min={exFrom || undefined} onChange={e => setExTo(e.target.value)} style={{ flex: 1, height: 32, border: `1.5px solid ${C.border}`, borderRadius: 3, fontFamily: FONT, fontSize: 12 }} />
+                  <input type="date" value={exFrom} max={exTo || undefined} onChange={e => setExFrom(e.target.value)} style={{ flex: 1, height: 32, border: `1.5px solid ${C.border}`, borderRadius: 6, fontFamily: FONT, fontSize: 12 }} />
+                  <input type="date" value={exTo} min={exFrom || undefined} onChange={e => setExTo(e.target.value)} style={{ flex: 1, height: 32, border: `1.5px solid ${C.border}`, borderRadius: 6, fontFamily: FONT, fontSize: 12 }} />
                 </div>
               )}
               <div style={{ display: 'flex', gap: 8 }}>
@@ -187,11 +187,11 @@ export default function RecordsPage({ navigate }) {
         <div style={{ position: 'relative', flex: 1, minWidth: 220, maxWidth: 360, marginLeft: 'auto' }}>
           <Search size={14} style={{ position: 'absolute', left: 11, top: 11, color: C.textMuted }} />
           <input value={q} onChange={e => setQ(e.target.value)} placeholder="Search name or number…"
-            style={{ width: '100%', height: 36, borderRadius: 3, border: `1.5px solid ${C.border}`, padding: '0 11px 0 32px', fontFamily: FONT, fontSize: 13, background: C.cardBg, boxSizing: 'border-box', outline: 'none' }} />
+            style={{ width: '100%', height: 36, borderRadius: 6, border: `1.5px solid ${C.border}`, padding: '0 11px 0 32px', fontFamily: FONT, fontSize: 13, background: C.cardBg, boxSizing: 'border-box', outline: 'none' }} />
         </div>
       </div>
 
-      {error && <div style={{ background: '#FEF2F2', color: '#B91C1C', border: '1px solid #FECACA', borderRadius: 3, padding: '9px 12px', fontSize: 12.5, marginBottom: 12 }}>{error}</div>}
+      {error && <div style={{ background: '#FEF2F2', color: '#B91C1C', border: '1px solid #FECACA', borderRadius: 6, padding: '9px 12px', fontSize: 12.5, marginBottom: 12 }}>{error}</div>}
 
       {data && data.items.length === 0 && (
         <div style={{ ...card, borderStyle: 'dashed', padding: 40, textAlign: 'center', color: C.textSecondary, fontSize: 14 }}>
@@ -218,7 +218,7 @@ export default function RecordsPage({ navigate }) {
                       style={{ cursor: 'pointer' }} onMouseEnter={e => e.currentTarget.style.background = C.hover} onMouseLeave={e => e.currentTarget.style.background = 'transparent'}>
                       <td style={{ ...td, fontWeight: 700 }}>
                         {r.name || <span style={{ color: C.textMuted, fontWeight: 500 }}>Unknown</span>}
-                        {isNew && <span style={{ marginLeft: 8, fontSize: 10.5, fontWeight: 700, color: '#047857', background: '#ECFDF5', border: '1px solid #A7F3D0', borderRadius: 3, padding: '1px 6px' }}>NEW</span>}
+                        {isNew && <span style={{ marginLeft: 8, fontSize: 10.5, fontWeight: 700, color: '#047857', background: '#ECFDF5', border: '1px solid #A7F3D0', borderRadius: 6, padding: '1px 6px' }}>NEW</span>}
                       </td>
                       <td style={td}><MaskedNumber number={r.contactNumber} prefix="+" /></td>
                       <td style={{ ...td, whiteSpace: 'nowrap', color: C.textSecondary }}>{dateStr(r.firstAt)}<br /><span style={{ fontSize: 12 }}>{timeStr(r.firstAt)}</span></td>

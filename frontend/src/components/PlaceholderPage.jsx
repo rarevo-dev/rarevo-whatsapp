@@ -25,7 +25,7 @@ export default function PlaceholderPage({ title, subtitle, icon: Icon }) {
       <div style={{
         background: C.cardBg,
         border: `1px solid ${C.border}`,
-        borderRadius: 3,
+        borderRadius: 6,
         padding: '48px 32px',
         display: 'flex',
         flexDirection: 'column',
@@ -39,7 +39,7 @@ export default function PlaceholderPage({ title, subtitle, icon: Icon }) {
           <div style={{
             width: 64,
             height: 64,
-            borderRadius: 3,
+            borderRadius: 6,
             background: '#F0F0EA',
             display: 'flex',
             alignItems: 'center',

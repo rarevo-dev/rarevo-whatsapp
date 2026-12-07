@@ -3,9 +3,9 @@ import MyWorkPanel from '../components/MyWorkPanel.jsx';
 import {
   Users, UserPlus, Inbox, Send, Activity, Zap, MessageCircle,
   Megaphone, AlertTriangle, Info, ArrowUpRight, ArrowDownRight,
-  FileText, Trophy, RefreshCw, X,
+  FileText, Trophy, RefreshCw, X, Tag,
 } from 'lucide-react';
-import { C, FONT, MONO } from '../constants.js';
+import { C, FONT } from '../constants.js';
 import { api } from '../api.js';
 import { usePolling } from '../hooks/usePolling.js';
 import useBizActions from '../hooks/useBizActions.js';
@@ -39,7 +39,7 @@ function InfoIcon({ text }) {
         <span style={{
           position: 'absolute', bottom: '150%', left: '50%', transform: 'translateX(-50%)',
           background: C.headerBg, color: '#fff', fontSize: 11, lineHeight: 1.45,
-          padding: '7px 9px', borderRadius: 3, width: 210, zIndex: 60,
+          padding: '7px 9px', borderRadius: 6, width: 210, zIndex: 60,
           boxShadow: C.shadowMd, fontFamily: FONT, fontWeight: 500,
           pointerEvents: 'none', textAlign: 'left',
         }}>{text}</span>
@@ -50,10 +50,24 @@ function InfoIcon({ text }) {
 
 function Card({ children, style }) {
   return (
-    <div style={{
-      background: C.cardBg, border: `1px solid ${C.border}`, borderRadius: 3,
+    <div className="rv-card" style={{
+      background: C.cardBg, border: `1px solid ${C.border}`, borderRadius: 6,
       boxShadow: C.shadowSm, padding: 18, ...style,
     }}>{children}</div>
+  );
+}
+
+// Friendly empty state: what's missing and one button to fix it.
+function EmptyState({ icon: Icon, title, hint, action, onAction }) {
+  return (
+    <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', textAlign: 'center', gap: 6, padding: '18px 10px', fontFamily: FONT }}>
+      {Icon && <span style={{ width: 40, height: 40, borderRadius: 20, background: C.pageBg, color: C.textMuted, display: 'grid', placeItems: 'center', marginBottom: 2 }}><Icon size={18} /></span>}
+      <div style={{ fontSize: 13, fontWeight: 700, color: C.text }}>{title}</div>
+      {hint && <div style={{ fontSize: 12, color: C.textMuted, maxWidth: 300, lineHeight: 1.45 }}>{hint}</div>}
+      {action && onAction && (
+        <button onClick={onAction} style={{ marginTop: 6, height: 30, padding: '0 12px', borderRadius: 6, border: `1px solid ${C.border}`, background: C.cardBg, color: C.text, fontSize: 12, fontWeight: 600, cursor: 'pointer', fontFamily: FONT }}>{action}</button>
+      )}
+    </div>
   );
 }
 
@@ -76,14 +90,14 @@ function KpiCard({ tile, onSelect }) {
   const hasDelta = tile.delta != null;
   const up = hasDelta && tile.delta >= 0;
   return (
-    <Card style={{ padding: 16 }}>
+    <Card style={{ padding: 16, transition: 'box-shadow .15s ease, transform .15s ease' }}>
       <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
         <div style={{ display: 'flex', alignItems: 'center', fontSize: 12, fontWeight: 600, color: C.textSecondary, fontFamily: FONT }}>
           {tile.label}
           {tile.tooltip && <InfoIcon text={tile.tooltip} />}
         </div>
         <span style={{
-          width: 28, height: 28, borderRadius: 3, background: C.pageBg,
+          width: 30, height: 30, borderRadius: 8, background: C.primaryLight,
           display: 'inline-flex', alignItems: 'center', justifyContent: 'center',
         }}>
           <Icon size={15} strokeWidth={2.2} style={{ color: C.primary }} />
@@ -94,7 +108,7 @@ function KpiCard({ tile, onSelect }) {
         title={`View ${tile.label.toLowerCase()} details`}
         style={{
           border: 'none', background: 'none', padding: 0, cursor: 'pointer',
-          fontSize: 27, fontWeight: 600, color: C.text, fontFamily: MONO,
+          fontSize: 28, fontWeight: 700, color: C.text, fontFamily: FONT, fontVariantNumeric: 'tabular-nums',
           margin: '10px 0 6px', letterSpacing: '-.01em', display: 'inline-block',
           textDecorationColor: C.border, textUnderlineOffset: 4,
         }}
@@ -107,7 +121,7 @@ function KpiCard({ tile, onSelect }) {
         {hasDelta && (
           <span style={{
             display: 'inline-flex', alignItems: 'center', gap: 2,
-            fontSize: 11.5, fontWeight: 700, fontFamily: MONO,
+            fontSize: 11.5, fontWeight: 700, fontFamily: FONT, fontVariantNumeric: 'tabular-nums',
             color: up ? C.green : C.primary,
           }}>
             {up ? <ArrowUpRight size={13} strokeWidth={2.5} /> : <ArrowDownRight size={13} strokeWidth={2.5} />}
@@ -140,7 +154,7 @@ function KpiDetailModal({ tile, range, onClose }) {
       display: 'flex', alignItems: 'center', justifyContent: 'center', padding: 20,
     }}>
       <div onClick={e => e.stopPropagation()} style={{
-        background: C.cardBg, borderRadius: 3, boxShadow: C.shadowLg, width: 'min(540px, 100%)',
+        background: C.cardBg, borderRadius: 6, boxShadow: C.shadowLg, width: 'min(540px, 100%)',
         maxHeight: '82vh', display: 'flex', flexDirection: 'column', fontFamily: FONT,
       }}>
         {/* header */}
@@ -151,7 +165,7 @@ function KpiDetailModal({ tile, range, onClose }) {
               {loading ? 'Loading…' : `${fmt(data?.count ?? 0)} ${data?.count === 1 ? 'item' : 'items'}`}
             </div>
           </div>
-          <button onClick={onClose} title="Close" style={{ border: 'none', background: C.pageBg, borderRadius: 3, width: 30, height: 30, cursor: 'pointer', display: 'inline-flex', alignItems: 'center', justifyContent: 'center', color: C.textSecondary }}>
+          <button onClick={onClose} title="Close" style={{ border: 'none', background: C.pageBg, borderRadius: 6, width: 30, height: 30, cursor: 'pointer', display: 'inline-flex', alignItems: 'center', justifyContent: 'center', color: C.textSecondary }}>
             <X size={16} strokeWidth={2.4} />
           </button>
         </div>
@@ -160,12 +174,12 @@ function KpiDetailModal({ tile, range, onClose }) {
           {loading && (
             <div style={{ padding: 18, display: 'flex', flexDirection: 'column', gap: 8 }}>
               {Array.from({ length: 5 }).map((_, i) => (
-                <div key={i} style={{ height: 38, background: C.pageBg, borderRadius: 3, opacity: 0.7 }} />
+                <div key={i} style={{ height: 38, background: C.pageBg, borderRadius: 6, opacity: 0.7 }} />
               ))}
             </div>
           )}
           {!loading && error && (
-            <div style={{ margin: 18, background: C.primaryLight, color: '#A32D2D', border: '1px solid #F3C9C9', borderRadius: 3, padding: '12px 14px', fontSize: 13 }}>{error}</div>
+            <div style={{ margin: 18, background: C.primaryLight, color: '#A32D2D', border: '1px solid #F3C9C9', borderRadius: 6, padding: '12px 14px', fontSize: 13 }}>{error}</div>
           )}
           {!loading && !error && items.length === 0 && (
             <div style={{ padding: '32px 18px', textAlign: 'center', fontSize: 13, color: C.textMuted }}>No items to show.</div>
@@ -178,7 +192,7 @@ function KpiDetailModal({ tile, range, onClose }) {
               </div>
               {it.meta && (
                 <div style={{
-                  fontSize: 11.5, fontFamily: MONO, flexShrink: 0,
+                  fontSize: 11.5, fontFamily: FONT, fontVariantNumeric: 'tabular-nums', flexShrink: 0,
                   color: it.meta === 'No reply' ? C.primary : it.meta === 'Replied' || it.meta === 'active' ? C.green : C.textSecondary,
                   fontWeight: it.meta === 'No reply' || it.meta === 'active' ? 700 : 500,
                 }}>{it.meta}</div>
@@ -192,26 +206,24 @@ function KpiDetailModal({ tile, range, onClose }) {
 }
 
 // ── Lead funnel (horizontal bars) ──────────────────────────────────────
-function FunnelBars({ funnel }) {
+function FunnelBars({ funnel, onAction }) {
   const stages = funnel.stages || [];
   const max = Math.max(1, ...stages.map(s => s.count));
   if (stages.length === 0) {
-    return <div style={{ fontSize: 12.5, color: C.textMuted, fontFamily: FONT, padding: '20px 0' }}>
-      No tagged contacts yet. Tag contacts to see your pipeline here.
-    </div>;
+    return <EmptyState icon={Users} title="No lead stages yet" hint="Tag your contacts (e.g. New, Interested, Won) and your pipeline appears here." action="Go to Contacts" onAction={onAction} />;
   }
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: 11 }}>
       {stages.map((s, i) => (
         <div key={i} style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
           <div style={{ width: 120, fontSize: 12, color: C.textSecondary, fontFamily: FONT, fontWeight: 600, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }} title={s.name}>{s.name}</div>
-          <div style={{ flex: 1, height: 22, background: C.pageBg, borderRadius: 3, overflow: 'hidden' }}>
+          <div style={{ flex: 1, height: 22, background: C.pageBg, borderRadius: 6, overflow: 'hidden' }}>
             <div title={`${s.name}: ${fmt(s.count)} contacts`} style={{
               width: `${(s.count / max) * 100}%`, height: '100%', background: s.color || C.primary,
-              borderRadius: 3, minWidth: s.count > 0 ? 4 : 0, transition: 'width .3s ease',
+              borderRadius: 6, minWidth: s.count > 0 ? 4 : 0, transition: 'width .3s ease',
             }} />
           </div>
-          <div style={{ width: 44, textAlign: 'right', fontSize: 13, fontWeight: 600, fontFamily: MONO, color: C.text }}>{fmt(s.count)}</div>
+          <div style={{ width: 44, textAlign: 'right', fontSize: 13, fontWeight: 600, fontFamily: FONT, fontVariantNumeric: 'tabular-nums', color: C.text }}>{fmt(s.count)}</div>
         </div>
       ))}
     </div>
@@ -226,11 +238,11 @@ function arcPath(cx, cy, R, r, a0, a1) {
   const [x2, y2] = polar(cx, cy, r, a1), [x3, y3] = polar(cx, cy, r, a0);
   return `M${x0},${y0} A${R},${R} 0 ${large} 1 ${x1},${y1} L${x2},${y2} A${r},${r} 0 ${large} 0 ${x3},${y3} Z`;
 }
-function TagDonut({ data }) {
+function TagDonut({ data, onAction }) {
   const [hover, setHover] = useState(-1);
   const total = data.reduce((s, d) => s + d.count, 0);
   if (total === 0) {
-    return <div style={{ fontSize: 12.5, color: C.textMuted, fontFamily: FONT, padding: '20px 0' }}>No tags applied yet.</div>;
+    return <EmptyState icon={Tag} title="No tags applied yet" hint="Tags group your customers so you can see who is who at a glance." action="Tag contacts" onAction={onAction} />;
   }
   const cx = 80, cy = 80, R = 74, r = 48;
   let acc = 0;
@@ -261,9 +273,9 @@ function TagDonut({ data }) {
         {data.map((d, i) => (
           <div key={i} onMouseEnter={() => setHover(i)} onMouseLeave={() => setHover(-1)}
             style={{ display: 'flex', alignItems: 'center', gap: 8, fontSize: 12, fontFamily: FONT, opacity: hover === -1 || hover === i ? 1 : 0.5, transition: 'opacity .15s' }}>
-            <span style={{ width: 10, height: 10, borderRadius: 3, background: d.color || C.primary, flexShrink: 0 }} />
+            <span style={{ width: 10, height: 10, borderRadius: 6, background: d.color || C.primary, flexShrink: 0 }} />
             <span style={{ color: C.textSecondary, fontWeight: 600, flex: 1, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }} title={d.name}>{d.name}</span>
-            <span style={{ color: C.text, fontFamily: MONO, fontWeight: 600 }}>{fmt(d.count)}</span>
+            <span style={{ color: C.text, fontFamily: FONT, fontVariantNumeric: 'tabular-nums', fontWeight: 600 }}>{fmt(d.count)}</span>
           </div>
         ))}
       </div>
@@ -275,7 +287,7 @@ function TagDonut({ data }) {
 function AutomationStat({ label, value, color }) {
   return (
     <div style={{ flex: 1, textAlign: 'center', padding: '4px 0' }}>
-      <div style={{ fontSize: 20, fontWeight: 600, fontFamily: MONO, color: color || C.text }}>{value}</div>
+      <div style={{ fontSize: 20, fontWeight: 600, fontFamily: FONT, fontVariantNumeric: 'tabular-nums', color: color || C.text }}>{value}</div>
       <div style={{ fontSize: 10.5, color: C.textMuted, fontFamily: FONT, fontWeight: 600, marginTop: 2 }}>{label}</div>
     </div>
   );
@@ -319,13 +331,13 @@ export default function HomePage({ user, onPageChange }) {
         </div>
         <div style={{ display: 'flex', alignItems: 'center', gap: 10, flexWrap: 'wrap' }}>
           {/* Range selector */}
-          <div style={{ display: 'flex', background: C.cardBg, border: `1px solid ${C.border}`, borderRadius: 3, padding: 3, gap: 2 }}>
+          <div style={{ display: 'flex', background: C.cardBg, border: `1px solid ${C.border}`, borderRadius: 6, padding: 3, gap: 2 }}>
             {RANGES.map(r => {
               const active = r.key === range;
               return (
                 <button key={r.key} onClick={() => setRange(r.key)} style={{
                   border: 'none', cursor: 'pointer', fontFamily: FONT, fontSize: 12, fontWeight: 600,
-                  padding: '5px 11px', borderRadius: 3,
+                  padding: '5px 11px', borderRadius: 6,
                   background: active ? C.primary : 'transparent', color: active ? '#fff' : C.textSecondary,
                   transition: 'background .15s',
                 }}>{r.label}</button>
@@ -336,7 +348,7 @@ export default function HomePage({ user, onPageChange }) {
           {quickActions.map(a => (
             <button key={a.label} onClick={() => go(a.page)} style={{
               display: 'inline-flex', alignItems: 'center', gap: 6, cursor: 'pointer', fontFamily: FONT,
-              fontSize: 12.5, fontWeight: 600, padding: '7px 12px', borderRadius: 3,
+              fontSize: 12.5, fontWeight: 600, padding: '7px 12px', borderRadius: 6,
               border: a.primary ? 'none' : `1px solid ${C.border}`,
               background: a.primary ? C.primary : C.cardBg,
               color: a.primary ? '#fff' : C.text,
@@ -349,7 +361,7 @@ export default function HomePage({ user, onPageChange }) {
 
       {/* Error */}
       {error && (
-        <div style={{ background: C.primaryLight, color: '#A32D2D', border: '1px solid #F3C9C9', borderRadius: 3, padding: '12px 14px', fontSize: 13, fontFamily: FONT, marginBottom: 16 }}>
+        <div style={{ background: C.primaryLight, color: '#A32D2D', border: '1px solid #F3C9C9', borderRadius: 6, padding: '12px 14px', fontSize: 13, fontFamily: FONT, marginBottom: 16 }}>
           Couldn’t load the dashboard. Please try again in a moment.
         </div>
       )}
@@ -359,10 +371,10 @@ export default function HomePage({ user, onPageChange }) {
         <div>
           <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(180px, 1fr))', gap: 14, marginBottom: 16 }}>
             {Array.from({ length: 6 }).map((_, i) => (
-              <div key={i} style={{ height: 112, background: C.cardBg, border: `1px solid ${C.border}`, borderRadius: 3, opacity: 0.6 }} />
+              <div key={i} style={{ height: 112, background: C.cardBg, border: `1px solid ${C.border}`, borderRadius: 6, opacity: 0.6 }} />
             ))}
           </div>
-          <div style={{ height: 280, background: C.cardBg, border: `1px solid ${C.border}`, borderRadius: 3, opacity: 0.6 }} />
+          <div style={{ height: 280, background: C.cardBg, border: `1px solid ${C.border}`, borderRadius: 6, opacity: 0.6 }} />
         </div>
       )}
 
@@ -376,14 +388,14 @@ export default function HomePage({ user, onPageChange }) {
                 return (
                   <button key={i} onClick={() => go(al.page)} style={{
                     display: 'inline-flex', alignItems: 'center', gap: 7, cursor: 'pointer', fontFamily: FONT,
-                    fontSize: 12.5, fontWeight: 600, padding: '7px 12px', borderRadius: 3,
+                    fontSize: 12.5, fontWeight: 600, padding: '7px 12px', borderRadius: 6,
                     border: `1px solid ${warn ? '#F3C9C9' : C.border}`,
                     background: warn ? C.primaryLight : C.cardBg,
                     color: warn ? '#A32D2D' : C.textSecondary,
                   }}>
                     <AlertTriangle size={13} strokeWidth={2.4} style={{ color: warn ? C.primary : C.textMuted }} />
                     {al.label}
-                    <span style={{ fontFamily: MONO, fontWeight: 700 }}>{fmt(al.count)}</span>
+                    <span style={{ fontFamily: FONT, fontVariantNumeric: 'tabular-nums', fontWeight: 700 }}>{fmt(al.count)}</span>
                   </button>
                 );
               })}
@@ -401,11 +413,11 @@ export default function HomePage({ user, onPageChange }) {
               <SectionTitle icon={Users}>
                 Lead stages{data.funnel?.categoryName ? ` · ${data.funnel.categoryName}` : ''}
               </SectionTitle>
-              <FunnelBars funnel={data.funnel || { stages: [] }} />
+              <FunnelBars funnel={data.funnel || { stages: [] }} onAction={perms.can('customers.view') ? () => go('contacts') : null} />
             </Card>
             <Card>
               <SectionTitle icon={Trophy}>Contacts by tag</SectionTitle>
-              <TagDonut data={data.tagDistribution || []} />
+              <TagDonut data={data.tagDistribution || []} onAction={perms.can('customers.view') ? () => go('contacts') : null} />
             </Card>
           </div>
 
@@ -418,7 +430,7 @@ export default function HomePage({ user, onPageChange }) {
                     <button onClick={() => go('chatbot-builder')} style={{ border: 'none', background: 'none', color: C.primary, cursor: 'pointer', fontSize: 12, fontWeight: 600, fontFamily: FONT }}>View all →</button>
                   }>Automation performance</SectionTitle>
                   <div style={{ display: 'flex', alignItems: 'baseline', gap: 6, marginBottom: 14 }}>
-                    <span style={{ fontSize: 28, fontWeight: 600, fontFamily: MONO, color: C.text }}>{data.automations.active}</span>
+                    <span style={{ fontSize: 28, fontWeight: 600, fontFamily: FONT, fontVariantNumeric: 'tabular-nums', color: C.text }}>{data.automations.active}</span>
                     <span style={{ fontSize: 13, color: C.textMuted, fontFamily: FONT }}>of {data.automations.total} active</span>
                   </div>
                   <div style={{ display: 'flex', borderTop: `1px solid ${C.border}`, paddingTop: 12 }}>
@@ -435,7 +447,7 @@ export default function HomePage({ user, onPageChange }) {
                     <button onClick={() => go('bulk-message')} style={{ border: 'none', background: 'none', color: C.primary, cursor: 'pointer', fontSize: 12, fontWeight: 600, fontFamily: FONT }}>View all →</button>
                   }>Recent broadcasts</SectionTitle>
                   {data.broadcasts.recent.length === 0 ? (
-                    <div style={{ fontSize: 12.5, color: C.textMuted, fontFamily: FONT, padding: '14px 0' }}>No broadcasts yet.</div>
+                    <EmptyState icon={Megaphone} title="No broadcasts yet" hint="Send one message to many customers at once with an approved template." action={perms.can('campaigns.create') ? 'New broadcast' : null} onAction={() => go('bulk-message')} />
                   ) : (
                     <div style={{ display: 'flex', flexDirection: 'column', gap: 9 }}>
                       {data.broadcasts.recent.map(b => (
@@ -444,7 +456,7 @@ export default function HomePage({ user, onPageChange }) {
                             <div style={{ fontWeight: 600, color: C.text, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{b.name || `Broadcast #${b.id}`}</div>
                             <div style={{ fontSize: 11, color: C.textMuted }}>{shortDate(b.createdAt)} · {b.messageType}</div>
                           </div>
-                          <div style={{ textAlign: 'right', fontFamily: MONO, fontSize: 12 }}>
+                          <div style={{ textAlign: 'right', fontFamily: FONT, fontVariantNumeric: 'tabular-nums', fontSize: 12 }}>
                             <span style={{ color: C.green, fontWeight: 600 }}>{fmt(b.sent)}</span>
                             <span style={{ color: C.textMuted }}> / {fmt(b.recipients)}</span>
                             {b.failed > 0 && <span style={{ color: C.primary, fontWeight: 600 }}> · {fmt(b.failed)}✕</span>}

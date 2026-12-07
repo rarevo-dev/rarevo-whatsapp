@@ -209,9 +209,9 @@ function Hint({ children, error, warn }) {
 
 function Sec({ n, title, note, children }) {
   return (
-    <div style={{ background: B.card, border: `1px solid ${B.cardBorder}`, borderRadius: 3, padding: '16px 18px' }}>
+    <div style={{ background: B.card, border: `1px solid ${B.cardBorder}`, borderRadius: 6, padding: '16px 18px' }}>
       <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 14 }}>
-        <span style={{ width: 22, height: 22, borderRadius: 3, background: B.accent, color: '#fff', fontSize: 11, fontWeight: 700, display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0, fontFamily: FONT }}>{n}</span>
+        <span style={{ width: 22, height: 22, borderRadius: 6, background: B.accent, color: '#fff', fontSize: 11, fontWeight: 700, display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0, fontFamily: FONT }}>{n}</span>
         <span style={{ fontSize: 10, textTransform: 'uppercase', letterSpacing: '.1em', color: '#888', fontWeight: 700, fontFamily: FONT }}>{title}</span>
         {note && <span style={{ fontSize: 10, color: '#bbb', fontFamily: FONT, textTransform: 'none', letterSpacing: 0, fontStyle: 'italic' }}>{note}</span>}
       </div>
@@ -222,9 +222,9 @@ function Sec({ n, title, note, children }) {
 
 function Toggle({ on, onChange, label, desc }) {
   return (
-    <div onClick={() => onChange(!on)} style={{ display: 'flex', alignItems: 'center', gap: 10, cursor: 'pointer', padding: '10px 14px', background: on ? B.greenBg : B.innerBg, border: `1.5px solid ${on ? B.greenBright + '66' : B.innerBorder}`, borderRadius: 3, transition: 'all .15s' }}>
-      <div style={{ width: 36, height: 20, borderRadius: 3, background: on ? B.greenBright : '#D5D5D0', transition: 'background .2s', position: 'relative', flexShrink: 0 }}>
-        <div style={{ position: 'absolute', top: 2, left: on ? 18 : 2, width: 16, height: 16, borderRadius: 3, background: 'var(--c-cardBg)', transition: 'left .2s', boxShadow: '0 1px 3px rgba(0,0,0,.2)' }} />
+    <div onClick={() => onChange(!on)} style={{ display: 'flex', alignItems: 'center', gap: 10, cursor: 'pointer', padding: '10px 14px', background: on ? B.greenBg : B.innerBg, border: `1.5px solid ${on ? B.greenBright + '66' : B.innerBorder}`, borderRadius: 6, transition: 'all .15s' }}>
+      <div style={{ width: 36, height: 20, borderRadius: 6, background: on ? B.greenBright : '#D5D5D0', transition: 'background .2s', position: 'relative', flexShrink: 0 }}>
+        <div style={{ position: 'absolute', top: 2, left: on ? 18 : 2, width: 16, height: 16, borderRadius: 6, background: 'var(--c-cardBg)', transition: 'left .2s', boxShadow: '0 1px 3px rgba(0,0,0,.2)' }} />
       </div>
       <div>
         <div style={{ fontSize: 12, fontWeight: 600, color: B.t2, fontFamily: FONT }}>{label}</div>
@@ -237,8 +237,8 @@ function Toggle({ on, onChange, label, desc }) {
 function StatusBadge({ status }) {
   const st = STATUSES[status] || STATUSES.DRAFT;
   return (
-    <span style={{ padding: '4px 10px', borderRadius: 3, fontSize: 11, fontWeight: 700, background: st.bg, color: st.color, display: 'inline-flex', alignItems: 'center', gap: 5, fontFamily: FONT, whiteSpace: 'nowrap' }}>
-      <span style={{ width: 6, height: 6, borderRadius: 3, background: st.dot, display: 'inline-block' }} />
+    <span style={{ padding: '4px 10px', borderRadius: 6, fontSize: 11, fontWeight: 700, background: st.bg, color: st.color, display: 'inline-flex', alignItems: 'center', gap: 5, fontFamily: FONT, whiteSpace: 'nowrap' }}>
+      <span style={{ width: 6, height: 6, borderRadius: 6, background: st.dot, display: 'inline-block' }} />
       {st.label}
     </span>
   );
@@ -262,7 +262,7 @@ function WaPreview({ headerType, headerText, bodyText, footerText, buttons, secu
   return (
     <PhoneFrame headerTitle="Your Business" headerSubtitle="online" minHeight={330}>
       <div style={{ display: 'flex', justifyContent: 'center', marginBottom: 8 }}>
-        <span style={{ background: '#E1F2FA', color: '#3C6678', fontSize: 9, padding: '2px 9px', borderRadius: 3, fontWeight: 600 }}>TODAY</span>
+        <span style={{ background: '#E1F2FA', color: '#3C6678', fontSize: 9, padding: '2px 9px', borderRadius: 6, fontWeight: 600 }}>TODAY</span>
       </div>
       {!hasBubble && !hasButtons ? (
         <div style={{ flex: 1, display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', padding: 20, textAlign: 'center' }}>
@@ -283,17 +283,17 @@ function WaPreview({ headerType, headerText, bodyText, footerText, buttons, secu
                 ? <div style={{ margin: '-6px -7px 6px -9px', borderRadius: '3px 3px 0 0', height: 120, position: 'relative', overflow: 'hidden' }}>
                     <video src={api.mediaLibrary.downloadUrl(headerMediaLibraryId)} style={{ width: '100%', height: '100%', objectFit: 'cover' }} preload="metadata" muted />
                     <div style={{ position: 'absolute', inset: 0, display: 'flex', alignItems: 'center', justifyContent: 'center', background: 'rgba(0,0,0,0.3)' }}>
-                      <div style={{ width: 38, height: 38, borderRadius: 3, background: 'rgba(255,255,255,.15)', border: '1.5px solid rgba(255,255,255,.3)', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+                      <div style={{ width: 38, height: 38, borderRadius: 6, background: 'rgba(255,255,255,.15)', border: '1.5px solid rgba(255,255,255,.3)', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
                         <Play size={16} color="white" fill="white" />
                       </div>
                     </div>
                   </div>
-                : <div style={{ margin: '-6px -7px 6px -9px', borderRadius: '3px 3px 0 0', height: 120, background: '#1A1A1A', display: 'flex', alignItems: 'center', justifyContent: 'center' }}><div style={{ width: 38, height: 38, borderRadius: 3, background: 'rgba(255,255,255,.15)', border: '1.5px solid rgba(255,255,255,.3)', display: 'flex', alignItems: 'center', justifyContent: 'center' }}><Play size={16} color="white" fill="white" /></div></div>
+                : <div style={{ margin: '-6px -7px 6px -9px', borderRadius: '3px 3px 0 0', height: 120, background: '#1A1A1A', display: 'flex', alignItems: 'center', justifyContent: 'center' }}><div style={{ width: 38, height: 38, borderRadius: 6, background: 'rgba(255,255,255,.15)', border: '1.5px solid rgba(255,255,255,.3)', display: 'flex', alignItems: 'center', justifyContent: 'center' }}><Play size={16} color="white" fill="white" /></div></div>
             )}
             {headerType === 'DOCUMENT' && (
               headerMediaLibraryId
-                ? <div style={{ display: 'flex', alignItems: 'center', gap: 9, padding: '7px 8px', background: 'rgba(0,0,0,.06)', borderRadius: 3, marginBottom: 7 }}>
-                    <div style={{ width: 34, height: 38, background: 'var(--c-cardBg)', borderRadius: 3, display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0, boxShadow: '0 1px 3px rgba(0,0,0,.15)', position: 'relative', overflow: 'hidden' }}>
+                ? <div style={{ display: 'flex', alignItems: 'center', gap: 9, padding: '7px 8px', background: 'rgba(0,0,0,.06)', borderRadius: 6, marginBottom: 7 }}>
+                    <div style={{ width: 34, height: 38, background: 'var(--c-cardBg)', borderRadius: 6, display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0, boxShadow: '0 1px 3px rgba(0,0,0,.15)', position: 'relative', overflow: 'hidden' }}>
                       <div style={{ position: 'absolute', top: 0, right: 0, width: 10, height: 10, background: '#e94235', clipPath: 'polygon(100% 0,0 0,100% 100%)' }} />
                       <FileText size={16} color="#9e9e9e" />
                     </div>
@@ -302,7 +302,7 @@ function WaPreview({ headerType, headerText, bodyText, footerText, buttons, secu
                       <div style={{ fontSize: 9.5, color: 'var(--c-textMuted)', marginTop: 1, fontFamily: FONT }}>From Media Library</div>
                     </div>
                   </div>
-                : <div style={{ display: 'flex', alignItems: 'center', gap: 9, padding: '7px 8px', background: 'rgba(0,0,0,.06)', borderRadius: 3, marginBottom: 7 }}><div style={{ width: 34, height: 38, background: 'var(--c-cardBg)', borderRadius: 3, display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0, boxShadow: '0 1px 3px rgba(0,0,0,.15)', position: 'relative', overflow: 'hidden' }}><div style={{ position: 'absolute', top: 0, right: 0, width: 10, height: 10, background: '#e94235', clipPath: 'polygon(100% 0,0 0,100% 100%)' }} /><FileText size={16} color="#9e9e9e" /></div><div><div style={{ fontSize: 11, fontWeight: 600, color: 'var(--c-text)', fontFamily: FONT }}>document.pdf</div><div style={{ fontSize: 9.5, color: 'var(--c-textMuted)', marginTop: 1, fontFamily: FONT }}>PDF · 1 page</div></div></div>
+                : <div style={{ display: 'flex', alignItems: 'center', gap: 9, padding: '7px 8px', background: 'rgba(0,0,0,.06)', borderRadius: 6, marginBottom: 7 }}><div style={{ width: 34, height: 38, background: 'var(--c-cardBg)', borderRadius: 6, display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0, boxShadow: '0 1px 3px rgba(0,0,0,.15)', position: 'relative', overflow: 'hidden' }}><div style={{ position: 'absolute', top: 0, right: 0, width: 10, height: 10, background: '#e94235', clipPath: 'polygon(100% 0,0 0,100% 100%)' }} /><FileText size={16} color="#9e9e9e" /></div><div><div style={{ fontSize: 11, fontWeight: 600, color: 'var(--c-text)', fontFamily: FONT }}>document.pdf</div><div style={{ fontSize: 9.5, color: 'var(--c-textMuted)', marginTop: 1, fontFamily: FONT }}>PDF · 1 page</div></div></div>
             )}
             {headerType === 'TEXT' && headerText && <div style={{ fontSize: 13, fontWeight: 700, color: 'var(--c-text)', marginBottom: 4, lineHeight: 1.4, fontFamily: FONT }}>{headerText}</div>}
             {bodyText && <div style={{ fontSize: 13.5, color: 'var(--c-text)', lineHeight: 1.55, whiteSpace: 'pre-wrap', wordBreak: 'break-word', fontFamily: FONT }}>{bodyText}</div>}
@@ -367,16 +367,16 @@ function ButtonsSection({ buttons, onAdd, onRemove, onUpdate, category, errors }
           <div style={{ position: 'relative' }}>
             <button
               onClick={() => setMenuOpen(!menuOpen)}
-              style={{ padding: '7px 14px', background: 'var(--c-cardBg)', border: '1.5px solid #D5D5D0', borderRadius: 3, fontSize: 12, fontWeight: 600, cursor: 'pointer', fontFamily: FONT, color: '#444', transition: 'all .15s', display: 'flex', alignItems: 'center', gap: 5 }}
+              style={{ padding: '7px 14px', background: 'var(--c-cardBg)', border: '1.5px solid #D5D5D0', borderRadius: 6, fontSize: 12, fontWeight: 600, cursor: 'pointer', fontFamily: FONT, color: '#444', transition: 'all .15s', display: 'flex', alignItems: 'center', gap: 5 }}
               onMouseEnter={e => { e.currentTarget.style.borderColor = B.accent; e.currentTarget.style.color = B.accent; e.currentTarget.style.background = B.accentBg; }}
               onMouseLeave={e => { e.currentTarget.style.borderColor = '#D5D5D0'; e.currentTarget.style.color = '#444'; e.currentTarget.style.background = '#fff'; }}
             >+ Add Button</button>
             {menuOpen && (
-              <div style={{ position: 'absolute', right: 0, top: '110%', background: 'var(--c-cardBg)', border: '1px solid var(--c-border)', borderRadius: 3, padding: 6, boxShadow: '0 8px 32px rgba(0,0,0,.12)', zIndex: 50, minWidth: 200 }}>
+              <div style={{ position: 'absolute', right: 0, top: '110%', background: 'var(--c-cardBg)', border: '1px solid var(--c-border)', borderRadius: 6, padding: 6, boxShadow: '0 8px 32px rgba(0,0,0,.12)', zIndex: 50, minWidth: 200 }}>
                 {menuOpts.map(o => (
                   <button key={o.type} disabled={o.disabled}
                     onClick={() => { if (!o.disabled) { onAdd(o.type); setMenuOpen(false); } }}
-                    style={{ display: 'flex', alignItems: 'center', gap: 10, width: '100%', padding: '9px 12px', border: 'none', background: 'none', fontSize: 12, fontFamily: FONT, cursor: o.disabled ? 'not-allowed' : 'pointer', fontWeight: 600, borderRadius: 3, color: o.disabled ? '#bbb' : B.t2, transition: 'background .1s' }}
+                    style={{ display: 'flex', alignItems: 'center', gap: 10, width: '100%', padding: '9px 12px', border: 'none', background: 'none', fontSize: 12, fontFamily: FONT, cursor: o.disabled ? 'not-allowed' : 'pointer', fontWeight: 600, borderRadius: 6, color: o.disabled ? '#bbb' : B.t2, transition: 'background .1s' }}
                     onMouseEnter={e => { if (!o.disabled) e.currentTarget.style.background = B.bg; }}
                     onMouseLeave={e => e.currentTarget.style.background = 'none'}>
                     <span style={{ fontSize: 16 }}>{o.icon}</span>
@@ -394,16 +394,16 @@ function ButtonsSection({ buttons, onAdd, onRemove, onUpdate, category, errors }
           const urlVars = btn.type === 'URL' ? extractVars(btn.value || '') : [];
           const hasErr = errors[`btn_url_${i}`] || errors[`btn_phone_${i}`] || errors[`btn_urlsample_${i}`] || errors[`btn_text_${i}`];
           return (
-            <div key={i} style={{ border: `1.5px solid ${hasErr ? B.red + '44' : B.innerBorder}`, borderRadius: 3, padding: '12px 14px', background: B.innerBg }}>
+            <div key={i} style={{ border: `1.5px solid ${hasErr ? B.red + '44' : B.innerBorder}`, borderRadius: 6, padding: '12px 14px', background: B.innerBg }}>
               <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 10 }}>
-                <span style={{ fontSize: 11, fontWeight: 700, padding: '3px 10px', borderRadius: 3, background: tBg[btn.type], color: tColor[btn.type], fontFamily: FONT }}>{tLabel[btn.type]}</span>
-                <button onClick={() => onRemove(i)} style={{ width: 22, height: 22, borderRadius: 3, background: B.redBg, border: 'none', cursor: 'pointer', color: B.red, fontSize: 15, display: 'flex', alignItems: 'center', justifyContent: 'center', fontWeight: 700 }}>×</button>
+                <span style={{ fontSize: 11, fontWeight: 700, padding: '3px 10px', borderRadius: 6, background: tBg[btn.type], color: tColor[btn.type], fontFamily: FONT }}>{tLabel[btn.type]}</span>
+                <button onClick={() => onRemove(i)} style={{ width: 22, height: 22, borderRadius: 6, background: B.redBg, border: 'none', cursor: 'pointer', color: B.red, fontSize: 15, display: 'flex', alignItems: 'center', justifyContent: 'center', fontWeight: 700 }}>×</button>
               </div>
               {btn.type === 'OTP' ? (
                 <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 8 }}>
                   <div>
                     <Lbl>Button Text</Lbl>
-                    <input style={{ border: '1.5px solid #D5D5D0', borderRadius: 3, padding: '7px 12px', fontSize: 12, fontFamily: FONT, width: '100%', background: 'var(--c-cardBg)', color: 'var(--c-text)', outline: 'none' }} placeholder="Copy Code" value={btn.text || ''} maxLength={25} onChange={e => onUpdate(i, 'text', e.target.value)} />
+                    <input style={{ border: '1.5px solid #D5D5D0', borderRadius: 6, padding: '7px 12px', fontSize: 12, fontFamily: FONT, width: '100%', background: 'var(--c-cardBg)', color: 'var(--c-text)', outline: 'none' }} placeholder="Copy Code" value={btn.text || ''} maxLength={25} onChange={e => onUpdate(i, 'text', e.target.value)} />
                   </div>
                   <div>
                     <Lbl>OTP Type</Lbl>
@@ -419,8 +419,8 @@ function ButtonsSection({ buttons, onAdd, onRemove, onUpdate, category, errors }
                   </div>
                   {btn.otpType === 'ONE_TAP' && (
                     <>
-                      <div><Lbl note="Android only">Package Name</Lbl><input style={{ border: '1.5px solid #D5D5D0', borderRadius: 3, padding: '7px 12px', fontSize: 12, fontFamily: FONT, width: '100%', background: 'var(--c-cardBg)', color: 'var(--c-text)', outline: 'none' }} placeholder="com.example.app" value={btn.packageName || ''} onChange={e => onUpdate(i, 'packageName', e.target.value)} /></div>
-                      <div><Lbl>Signature Hash</Lbl><input style={{ border: '1.5px solid #D5D5D0', borderRadius: 3, padding: '7px 12px', fontSize: 12, fontFamily: FONT, width: '100%', background: 'var(--c-cardBg)', color: 'var(--c-text)', outline: 'none' }} placeholder="K8a%2FAINcGX7" value={btn.signatureHash || ''} onChange={e => onUpdate(i, 'signatureHash', e.target.value)} /></div>
+                      <div><Lbl note="Android only">Package Name</Lbl><input style={{ border: '1.5px solid #D5D5D0', borderRadius: 6, padding: '7px 12px', fontSize: 12, fontFamily: FONT, width: '100%', background: 'var(--c-cardBg)', color: 'var(--c-text)', outline: 'none' }} placeholder="com.example.app" value={btn.packageName || ''} onChange={e => onUpdate(i, 'packageName', e.target.value)} /></div>
+                      <div><Lbl>Signature Hash</Lbl><input style={{ border: '1.5px solid #D5D5D0', borderRadius: 6, padding: '7px 12px', fontSize: 12, fontFamily: FONT, width: '100%', background: 'var(--c-cardBg)', color: 'var(--c-text)', outline: 'none' }} placeholder="K8a%2FAINcGX7" value={btn.signatureHash || ''} onChange={e => onUpdate(i, 'signatureHash', e.target.value)} /></div>
                     </>
                   )}
                 </div>
@@ -429,7 +429,7 @@ function ButtonsSection({ buttons, onAdd, onRemove, onUpdate, category, errors }
                   <div style={{ display: 'grid', gridTemplateColumns: btn.type === 'QUICK_REPLY' ? '1fr' : '1fr 1fr', gap: 8 }}>
                     <div>
                       <Lbl required>Button Text</Lbl>
-                      <input style={{ border: `1.5px solid ${errors[`btn_text_${i}`] ? B.red : '#D5D5D0'}`, borderRadius: 3, padding: '7px 12px', fontSize: 12, fontFamily: FONT, width: '100%', background: 'var(--c-cardBg)', color: 'var(--c-text)', outline: 'none' }}
+                      <input style={{ border: `1.5px solid ${errors[`btn_text_${i}`] ? B.red : '#D5D5D0'}`, borderRadius: 6, padding: '7px 12px', fontSize: 12, fontFamily: FONT, width: '100%', background: 'var(--c-cardBg)', color: 'var(--c-text)', outline: 'none' }}
                         placeholder={btn.type === 'QUICK_REPLY' ? 'e.g. Yes, Confirm' : btn.type === 'URL' ? 'e.g. View Order' : 'e.g. Call Us'}
                         value={btn.text || ''} maxLength={25} onChange={e => onUpdate(i, 'text', e.target.value)} />
                       <div style={{ fontSize: 10, color: B.t7, textAlign: 'right', marginTop: 2, fontFamily: "'DM Mono', monospace" }}>{(btn.text || '').length}/25</div>
@@ -437,7 +437,7 @@ function ButtonsSection({ buttons, onAdd, onRemove, onUpdate, category, errors }
                     {btn.type !== 'QUICK_REPLY' && (
                       <div>
                         <Lbl required>{btn.type === 'URL' ? 'Website URL' : 'Phone Number (E.164)'}</Lbl>
-                        <input style={{ border: `1.5px solid ${errors[`btn_url_${i}`] || errors[`btn_phone_${i}`] ? B.red : '#D5D5D0'}`, borderRadius: 3, padding: '7px 12px', fontSize: 12, fontFamily: FONT, width: '100%', background: 'var(--c-cardBg)', color: 'var(--c-text)', outline: 'none' }}
+                        <input style={{ border: `1.5px solid ${errors[`btn_url_${i}`] || errors[`btn_phone_${i}`] ? B.red : '#D5D5D0'}`, borderRadius: 6, padding: '7px 12px', fontSize: 12, fontFamily: FONT, width: '100%', background: 'var(--c-cardBg)', color: 'var(--c-text)', outline: 'none' }}
                           placeholder={btn.type === 'URL' ? 'https://example.com/orders/{{1}}' : '+919876543210'}
                           value={btn.value || ''} onChange={e => onUpdate(i, 'value', e.target.value)} />
                         {errors[`btn_url_${i}`] && <Hint error>{errors[`btn_url_${i}`]}</Hint>}
@@ -448,11 +448,11 @@ function ButtonsSection({ buttons, onAdd, onRemove, onUpdate, category, errors }
                     )}
                   </div>
                   {btn.type === 'URL' && urlVars.length > 0 && (
-                    <div style={{ padding: '10px 12px', background: B.sectionBg, border: `1px solid ${errors[`btn_urlsample_${i}`] ? B.red + '44' : B.sectionBorder}`, borderRadius: 3 }}>
+                    <div style={{ padding: '10px 12px', background: B.sectionBg, border: `1px solid ${errors[`btn_urlsample_${i}`] ? B.red + '44' : B.sectionBorder}`, borderRadius: 6 }}>
                       <div style={{ fontSize: 11, fontWeight: 600, color: B.t4, marginBottom: 6, fontFamily: FONT }}>
-                        URL has <span style={{ fontFamily: "'DM Mono', monospace", background: B.accentBg, padding: '1px 5px', borderRadius: 3, fontSize: 11, color: B.accentDark }}>{'{{1}}'}</span> — provide a sample URL:
+                        URL has <span style={{ fontFamily: "'DM Mono', monospace", background: B.accentBg, padding: '1px 5px', borderRadius: 6, fontSize: 11, color: B.accentDark }}>{'{{1}}'}</span> — provide a sample URL:
                       </div>
-                      <input style={{ border: `1.5px solid ${errors[`btn_urlsample_${i}`] ? B.red : '#D5D5D0'}`, borderRadius: 3, padding: '7px 12px', fontSize: 12, fontFamily: FONT, width: '100%', background: 'var(--c-cardBg)', color: 'var(--c-text)', outline: 'none' }}
+                      <input style={{ border: `1.5px solid ${errors[`btn_urlsample_${i}`] ? B.red : '#D5D5D0'}`, borderRadius: 6, padding: '7px 12px', fontSize: 12, fontFamily: FONT, width: '100%', background: 'var(--c-cardBg)', color: 'var(--c-text)', outline: 'none' }}
                         placeholder="https://example.com/orders/ORD-12345"
                         value={btn.urlSample || ''} onChange={e => onUpdate(i, 'urlSample', e.target.value)} />
                       {errors[`btn_urlsample_${i}`] && <Hint error>{errors[`btn_urlsample_${i}`]}</Hint>}
@@ -524,7 +524,7 @@ function TemplateList({ templates, loading, onAdd, onEdit, onDelete, onView, onB
   );
 
   const chipStyle = (active) => ({
-    padding: '6px 12px', borderRadius: 3, fontSize: 12, fontWeight: 600, fontFamily: FONT,
+    padding: '6px 12px', borderRadius: 6, fontSize: 12, fontWeight: 600, fontFamily: FONT,
     border: `1px solid ${active ? C.primary : '#D5D5D0'}`,
     background: active ? C.primary : 'var(--c-cardBg)',
     color: active ? '#fff' : B.t3, cursor: 'pointer',
@@ -541,14 +541,14 @@ function TemplateList({ templates, loading, onAdd, onEdit, onDelete, onView, onB
           <button
             onClick={onSyncAll}
             disabled={syncingAll}
-            style={{ padding: '9px 14px', background: 'var(--c-cardBg)', color: B.t3, border: `1px solid ${B.cardBorder}`, borderRadius: 3, fontSize: 12, fontWeight: 600, cursor: syncingAll ? 'wait' : 'pointer', fontFamily: FONT, display: 'flex', alignItems: 'center', gap: 6 }}
+            style={{ padding: '9px 14px', background: 'var(--c-cardBg)', color: B.t3, border: `1px solid ${B.cardBorder}`, borderRadius: 6, fontSize: 12, fontWeight: 600, cursor: syncingAll ? 'wait' : 'pointer', fontFamily: FONT, display: 'flex', alignItems: 'center', gap: 6 }}
           >
             {syncingAll ? <Loader2 size={13} style={{ animation: 'spin 1s linear infinite' }} /> : <Search size={13} />}
             Refresh All from Meta
           </button>
           <button
             onClick={onAdd}
-            style={{ padding: '10px 18px', background: C.primary, color: '#fff', border: 'none', borderRadius: 3, fontSize: 13, fontWeight: 700, cursor: 'pointer', fontFamily: FONT, display: 'flex', alignItems: 'center', gap: 6, transition: 'background .15s' }}
+            style={{ padding: '10px 18px', background: C.primary, color: '#fff', border: 'none', borderRadius: 6, fontSize: 13, fontWeight: 700, cursor: 'pointer', fontFamily: FONT, display: 'flex', alignItems: 'center', gap: 6, transition: 'background .15s' }}
             onMouseEnter={e => e.currentTarget.style.background = C.primaryHover}
             onMouseLeave={e => e.currentTarget.style.background = C.primary}
           >
@@ -578,7 +578,7 @@ function TemplateList({ templates, loading, onAdd, onEdit, onDelete, onView, onB
         <div style={{ display: 'flex', alignItems: 'center', gap: 8, flex: '0 1 360px', minWidth: 220 }}>
           <Search size={16} color={B.t6} />
           <input
-            style={{ flex: 1, border: '1.5px solid #D5D5D0', borderRadius: 3, padding: '8px 12px', fontSize: 13, fontFamily: FONT, background: 'var(--c-cardBg)', color: 'var(--c-text)', outline: 'none' }}
+            style={{ flex: 1, border: '1.5px solid #D5D5D0', borderRadius: 6, padding: '8px 12px', fontSize: 13, fontFamily: FONT, background: 'var(--c-cardBg)', color: 'var(--c-text)', outline: 'none' }}
             placeholder="Search by name or body…"
             value={search}
             onChange={e => setSearch(e.target.value)}
@@ -591,7 +591,7 @@ function TemplateList({ templates, loading, onAdd, onEdit, onDelete, onView, onB
         {selectedDrafts.length > 0 && (
           <button
             onClick={() => onBulkSubmit(selectedDrafts.map(t => t.id))}
-            style={{ padding: '8px 14px', background: B.green, color: '#fff', border: 'none', borderRadius: 3, fontSize: 12, fontWeight: 600, cursor: 'pointer', fontFamily: FONT, display: 'flex', alignItems: 'center', gap: 6 }}
+            style={{ padding: '8px 14px', background: B.green, color: '#fff', border: 'none', borderRadius: 6, fontSize: 12, fontWeight: 600, cursor: 'pointer', fontFamily: FONT, display: 'flex', alignItems: 'center', gap: 6 }}
           >
             <Send size={13} /> Submit {selectedDrafts.length} draft{selectedDrafts.length > 1 ? 's' : ''} to Meta
           </button>
@@ -604,19 +604,19 @@ function TemplateList({ templates, loading, onAdd, onEdit, onDelete, onView, onB
           <Loader2 size={18} className="spin" style={{ animation: 'spin 1s linear infinite' }} /> <span style={{ fontSize: 13, color: B.t5, fontFamily: FONT }}>Loading...</span>
         </div>
       ) : filtered.length === 0 ? (
-        <div style={{ textAlign: 'center', padding: '60px 20px', background: B.card, border: `1px solid ${B.cardBorder}`, borderRadius: 3 }}>
+        <div style={{ textAlign: 'center', padding: '60px 20px', background: B.card, border: `1px solid ${B.cardBorder}`, borderRadius: 6 }}>
           <LayoutTemplate size={40} color="#ccc" style={{ marginBottom: 12 }} />
           <div style={{ fontSize: 15, fontWeight: 600, color: B.t3, marginBottom: 4, fontFamily: FONT }}>No templates yet</div>
           <div style={{ fontSize: 12, color: B.t6, marginBottom: 16, fontFamily: FONT }}>Create your first WhatsApp message template.</div>
           <button
             onClick={onAdd}
-            style={{ padding: '10px 18px', background: C.primary, color: '#fff', border: 'none', borderRadius: 3, fontSize: 13, fontWeight: 700, cursor: 'pointer', fontFamily: FONT, display: 'inline-flex', alignItems: 'center', gap: 6 }}
+            style={{ padding: '10px 18px', background: C.primary, color: '#fff', border: 'none', borderRadius: 6, fontSize: 13, fontWeight: 700, cursor: 'pointer', fontFamily: FONT, display: 'inline-flex', alignItems: 'center', gap: 6 }}
           >
             <Plus size={16} /> Add Template
           </button>
         </div>
       ) : (
-        <div style={{ background: B.card, border: `1px solid ${B.cardBorder}`, borderRadius: 3, overflow: 'hidden' }}>
+        <div style={{ background: B.card, border: `1px solid ${B.cardBorder}`, borderRadius: 6, overflow: 'hidden' }}>
           <table style={{ width: '100%', borderCollapse: 'collapse', fontFamily: FONT }}>
             <thead>
               <tr style={{ background: B.innerBg, borderBottom: `1px solid ${B.cardBorder}` }}>
@@ -641,11 +641,11 @@ function TemplateList({ templates, loading, onAdd, onEdit, onDelete, onView, onB
                           <span style={{ fontSize: 10, color: B.t6, fontFamily: 'DM Mono, monospace' }}>{maskPhone(t.whatsappAccountPhone)}</span>
                         </div>
                       ) : (
-                        <span style={{ fontSize: 11, padding: '3px 8px', borderRadius: 3, background: '#FFF3E0', color: '#E65100', fontWeight: 600, fontFamily: FONT }}>Unassigned</span>
+                        <span style={{ fontSize: 11, padding: '3px 8px', borderRadius: 6, background: '#FFF3E0', color: '#E65100', fontWeight: 600, fontFamily: FONT }}>Unassigned</span>
                       )}
                     </td>
                     <td style={{ padding: '12px 14px' }}>
-                      <span style={{ display: 'inline-flex', alignItems: 'center', gap: 4, padding: '3px 8px', borderRadius: 3, background: cat?.bg || B.innerBg, color: cat?.color || B.t4, fontSize: 11, fontWeight: 700, fontFamily: FONT }}>
+                      <span style={{ display: 'inline-flex', alignItems: 'center', gap: 4, padding: '3px 8px', borderRadius: 6, background: cat?.bg || B.innerBg, color: cat?.color || B.t4, fontSize: 11, fontWeight: 700, fontFamily: FONT }}>
                         {cat && <cat.icon size={12} />} {cat?.label || t.category}
                       </span>
                       {t.previous_category && t.previous_category !== t.category && (
@@ -664,7 +664,7 @@ function TemplateList({ templates, loading, onAdd, onEdit, onDelete, onView, onB
                               onClick={(e) => { e.stopPropagation(); onView(s); }}
                               title={`Open ${s.language} variant (${s.status})`}
                               style={{
-                                fontSize: 10, padding: '2px 7px', borderRadius: 3,
+                                fontSize: 10, padding: '2px 7px', borderRadius: 6,
                                 border: `1px solid ${STATUSES[s.status]?.bg || '#eee'}`,
                                 background: s.id === t.id ? STATUSES[s.status]?.bg : 'var(--c-cardBg)',
                                 color: STATUSES[s.status]?.color || B.t5,
@@ -692,17 +692,17 @@ function TemplateList({ templates, loading, onAdd, onEdit, onDelete, onView, onB
                     <td style={{ padding: '12px 14px' }}>
                       <div style={{ display: 'flex', gap: 6 }}>
                         {canEdit && (
-                          <button onClick={() => onEdit(t)} title="Edit" style={{ width: 28, height: 28, borderRadius: 3, border: '1.5px solid #D5D5D0', background: 'var(--c-cardBg)', cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center', color: B.t4 }}>
+                          <button onClick={() => onEdit(t)} title="Edit" style={{ width: 28, height: 28, borderRadius: 6, border: '1.5px solid #D5D5D0', background: 'var(--c-cardBg)', cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center', color: B.t4 }}>
                             <Pencil size={13} />
                           </button>
                         )}
-                        <button onClick={() => onView(t)} title="View" style={{ width: 28, height: 28, borderRadius: 3, border: '1.5px solid #D5D5D0', background: 'var(--c-cardBg)', cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center', color: B.t4 }}>
+                        <button onClick={() => onView(t)} title="View" style={{ width: 28, height: 28, borderRadius: 6, border: '1.5px solid #D5D5D0', background: 'var(--c-cardBg)', cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center', color: B.t4 }}>
                           <Eye size={13} />
                         </button>
-                        <button onClick={() => onDuplicate(t)} title="Duplicate" style={{ width: 28, height: 28, borderRadius: 3, border: '1.5px solid #D5D5D0', background: 'var(--c-cardBg)', cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center', color: B.t4 }}>
+                        <button onClick={() => onDuplicate(t)} title="Duplicate" style={{ width: 28, height: 28, borderRadius: 6, border: '1.5px solid #D5D5D0', background: 'var(--c-cardBg)', cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center', color: B.t4 }}>
                           <Plus size={13} />
                         </button>
-                        <button onClick={() => setDeleteModal({ open: true, template: t })} title="Delete" style={{ width: 28, height: 28, borderRadius: 3, border: '1.5px solid #D5D5D0', background: 'var(--c-cardBg)', cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center', color: B.red }}>
+                        <button onClick={() => setDeleteModal({ open: true, template: t })} title="Delete" style={{ width: 28, height: 28, borderRadius: 6, border: '1.5px solid #D5D5D0', background: 'var(--c-cardBg)', cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center', color: B.red }}>
                           <Trash2 size={13} />
                         </button>
                       </div>
@@ -946,15 +946,15 @@ function BuilderView({ template, onBack, onSave, readOnly, accounts }) {
   ].filter(([,,, show]) => show !== false);
 
   // Input styles
-  const inpStyle = { border: '1.5px solid #D5D5D0', borderRadius: 3, padding: '9px 14px', fontSize: 13, fontFamily: FONT, width: '100%', background: 'var(--c-cardBg)', color: 'var(--c-text)', outline: 'none', transition: 'border .15s' };
+  const inpStyle = { border: '1.5px solid #D5D5D0', borderRadius: 6, padding: '9px 14px', fontSize: 13, fontFamily: FONT, width: '100%', background: 'var(--c-cardBg)', color: 'var(--c-text)', outline: 'none', transition: 'border .15s' };
   const inpErrStyle = { ...inpStyle, borderColor: B.red };
   const taStyle = { ...inpStyle, resize: 'vertical', lineHeight: 1.65 };
   const taErrStyle = { ...taStyle, borderColor: B.red };
-  const btnPriStyle = { padding: '10px 22px', background: B.accent, color: '#fff', border: 'none', borderRadius: 3, fontSize: 13, fontWeight: 700, cursor: 'pointer', fontFamily: FONT, transition: 'all .15s', display: 'flex', alignItems: 'center', gap: 6, whiteSpace: 'nowrap' };
-  const btnGhostStyle = { padding: '7px 14px', background: 'var(--c-cardBg)', border: '1.5px solid #D5D5D0', borderRadius: 3, fontSize: 12, fontWeight: 600, cursor: 'pointer', fontFamily: FONT, color: '#444', transition: 'all .15s', display: 'flex', alignItems: 'center', gap: 5 };
-  const hdrTabStyle = { padding: '7px 14px', borderRadius: 3, fontSize: 12, fontWeight: 600, cursor: 'pointer', border: '1.5px solid #D5D5D0', background: 'var(--c-cardBg)', color: '#444', transition: 'all .15s', display: 'flex', alignItems: 'center', gap: 5, fontFamily: FONT };
+  const btnPriStyle = { padding: '10px 22px', background: B.accent, color: '#fff', border: 'none', borderRadius: 6, fontSize: 13, fontWeight: 700, cursor: 'pointer', fontFamily: FONT, transition: 'all .15s', display: 'flex', alignItems: 'center', gap: 6, whiteSpace: 'nowrap' };
+  const btnGhostStyle = { padding: '7px 14px', background: 'var(--c-cardBg)', border: '1.5px solid #D5D5D0', borderRadius: 6, fontSize: 12, fontWeight: 600, cursor: 'pointer', fontFamily: FONT, color: '#444', transition: 'all .15s', display: 'flex', alignItems: 'center', gap: 5 };
+  const hdrTabStyle = { padding: '7px 14px', borderRadius: 6, fontSize: 12, fontWeight: 600, cursor: 'pointer', border: '1.5px solid #D5D5D0', background: 'var(--c-cardBg)', color: '#444', transition: 'all .15s', display: 'flex', alignItems: 'center', gap: 5, fontFamily: FONT };
   const hdrTabOnStyle = { ...hdrTabStyle, background: '#111', color: '#fff', borderColor: 'var(--c-text)' };
-  const catCardStyle = { border: '2px solid var(--c-border)', borderRadius: 3, padding: '14px 16px', cursor: 'pointer', background: 'var(--c-cardBg)', transition: 'all .18s', textAlign: 'left', width: '100%', fontFamily: FONT };
+  const catCardStyle = { border: '2px solid var(--c-border)', borderRadius: 6, padding: '14px 16px', cursor: 'pointer', background: 'var(--c-cardBg)', transition: 'all .18s', textAlign: 'left', width: '100%', fontFamily: FONT };
   const catCardOnStyle = { ...catCardStyle, borderColor: B.accent, background: B.accentBg };
 
   return (
@@ -1001,7 +1001,7 @@ function BuilderView({ template, onBack, onSave, readOnly, accounts }) {
         {/* Add Translation modal — duplicates this template into a new language */}
         {translationOpen && (
           <div onClick={() => setTranslationOpen(false)} style={{ position: 'fixed', inset: 0, background: 'rgba(0,0,0,.35)', display: 'flex', alignItems: 'center', justifyContent: 'center', zIndex: 200 }}>
-            <div onClick={e => e.stopPropagation()} style={{ background: 'var(--c-cardBg)', borderRadius: 3, width: 440, padding: 22, boxShadow: C.shadowLg, fontFamily: FONT }}>
+            <div onClick={e => e.stopPropagation()} style={{ background: 'var(--c-cardBg)', borderRadius: 6, width: 440, padding: 22, boxShadow: C.shadowLg, fontFamily: FONT }}>
               <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: 14 }}>
                 <div style={{ fontSize: 16, fontWeight: 700 }}>Add translation for {template.name}</div>
                 <button onClick={() => setTranslationOpen(false)} style={{ border: 'none', background: 'transparent', cursor: 'pointer' }}><X size={18} /></button>
@@ -1019,7 +1019,7 @@ function BuilderView({ template, onBack, onSave, readOnly, accounts }) {
                 </div>
               </div>
               {translationResult && (
-                <div style={{ marginBottom: 12, padding: '8px 10px', borderRadius: 3, fontSize: 12, background: translationResult.ok ? B.greenBg : 'var(--c-primaryLight)', color: translationResult.ok ? B.green : B.red }}>
+                <div style={{ marginBottom: 12, padding: '8px 10px', borderRadius: 6, fontSize: 12, background: translationResult.ok ? B.greenBg : 'var(--c-primaryLight)', color: translationResult.ok ? B.green : B.red }}>
                   {translationResult.ok ? '✓ ' : '⚠ '}{translationResult.msg}
                 </div>
               )}
@@ -1036,14 +1036,14 @@ function BuilderView({ template, onBack, onSave, readOnly, accounts }) {
         {/* Test send modal */}
         {testOpen && (
           <div onClick={() => setTestOpen(false)} style={{ position: 'fixed', inset: 0, background: 'rgba(0,0,0,.35)', display: 'flex', alignItems: 'center', justifyContent: 'center', zIndex: 200 }}>
-            <div onClick={e => e.stopPropagation()} style={{ background: 'var(--c-cardBg)', borderRadius: 3, width: 440, padding: 22, boxShadow: C.shadowLg, fontFamily: FONT }}>
+            <div onClick={e => e.stopPropagation()} style={{ background: 'var(--c-cardBg)', borderRadius: 6, width: 440, padding: 22, boxShadow: C.shadowLg, fontFamily: FONT }}>
               <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: 14 }}>
                 <div style={{ fontSize: 16, fontWeight: 700 }}>Test Send: {template.name}</div>
                 <button onClick={() => setTestOpen(false)} style={{ border: 'none', background: 'transparent', cursor: 'pointer' }}><X size={18} /></button>
               </div>
               <div style={{ marginBottom: 12 }}>
                 <div style={{ fontSize: 11, fontWeight: 700, color: B.t4, marginBottom: 6, textTransform: 'uppercase', letterSpacing: '.05em' }}>Recipient phone</div>
-                <input value={testTo} onChange={e => setTestTo(e.target.value)} placeholder="+919xxxxxxxxx" style={{ width: '100%', padding: '8px 12px', border: '1px solid #D5D5D0', borderRadius: 3, fontSize: 13, fontFamily: FONT, outline: 'none', boxSizing: 'border-box' }} />
+                <input value={testTo} onChange={e => setTestTo(e.target.value)} placeholder="+919xxxxxxxxx" style={{ width: '100%', padding: '8px 12px', border: '1px solid #D5D5D0', borderRadius: 6, fontSize: 13, fontFamily: FONT, outline: 'none', boxSizing: 'border-box' }} />
               </div>
               {bodyVars.length > 0 && (
                 <div style={{ marginBottom: 12 }}>
@@ -1054,13 +1054,13 @@ function BuilderView({ template, onBack, onSave, readOnly, accounts }) {
                       value={testSampleValues[v] || samples[v] || ''}
                       onChange={e => setTestSampleValues({ ...testSampleValues, [v]: e.target.value })}
                       placeholder={`{{${v}}}`}
-                      style={{ width: '100%', padding: '7px 12px', border: '1px solid #D5D5D0', borderRadius: 3, fontSize: 12, fontFamily: FONT, outline: 'none', marginTop: 4, boxSizing: 'border-box' }}
+                      style={{ width: '100%', padding: '7px 12px', border: '1px solid #D5D5D0', borderRadius: 6, fontSize: 12, fontFamily: FONT, outline: 'none', marginTop: 4, boxSizing: 'border-box' }}
                     />
                   ))}
                 </div>
               )}
               {testResult && (
-                <div style={{ marginBottom: 12, padding: '8px 10px', borderRadius: 3, fontSize: 12, background: testResult.ok ? B.greenBg : 'var(--c-primaryLight)', color: testResult.ok ? B.green : B.red }}>
+                <div style={{ marginBottom: 12, padding: '8px 10px', borderRadius: 6, fontSize: 12, background: testResult.ok ? B.greenBg : 'var(--c-primaryLight)', color: testResult.ok ? B.green : B.red }}>
                   {testResult.ok ? '✓ ' : '⚠ '}{testResult.msg}
                 </div>
               )}
@@ -1076,14 +1076,14 @@ function BuilderView({ template, onBack, onSave, readOnly, accounts }) {
 
         {/* Approved-edit warning — appears when editing a live template */}
         {isApprovedEdit && !readOnly && (
-          <div style={{ background: '#FFF8E1', border: '1px solid #FFD54F', borderRadius: 3, padding: '10px 14px', marginBottom: 14, fontSize: 12, color: '#7A5500', fontFamily: FONT }}>
+          <div style={{ background: '#FFF8E1', border: '1px solid #FFD54F', borderRadius: 6, padding: '10px 14px', marginBottom: 14, fontSize: 12, color: '#7A5500', fontFamily: FONT }}>
             ⚠ <strong>You're editing a live template.</strong> Saving sends the changes to Meta for re-review (status reverts to SUBMITTED until re-approval, usually within 24h). Name and language are locked. Meta also locks the <strong>category</strong>: if you pick a different one, you'll be offered a new copy with that category.
           </div>
         )}
 
         {/* Status banners */}
         {status === 'SUBMITTED' && templateId && (
-          <div style={{ background: B.greenBg, border: `1px solid ${B.greenBright}44`, borderRadius: 3, padding: '12px 16px', marginBottom: 16, display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: 8 }}>
+          <div style={{ background: B.greenBg, border: `1px solid ${B.greenBright}44`, borderRadius: 6, padding: '12px 16px', marginBottom: 16, display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: 8 }}>
             <div style={{ display: 'flex', gap: 10, alignItems: 'center' }}>
               <span style={{ fontSize: 18 }}>🎉</span>
               <div>
@@ -1102,17 +1102,17 @@ function BuilderView({ template, onBack, onSave, readOnly, accounts }) {
           </div>
         )}
         {status === 'APPROVED' && (
-          <div style={{ background: B.greenBg, border: `1px solid ${B.greenBright}44`, borderRadius: 3, padding: '12px 16px', marginBottom: 16, fontSize: 13, fontWeight: 700, color: B.green, fontFamily: FONT, display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 8 }}>
+          <div style={{ background: B.greenBg, border: `1px solid ${B.greenBright}44`, borderRadius: 6, padding: '12px 16px', marginBottom: 16, fontSize: 13, fontWeight: 700, color: B.green, fontFamily: FONT, display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 8 }}>
             <span><CheckCircle2 size={16} style={{ display: 'inline', marginRight: 6, verticalAlign: 'text-bottom' }} /> Template approved by Meta — live and usable.</span>
             {template?.quality_score && QUALITY_STYLES[template.quality_score] && (
-              <span style={{ fontSize: 11, padding: '3px 10px', borderRadius: 3, background: 'var(--c-cardBg)', color: QUALITY_STYLES[template.quality_score].color, fontWeight: 700 }}>
+              <span style={{ fontSize: 11, padding: '3px 10px', borderRadius: 6, background: 'var(--c-cardBg)', color: QUALITY_STYLES[template.quality_score].color, fontWeight: 700 }}>
                 {QUALITY_STYLES[template.quality_score].label}
               </span>
             )}
           </div>
         )}
         {status === 'PAUSED' && (
-          <div style={{ background: '#FFF3E0', border: '1px solid #FFB74D', borderRadius: 3, padding: '12px 16px', marginBottom: 16 }}>
+          <div style={{ background: '#FFF3E0', border: '1px solid #FFB74D', borderRadius: 6, padding: '12px 16px', marginBottom: 16 }}>
             <div style={{ fontSize: 13, fontWeight: 700, color: '#E65100', fontFamily: FONT }}>⏸ Template paused by Meta</div>
             <div style={{ fontSize: 11, color: '#E65100', marginTop: 4, opacity: 0.85, fontFamily: FONT }}>
               Quality score dropped — sends are blocked until quality recovers. Reduce send volume and improve recipient engagement, then click Refresh from Meta to re-check.
@@ -1120,12 +1120,12 @@ function BuilderView({ template, onBack, onSave, readOnly, accounts }) {
           </div>
         )}
         {status === 'DISABLED' && (
-          <div style={{ background: '#EEEDE8', border: '1px solid #aaa', borderRadius: 3, padding: '12px 16px', marginBottom: 16, fontSize: 13, fontWeight: 700, color: '#444', fontFamily: FONT }}>
+          <div style={{ background: '#EEEDE8', border: '1px solid #aaa', borderRadius: 6, padding: '12px 16px', marginBottom: 16, fontSize: 13, fontWeight: 700, color: '#444', fontFamily: FONT }}>
             🚫 Template disabled by Meta — cannot be sent. Duplicate and resubmit with revised content.
           </div>
         )}
         {status === 'REJECTED' && (
-          <div style={{ background: B.redBg, border: `1px solid ${B.red}44`, borderRadius: 3, padding: '12px 16px', marginBottom: 16 }}>
+          <div style={{ background: B.redBg, border: `1px solid ${B.red}44`, borderRadius: 6, padding: '12px 16px', marginBottom: 16 }}>
             <div style={{ fontSize: 13, fontWeight: 700, color: B.red, fontFamily: FONT }}><XCircle size={16} style={{ display: 'inline', marginRight: 6, verticalAlign: 'text-bottom' }} /> Template rejected by Meta</div>
             <div style={{ fontSize: 11, color: B.red, marginTop: 4, opacity: 0.85, fontFamily: FONT }}>
               {template?.rejection_reason
@@ -1136,7 +1136,7 @@ function BuilderView({ template, onBack, onSave, readOnly, accounts }) {
         )}
         {/* Category auto-change banner */}
         {template?.previous_category && template.previous_category !== category && (
-          <div style={{ background: '#FFF3E0', border: '1px solid #FFB74D', borderRadius: 3, padding: '10px 16px', marginBottom: 16, fontSize: 12, color: '#E65100', fontFamily: FONT }}>
+          <div style={{ background: '#FFF3E0', border: '1px solid #FFB74D', borderRadius: 6, padding: '10px 16px', marginBottom: 16, fontSize: 12, color: '#E65100', fontFamily: FONT }}>
             ℹ Meta reclassified this template from <strong>{template.previous_category}</strong> → <strong>{category}</strong>.
           </div>
         )}
@@ -1150,13 +1150,13 @@ function BuilderView({ template, onBack, onSave, readOnly, accounts }) {
             {/* 1 — Basic Info */}
             {/* 0 — Start from an example (new templates only) */}
             {!isEdit && (
-              <div style={{ background: '#F8FAFF', border: '1px solid #BFDBFE', borderRadius: 3, padding: '10px 14px', display: 'flex', alignItems: 'center', gap: 10, flexWrap: 'wrap', fontFamily: FONT }}>
+              <div style={{ background: '#F8FAFF', border: '1px solid #BFDBFE', borderRadius: 6, padding: '10px 14px', display: 'flex', alignItems: 'center', gap: 10, flexWrap: 'wrap', fontFamily: FONT }}>
                 <b style={{ fontSize: 12.5, color: '#1E3A8A' }}>Start from an example:</b>
                 {TEMPLATE_EXAMPLES.map(ex => (
                   <button key={ex.name} type="button" onClick={() => {
                     setName(ex.name); handleCategoryChange(ex.category); setHeaderType('NONE');
                     setBody(ex.body); setFooter(ex.footer || ''); setButtons(ex.buttons || []); setSamples(ex.samples || {});
-                  }} style={{ padding: '5px 10px', borderRadius: 3, border: '1px solid #BFDBFE', background: '#fff', cursor: 'pointer', fontSize: 12, fontWeight: 600, color: '#1E40AF', fontFamily: FONT }}>
+                  }} style={{ padding: '5px 10px', borderRadius: 6, border: '1px solid #BFDBFE', background: '#fff', cursor: 'pointer', fontSize: 12, fontWeight: 600, color: '#1E40AF', fontFamily: FONT }}>
                     {ex.label} <span style={{ color: '#6B7280', fontWeight: 400 }}>· {ex.category === 'MARKETING' ? 'Marketing' : 'Utility'}</span>
                   </button>
                 ))}
@@ -1180,11 +1180,11 @@ function BuilderView({ template, onBack, onSave, readOnly, accounts }) {
                   />
                 ) : accounts && accounts.length === 1 ? (
                   // Single-account system: the connected account is used automatically.
-                  <div style={{ padding: '8px 12px', background: 'var(--c-cardBg)', border: `1px solid ${C.border}`, borderRadius: 3, fontSize: 13, color: C.text, fontFamily: FONT }}>
+                  <div style={{ padding: '8px 12px', background: 'var(--c-cardBg)', border: `1px solid ${C.border}`, borderRadius: 6, fontSize: 13, color: C.text, fontFamily: FONT }}>
                     {accounts[0].displayName} ({maskPhone(accounts[0].displayPhoneNumber)})
                   </div>
                 ) : (
-                  <div style={{ padding: '8px 12px', background: '#FFF3E0', border: `1px solid #E65100`, borderRadius: 3, fontSize: 12, color: '#E65100', fontFamily: FONT }}>
+                  <div style={{ padding: '8px 12px', background: '#FFF3E0', border: `1px solid #E65100`, borderRadius: 6, fontSize: 12, color: '#E65100', fontFamily: FONT }}>
                     No WhatsApp accounts configured yet. Add one in Settings → WhatsApp Accounts.
                   </div>
                 )}
@@ -1224,7 +1224,7 @@ function BuilderView({ template, onBack, onSave, readOnly, accounts }) {
                   );
                 })}
               </div>
-              {isAuth && <div style={{ marginTop: 10, padding: '10px 12px', background: B.greenBg, border: `1px solid ${B.greenBright}44`, borderRadius: 3, fontSize: 11, color: B.green, lineHeight: 1.6, fontFamily: FONT }}><Shield size={12} style={{ display: 'inline', verticalAlign: 'text-bottom', marginRight: 4 }} /> <strong>Auth rules:</strong> No media headers · OTP buttons only · Footer = code expiry only</div>}
+              {isAuth && <div style={{ marginTop: 10, padding: '10px 12px', background: B.greenBg, border: `1px solid ${B.greenBright}44`, borderRadius: 6, fontSize: 11, color: B.green, lineHeight: 1.6, fontFamily: FONT }}><Shield size={12} style={{ display: 'inline', verticalAlign: 'text-bottom', marginRight: 4 }} /> <strong>Auth rules:</strong> No media headers · OTP buttons only · Footer = code expiry only</div>}
               <div style={{ marginTop: 12 }}>
                 <Toggle on={allowCatChange} onChange={setAllowCatChange} label="Allow Meta to auto-correct category" desc="Prevents rejection if Meta disagrees — they'll fix it instead" />
               </div>
@@ -1250,12 +1250,12 @@ function BuilderView({ template, onBack, onSave, readOnly, accounts }) {
                   {showErrors && errors.headerVars && <Hint error>{errors.headerVars}</Hint>}
                   {showErrors && errors.headerTextLen && <Hint error>{errors.headerTextLen}</Hint>}
                   <div style={{ display: 'flex', justifyContent: 'space-between', marginTop: 4 }}>
-                    <Hint>Max 1 variable — <code style={{ background: B.accentBg, padding: '1px 5px', borderRadius: 3, fontSize: 11, color: B.accentDark }}>{'{{1}}'}</code></Hint>
+                    <Hint>Max 1 variable — <code style={{ background: B.accentBg, padding: '1px 5px', borderRadius: 6, fontSize: 11, color: B.accentDark }}>{'{{1}}'}</code></Hint>
                     <span style={{ fontSize: 11, color: B.t7, fontFamily: "'DM Mono', monospace" }}>{headerText.length}/60</span>
                   </div>
                   {hdrVars.length > 0 && (
-                    <div style={{ marginTop: 10, padding: '10px 12px', background: B.sectionBg, border: `1px solid ${showErrors && errors.headerSamples ? B.red + '55' : B.sectionBorder}`, borderRadius: 3 }}>
-                      <Lbl required>Sample for <span style={{ fontFamily: "'DM Mono', monospace", background: B.accentBg, padding: '1px 5px', borderRadius: 3, fontSize: 11, color: B.accentDark }}>{`{{${hdrVars[0]}}}`}</span></Lbl>
+                    <div style={{ marginTop: 10, padding: '10px 12px', background: B.sectionBg, border: `1px solid ${showErrors && errors.headerSamples ? B.red + '55' : B.sectionBorder}`, borderRadius: 6 }}>
+                      <Lbl required>Sample for <span style={{ fontFamily: "'DM Mono', monospace", background: B.accentBg, padding: '1px 5px', borderRadius: 6, fontSize: 11, color: B.accentDark }}>{`{{${hdrVars[0]}}}`}</span></Lbl>
                       <input style={showErrors && errors.headerSamples ? inpErrStyle : { ...inpStyle, fontSize: 12, padding: '7px 12px' }} placeholder="Sample header value" value={samples[hdrVars[0]] || ''} onChange={e => setSamples({ ...samples, [hdrVars[0]]: e.target.value })} readOnly={readOnly} />
                       {showErrors && errors.headerSamples && <Hint error>{errors.headerSamples}</Hint>}
                     </div>
@@ -1310,7 +1310,7 @@ function BuilderView({ template, onBack, onSave, readOnly, accounts }) {
 
                   {/* Preview of selected media */}
                   {headerMediaLibraryId && (
-                    <div style={{ borderRadius: 3, overflow: 'hidden', border: `1px solid ${B.innerBorder}`, background: B.innerBg }}>
+                    <div style={{ borderRadius: 6, overflow: 'hidden', border: `1px solid ${B.innerBorder}`, background: B.innerBg }}>
                       {headerType === 'IMAGE' ? (
                         <img
                           src={api.mediaLibrary.downloadUrl(headerMediaLibraryId)}
@@ -1333,7 +1333,7 @@ function BuilderView({ template, onBack, onSave, readOnly, accounts }) {
                         </div>
                       ) : (
                         <div style={{ padding: 16, display: 'flex', alignItems: 'center', gap: 12 }}>
-                          <div style={{ width: 40, height: 40, borderRadius: 3, background: B.greenBg, display: 'flex', alignItems: 'center', justifyContent: 'center', color: B.green }}>
+                          <div style={{ width: 40, height: 40, borderRadius: 6, background: B.greenBg, display: 'flex', alignItems: 'center', justifyContent: 'center', color: B.green }}>
                             <FileText size={20} />
                           </div>
                           <div>
@@ -1349,7 +1349,7 @@ function BuilderView({ template, onBack, onSave, readOnly, accounts }) {
                     <Lbl>Meta File Handle</Lbl>
                     <input style={inpStyle} placeholder="Auto-filled when you select from library above" value={mediaHandle} onChange={e => { setMediaHandle(e.target.value); setLibSourceName(''); setHeaderMediaLibraryId(null); }} readOnly={readOnly} />
                     {libSourceName && (
-                      <div style={{ marginTop: 6, display: 'inline-flex', alignItems: 'center', gap: 6, padding: '4px 10px', borderRadius: 3, background: B.accentBg, color: B.accentDark, fontSize: 11, fontWeight: 600, fontFamily: FONT }}>
+                      <div style={{ marginTop: 6, display: 'inline-flex', alignItems: 'center', gap: 6, padding: '4px 10px', borderRadius: 6, background: B.accentBg, color: B.accentDark, fontSize: 11, fontWeight: 600, fontFamily: FONT }}>
                         <Library size={11} /> From library: {libSourceName}
                       </div>
                     )}
@@ -1365,7 +1365,7 @@ function BuilderView({ template, onBack, onSave, readOnly, accounts }) {
               <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 8 }}>
                 <div style={{ display: 'flex', gap: 5 }}>
                   {[['*', 'B', { fontWeight: 700 }], ['_', 'I', { fontStyle: 'italic' }], ['~', 'S', { textDecoration: 'line-through' }]].map(([w, l, s]) => (
-                    <button key={w} style={{ width: 28, height: 28, display: 'flex', alignItems: 'center', justifyContent: 'center', border: '1.5px solid #D5D5D0', borderRadius: 3, background: 'var(--c-cardBg)', cursor: 'pointer', fontSize: 12, fontWeight: 700, color: '#444', fontFamily: FONT, transition: 'all .15s', ...s }} onClick={() => !readOnly && wrapFmt(w)} disabled={readOnly}>{l}</button>
+                    <button key={w} style={{ width: 28, height: 28, display: 'flex', alignItems: 'center', justifyContent: 'center', border: '1.5px solid #D5D5D0', borderRadius: 6, background: 'var(--c-cardBg)', cursor: 'pointer', fontSize: 12, fontWeight: 700, color: '#444', fontFamily: FONT, transition: 'all .15s', ...s }} onClick={() => !readOnly && wrapFmt(w)} disabled={readOnly}>{l}</button>
                   ))}
                 </div>
                 {!readOnly && (
@@ -1403,14 +1403,14 @@ function BuilderView({ template, onBack, onSave, readOnly, accounts }) {
 
               {/* Samples */}
               {bodyVars.length > 0 && (
-                <div style={{ marginTop: 14, padding: '12px 14px', background: B.sectionBg, border: `1px solid ${showErrors && errors.bodySamples ? B.red + '55' : B.sectionBorder}`, borderRadius: 3 }}>
+                <div style={{ marginTop: 14, padding: '12px 14px', background: B.sectionBg, border: `1px solid ${showErrors && errors.bodySamples ? B.red + '55' : B.sectionBorder}`, borderRadius: 6 }}>
                   <div style={{ fontSize: 10, textTransform: 'uppercase', letterSpacing: '.1em', color: '#888', fontWeight: 700, marginBottom: 6, fontFamily: FONT }}>Sample Values for Variables</div>
                   <div style={{ fontSize: 11, color: B.t6, marginBottom: 10, fontFamily: FONT }}>Required by Meta — realistic examples for each placeholder.</div>
                   {showErrors && errors.bodySamples && <Hint error style={{ marginBottom: 8 }}>{errors.bodySamples}</Hint>}
                   <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 8 }}>
                     {bodyVars.map(v => (
                       <div key={v}>
-                        <Lbl required><span style={{ fontFamily: "'DM Mono', monospace", background: B.accentBg, padding: '1px 6px', borderRadius: 3, fontSize: 11, color: B.accentDark }}>{`{{${v}}}`}</span></Lbl>
+                        <Lbl required><span style={{ fontFamily: "'DM Mono', monospace", background: B.accentBg, padding: '1px 6px', borderRadius: 6, fontSize: 11, color: B.accentDark }}>{`{{${v}}}`}</span></Lbl>
                         <input style={showErrors && !samples[v]?.trim() ? inpErrStyle : { ...inpStyle, fontSize: 12, padding: '7px 12px' }} placeholder={`Sample for {{${v}}}`} value={samples[v] || ''} onChange={e => setSamples({ ...samples, [v]: e.target.value })} readOnly={readOnly} />
                       </div>
                     ))}
@@ -1444,10 +1444,10 @@ function BuilderView({ template, onBack, onSave, readOnly, accounts }) {
 
             {/* 7 — Submit / Save */}
             {!readOnly && (
-              <div style={{ background: B.card, border: `1px solid ${B.cardBorder}`, borderRadius: 3, padding: '16px 18px' }}>
+              <div style={{ background: B.card, border: `1px solid ${B.cardBorder}`, borderRadius: 6, padding: '16px 18px' }}>
                 <div style={{ fontSize: 10, textTransform: 'uppercase', letterSpacing: '.1em', color: '#888', fontWeight: 700, marginBottom: 14, fontFamily: FONT }}>Submit for Meta Approval</div>
                 {showErrors && errCount > 0 && (
-                  <div style={{ background: B.redBg, border: `1px solid ${B.red}33`, borderRadius: 3, padding: '12px 14px', marginBottom: 14 }}>
+                  <div style={{ background: B.redBg, border: `1px solid ${B.red}33`, borderRadius: 6, padding: '12px 14px', marginBottom: 14 }}>
                     <div style={{ fontSize: 12, fontWeight: 700, color: B.red, marginBottom: 8, fontFamily: FONT }}>⚠ {errCount} issue{errCount > 1 ? 's' : ''} to fix before submitting:</div>
                     {Object.entries(errors).map(([k, msg]) => (
                       <div key={k} style={{ display: 'flex', alignItems: 'flex-start', gap: 6, padding: '4px 0', borderBottom: `1px solid ${B.red}22` }}>
@@ -1471,17 +1471,17 @@ function BuilderView({ template, onBack, onSave, readOnly, accounts }) {
 
             {/* API Payload */}
             {showPayload && (
-              <div style={{ background: B.card, border: `1px solid ${B.cardBorder}`, borderRadius: 3, padding: '16px 18px' }}>
+              <div style={{ background: B.card, border: `1px solid ${B.cardBorder}`, borderRadius: 6, padding: '16px 18px' }}>
                 <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 12 }}>
                   <div style={{ fontSize: 10, textTransform: 'uppercase', letterSpacing: '.1em', color: '#888', fontWeight: 700, fontFamily: FONT }}>API Payload</div>
                   <button style={{ ...btnGhostStyle, fontSize: 11, gap: 5 }} onClick={copyPayload}>
                     {copied ? <Check size={13} /> : <Copy size={13} />} {copied ? 'Copied!' : 'Copy JSON'}
                   </button>
                 </div>
-                <div style={{ marginBottom: 8, fontSize: 11, color: B.t5, fontFamily: "'DM Mono', monospace", background: B.sectionBg, padding: '6px 10px', borderRadius: 3 }}>
+                <div style={{ marginBottom: 8, fontSize: 11, color: B.t5, fontFamily: "'DM Mono', monospace", background: B.sectionBg, padding: '6px 10px', borderRadius: 6 }}>
                   POST https://graph.facebook.com/v20.0/<strong style={{ color: B.accent }}>{'{WABA_ID}'}</strong>/message_templates
                 </div>
-                <div style={{ background: '#1A1A2E', borderRadius: 3, padding: '14px 16px', overflow: 'auto', fontFamily: "'DM Mono', monospace", fontSize: 11, color: '#E8E8F0', lineHeight: 1.7, maxHeight: 320 }}>
+                <div style={{ background: '#1A1A2E', borderRadius: 6, padding: '14px 16px', overflow: 'auto', fontFamily: "'DM Mono', monospace", fontSize: 11, color: '#E8E8F0', lineHeight: 1.7, maxHeight: 320 }}>
                   <pre style={{ margin: 0 }}>{JSON.stringify(payload, null, 2)}</pre>
                 </div>
               </div>
@@ -1497,18 +1497,18 @@ function BuilderView({ template, onBack, onSave, readOnly, accounts }) {
             <WaPreview headerType={headerType} headerText={previewHeader} bodyText={previewBody} footerText={footer} buttons={buttons} securityRec={securityRec} codeExpiry={codeExpiry} headerMediaLibraryId={headerMediaLibraryId} />
 
             {/* Checklist */}
-            <div style={{ background: B.card, border: `1px solid ${B.cardBorder}`, borderRadius: 3, padding: '14px 16px' }}>
+            <div style={{ background: B.card, border: `1px solid ${B.cardBorder}`, borderRadius: 6, padding: '14px 16px' }}>
               <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 12 }}>
                 <div style={{ fontSize: 10, textTransform: 'uppercase', letterSpacing: '.1em', color: '#888', fontWeight: 700, fontFamily: FONT }}>Submission Checklist</div>
                 {errCount === 0
-                  ? <span style={{ fontSize: 10, fontWeight: 700, color: B.green, background: B.greenBg, padding: '2px 8px', borderRadius: 3, fontFamily: FONT }}>✓ Ready</span>
-                  : <span style={{ fontSize: 10, fontWeight: 700, color: B.red, background: B.redBg, padding: '2px 8px', borderRadius: 3, fontFamily: FONT }}>{errCount} issues</span>
+                  ? <span style={{ fontSize: 10, fontWeight: 700, color: B.green, background: B.greenBg, padding: '2px 8px', borderRadius: 6, fontFamily: FONT }}>✓ Ready</span>
+                  : <span style={{ fontSize: 10, fontWeight: 700, color: B.red, background: B.redBg, padding: '2px 8px', borderRadius: 6, fontFamily: FONT }}>{errCount} issues</span>
                 }
               </div>
               {checklist.map(([key, label, ok]) => (
                 <div key={key} style={{ borderBottom: `1px solid ${B.rowSep}`, paddingBottom: 6, marginBottom: 6 }}>
                   <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-                    <div style={{ width: 18, height: 18, borderRadius: 3, background: ok ? B.greenBg : B.redBg, border: `1.5px solid ${ok ? B.greenBright : B.red}44`, display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}>
+                    <div style={{ width: 18, height: 18, borderRadius: 6, background: ok ? B.greenBg : B.redBg, border: `1.5px solid ${ok ? B.greenBright : B.red}44`, display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}>
                       <span style={{ fontSize: 10, color: ok ? B.green : B.red, fontWeight: 700 }}>{ok ? '✓' : '!'}</span>
                     </div>
                     <span style={{ fontSize: 11, fontWeight: 600, color: ok ? B.t3 : B.red, fontFamily: FONT }}>{label}</span>
@@ -1518,7 +1518,7 @@ function BuilderView({ template, onBack, onSave, readOnly, accounts }) {
             </div>
 
             {/* Spec */}
-            <div style={{ background: B.card, border: `1px solid ${B.cardBorder}`, borderRadius: 3, padding: '14px 16px' }}>
+            <div style={{ background: B.card, border: `1px solid ${B.cardBorder}`, borderRadius: 6, padding: '14px 16px' }}>
               <div style={{ fontSize: 10, textTransform: 'uppercase', letterSpacing: '.1em', color: '#888', fontWeight: 700, marginBottom: 10, fontFamily: FONT }}>Template Spec</div>
               {[
                 ['Name', name || '—', true],
@@ -1604,7 +1604,7 @@ function TemplateLibraryPickerModal({ headerType, accountId, onClose, onPicked }
       <div
         onClick={e => e.stopPropagation()}
         style={{
-          background: 'var(--c-cardBg)', borderRadius: 3, width: 720, maxHeight: '85vh',
+          background: 'var(--c-cardBg)', borderRadius: 6, width: 720, maxHeight: '85vh',
           display: 'flex', flexDirection: 'column',
           boxShadow: '0 20px 60px rgba(0,0,0,.15)',
         }}
@@ -1624,7 +1624,7 @@ function TemplateLibraryPickerModal({ headerType, accountId, onClose, onPicked }
 
         <div style={{ flex: 1, overflow: 'auto', padding: 16, background: '#FAFAF8' }}>
           {error && (
-            <div style={{ padding: 10, background: 'var(--c-primaryLight)', color: '#A32D2D', borderRadius: 3, fontSize: 13, marginBottom: 12 }}>{error}</div>
+            <div style={{ padding: 10, background: 'var(--c-primaryLight)', color: '#A32D2D', borderRadius: 6, fontSize: 13, marginBottom: 12 }}>{error}</div>
           )}
           {!media ? (
             <div style={{ padding: 40, textAlign: 'center', color: 'var(--c-textMuted)' }}>Loading…</div>
@@ -1641,7 +1641,7 @@ function TemplateLibraryPickerModal({ headerType, accountId, onClose, onPicked }
                     key={m.id}
                     onClick={() => setSelected(m)}
                     style={{
-                      textAlign: 'left', padding: 0, background: 'var(--c-cardBg)', borderRadius: 3,
+                      textAlign: 'left', padding: 0, background: 'var(--c-cardBg)', borderRadius: 6,
                       border: `2px solid ${isSel ? '#dc2626' : '#E5E5E0'}`,
                       cursor: 'pointer', overflow: 'hidden', fontFamily: FONT,
                     }}
@@ -1703,7 +1703,7 @@ function TemplateLibraryPickerModal({ headerType, accountId, onClose, onPicked }
             onClick={onClose}
             disabled={uploading}
             style={{
-              padding: '9px 14px', borderRadius: 3, border: '1px solid var(--c-border)',
+              padding: '9px 14px', borderRadius: 6, border: '1px solid var(--c-border)',
               background: 'var(--c-cardBg)', color: 'var(--c-text)', cursor: 'pointer',
               fontSize: 13, fontWeight: 600, fontFamily: FONT,
             }}
@@ -1712,7 +1712,7 @@ function TemplateLibraryPickerModal({ headerType, accountId, onClose, onPicked }
             onClick={handleConfirm}
             disabled={!selected || uploading}
             style={{
-              padding: '9px 18px', borderRadius: 3, border: 'none',
+              padding: '9px 18px', borderRadius: 6, border: 'none',
               background: !selected ? 'var(--c-hover)' : '#dc2626', color: '#fff',
               cursor: !selected || uploading ? 'not-allowed' : 'pointer',
               fontSize: 13, fontWeight: 600, fontFamily: FONT,

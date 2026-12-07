@@ -127,7 +127,7 @@ export function BulkDeleteButton({ sel, label, onConfirm, confirmMessage, style 
           display: 'inline-flex', alignItems: 'center', gap: 6,
           padding: '8px 14px',
           background: 'var(--c-primaryLight)', color: '#A32D2D',
-          border: '1.5px solid #A32D2D', borderRadius: 3,
+          border: '1.5px solid #A32D2D', borderRadius: 6,
           fontSize: 13, fontWeight: 700, cursor: 'pointer', fontFamily: FONT,
           transition: 'background .15s, color .15s',
           ...style,
@@ -165,7 +165,7 @@ function BulkDeleteModal({ title, message, onConfirm, onCancel }) {
     >
       <div
         onClick={(e) => e.stopPropagation()}
-        style={{ background: 'var(--c-cardBg)', borderRadius: 3, padding: '24px 26px', width: 420, maxWidth: '90vw',
+        style={{ background: 'var(--c-cardBg)', borderRadius: 6, padding: '24px 26px', width: 420, maxWidth: '90vw',
                  boxShadow: '0 24px 60px rgba(0,0,0,.22)' }}
       >
         <div style={{ fontSize: 16, fontWeight: 700, color: 'var(--c-text)', marginBottom: 10 }}>{title}</div>
@@ -174,12 +174,12 @@ function BulkDeleteModal({ title, message, onConfirm, onCancel }) {
           <button
             onClick={onCancel}
             style={{ padding: '9px 18px', border: '1.5px solid #D5D5D0', background: 'var(--c-cardBg)', color: '#444',
-                     borderRadius: 3, fontSize: 13, fontWeight: 600, cursor: 'pointer', fontFamily: FONT }}
+                     borderRadius: 6, fontSize: 13, fontWeight: 600, cursor: 'pointer', fontFamily: FONT }}
           >Cancel</button>
           <button
             onClick={onConfirm}
             style={{ padding: '9px 18px', border: 'none', background: '#A32D2D', color: '#fff',
-                     borderRadius: 3, fontSize: 13, fontWeight: 700, cursor: 'pointer', fontFamily: FONT }}
+                     borderRadius: 6, fontSize: 13, fontWeight: 700, cursor: 'pointer', fontFamily: FONT }}
           >Delete</button>
         </div>
       </div>

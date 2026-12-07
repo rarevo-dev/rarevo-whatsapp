@@ -42,8 +42,8 @@ const STATUS_STYLES = {
 function StatusBadge({ status }) {
   const st = STATUS_STYLES[status] || STATUS_STYLES.draft;
   return (
-    <span style={{ padding: '4px 10px', borderRadius: 3, fontSize: 11, fontWeight: 700, background: st.bg, color: st.color, display: 'inline-flex', alignItems: 'center', gap: 5, fontFamily: FONT, whiteSpace: 'nowrap' }}>
-      <span style={{ width: 6, height: 6, borderRadius: 3, background: st.dot, display: 'inline-block' }} />
+    <span style={{ padding: '4px 10px', borderRadius: 6, fontSize: 11, fontWeight: 700, background: st.bg, color: st.color, display: 'inline-flex', alignItems: 'center', gap: 5, fontFamily: FONT, whiteSpace: 'nowrap' }}>
+      <span style={{ width: 6, height: 6, borderRadius: 6, background: st.dot, display: 'inline-block' }} />
       {st.label}
     </span>
   );
@@ -102,10 +102,10 @@ function NewAutomationModal({ open, onClose, onCreate }) {
   };
 
   const overlayStyle = { position: 'fixed', inset: 0, background: 'rgba(0,0,0,0.35)', zIndex: 200, display: 'flex', alignItems: 'center', justifyContent: 'center' };
-  const modalStyle = { background: 'var(--c-cardBg)', borderRadius: 3, padding: '24px 28px', width: 560, maxWidth: '90vw', maxHeight: '92vh', overflowY: 'auto', boxShadow: '0 20px 60px rgba(0,0,0,0.18)' };
-  const inpStyle = { border: '1.5px solid #D5D5D0', borderRadius: 3, padding: '9px 14px', fontSize: 13, fontFamily: FONT, width: '100%', background: 'var(--c-cardBg)', color: 'var(--c-text)', outline: 'none' };
-  const btnPriStyle = { padding: '10px 22px', background: B.accent, color: '#fff', border: 'none', borderRadius: 3, fontSize: 13, fontWeight: 700, cursor: 'pointer', fontFamily: FONT };
-  const btnGhostStyle = { padding: '10px 22px', background: 'var(--c-cardBg)', border: '1.5px solid #D5D5D0', borderRadius: 3, fontSize: 13, fontWeight: 600, cursor: 'pointer', fontFamily: FONT, color: '#444' };
+  const modalStyle = { background: 'var(--c-cardBg)', borderRadius: 6, padding: '24px 28px', width: 560, maxWidth: '90vw', maxHeight: '92vh', overflowY: 'auto', boxShadow: '0 20px 60px rgba(0,0,0,0.18)' };
+  const inpStyle = { border: '1.5px solid #D5D5D0', borderRadius: 6, padding: '9px 14px', fontSize: 13, fontFamily: FONT, width: '100%', background: 'var(--c-cardBg)', color: 'var(--c-text)', outline: 'none' };
+  const btnPriStyle = { padding: '10px 22px', background: B.accent, color: '#fff', border: 'none', borderRadius: 6, fontSize: 13, fontWeight: 700, cursor: 'pointer', fontFamily: FONT };
+  const btnGhostStyle = { padding: '10px 22px', background: 'var(--c-cardBg)', border: '1.5px solid #D5D5D0', borderRadius: 6, fontSize: 13, fontWeight: 600, cursor: 'pointer', fontFamily: FONT, color: '#444' };
   const label = { fontSize: 12, fontWeight: 600, color: B.t3, display: 'block', marginBottom: 5, fontFamily: FONT };
 
   return (
@@ -122,7 +122,7 @@ function NewAutomationModal({ open, onClose, onCreate }) {
         <label style={label}>When should it start?</label>
         <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 6, marginBottom: 14 }}>
           {STARTERS.map(st => (
-            <label key={st.key} style={{ display: 'flex', gap: 8, alignItems: 'flex-start', padding: '9px 11px', borderRadius: 3, cursor: 'pointer', fontFamily: FONT,
+            <label key={st.key} style={{ display: 'flex', gap: 8, alignItems: 'flex-start', padding: '9px 11px', borderRadius: 6, cursor: 'pointer', fontFamily: FONT,
               border: `1.5px solid ${starter === st.key ? B.accent : '#E5E5E0'}`, background: starter === st.key ? '#FEF2F2' : 'transparent' }}>
               <input type="radio" checked={starter === st.key} onChange={() => setStarter(st.key)} style={{ marginTop: 3 }} />
               <span><b style={{ fontSize: 13, color: B.t1 }}>{st.label}</b><br /><span style={{ fontSize: 11.5, color: B.t5 }}>{st.desc}</span></span>
@@ -156,7 +156,7 @@ function NewAutomationModal({ open, onClose, onCreate }) {
 const TRIGGER_LABEL = { adClick: 'Meta ad', newContact: 'New customer', returningContact: 'Returning customer', category: 'Message category', keyword: 'Keyword', anyMessage: 'Any message' };
 const fmtN = (n) => Number(n || 0).toLocaleString('en-IN');
 // Scroll boxes: fixed max height, own scrollbar, sticky header, sideways scroll on small screens.
-const scrollBox = (maxH) => ({ maxHeight: maxH, overflow: 'auto', overscrollBehavior: 'contain', border: `1px solid ${B.innerBorder}`, borderRadius: 3, resize: 'vertical', minHeight: 80 });
+const scrollBox = (maxH) => ({ maxHeight: maxH, overflow: 'auto', overscrollBehavior: 'contain', border: `1px solid ${B.innerBorder}`, borderRadius: 6, resize: 'vertical', minHeight: 80 });
 const stickyTh = { position: 'sticky', top: 0, zIndex: 1, background: B.innerBg, boxShadow: `inset 0 -1px 0 ${B.innerBorder}` };
 const fmtSec = (v) => (v == null ? '—' : v < 60 ? `${Number(v).toFixed(1)}s` : `${Math.floor(v / 60)}m ${Math.round(v % 60)}s`);
 const fmtTime = (t) => (t ? new Date(t).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', second: '2-digit' }) : '');
@@ -184,7 +184,7 @@ function ReplyTimeline({ r }) {
   return (
     <span style={{ display: 'inline-flex', gap: 4, flexWrap: 'wrap' }}>
       {steps.map(([lbl, at, done]) => (
-        <span key={lbl} title={at ? new Date(at).toLocaleString() : ''} style={{ fontSize: 10.5, fontWeight: 700, padding: '2px 6px', borderRadius: 3,
+        <span key={lbl} title={at ? new Date(at).toLocaleString() : ''} style={{ fontSize: 10.5, fontWeight: 700, padding: '2px 6px', borderRadius: 6,
           background: done ? (lbl === 'Read' ? '#E1F5EE' : '#EAF2FF') : '#F5F5F0', color: done ? (lbl === 'Read' ? '#0F6E56' : '#1F4E99') : '#AAA' }}>
           {done ? '✓ ' : ''}{lbl}
         </span>
@@ -207,13 +207,13 @@ function LiveActivity() {
   }, [filter]);
   const c = data?.counts_24h || {};
   const pill = (key, label, n) => (
-    <button key={key} onClick={() => setFilter(key)} style={{ padding: '5px 10px', borderRadius: 3, fontSize: 12, fontWeight: 600, cursor: 'pointer', fontFamily: FONT,
+    <button key={key} onClick={() => setFilter(key)} style={{ padding: '5px 10px', borderRadius: 6, fontSize: 12, fontWeight: 600, cursor: 'pointer', fontFamily: FONT,
       border: `1.5px solid ${filter === key ? B.accent : '#D5D5D0'}`, background: filter === key ? '#FEF2F2' : 'var(--c-cardBg)', color: filter === key ? B.accent : B.t3 }}>
       {label}{n != null ? ` (${n})` : ''}
     </button>
   );
   return (
-    <div style={{ background: B.card, border: `1px solid ${B.cardBorder}`, borderRadius: 3, padding: '12px 14px', marginBottom: 16, fontFamily: FONT }}>
+    <div style={{ background: B.card, border: `1px solid ${B.cardBorder}`, borderRadius: 6, padding: '12px 14px', marginBottom: 16, fontFamily: FONT }}>
       <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 10, flexWrap: 'wrap' }}>
         <div style={{ display: 'flex', alignItems: 'center', gap: 8, cursor: 'pointer' }} onClick={() => setOpen(o => !o)}>
           <span style={{ width: 8, height: 8, borderRadius: 4, background: B.greenBright, display: 'inline-block' }} />
@@ -221,9 +221,9 @@ function LiveActivity() {
           <span style={{ fontSize: 12, color: B.t5 }}>Last 24h: {fmtN(c.total)} customer messages · {fmtN(c.replied)} auto-replied · {fmtN(c.no_match)} no match (not replied) · refreshes every 10s</span>
         </div>
         {open && <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }}>{pill('all', 'All')}{pill('replied', 'Auto-replied')}{pill('no_match', 'No match')}{pill('other', 'Other')}
-          <button onClick={() => setTall(t => !t)} title={tall ? 'Make the list shorter' : 'Show more rows'} style={{ padding: '5px 10px', borderRadius: 3, fontSize: 12, fontWeight: 600, cursor: 'pointer', fontFamily: FONT, border: '1.5px solid #D5D5D0', background: 'var(--c-cardBg)', color: B.t3 }}>{tall ? 'Collapse ▲' : 'Expand ▼'}</button>
-          <button onClick={() => setOpen(false)} style={{ padding: '5px 10px', borderRadius: 3, fontSize: 12, fontWeight: 600, cursor: 'pointer', fontFamily: FONT, border: '1.5px solid #D5D5D0', background: 'var(--c-cardBg)', color: B.t3 }}>Hide</button></div>}
-        {!open && <button onClick={() => setOpen(true)} style={{ padding: '5px 10px', borderRadius: 3, fontSize: 12, fontWeight: 600, cursor: 'pointer', fontFamily: FONT, border: '1.5px solid #D5D5D0', background: 'var(--c-cardBg)', color: B.t3 }}>Show</button>}
+          <button onClick={() => setTall(t => !t)} title={tall ? 'Make the list shorter' : 'Show more rows'} style={{ padding: '5px 10px', borderRadius: 6, fontSize: 12, fontWeight: 600, cursor: 'pointer', fontFamily: FONT, border: '1.5px solid #D5D5D0', background: 'var(--c-cardBg)', color: B.t3 }}>{tall ? 'Collapse ▲' : 'Expand ▼'}</button>
+          <button onClick={() => setOpen(false)} style={{ padding: '5px 10px', borderRadius: 6, fontSize: 12, fontWeight: 600, cursor: 'pointer', fontFamily: FONT, border: '1.5px solid #D5D5D0', background: 'var(--c-cardBg)', color: B.t3 }}>Hide</button></div>}
+        {!open && <button onClick={() => setOpen(true)} style={{ padding: '5px 10px', borderRadius: 6, fontSize: 12, fontWeight: 600, cursor: 'pointer', fontFamily: FONT, border: '1.5px solid #D5D5D0', background: 'var(--c-cardBg)', color: B.t3 }}>Show</button>}
       </div>
       {open && (!data ? null : data.rows.length === 0 ? (
         <div style={{ fontSize: 12, color: B.t6, padding: '12px 2px 2px' }}>No customer messages yet. When a customer writes to your WhatsApp number, it shows here with what the automation did.</div>
@@ -240,7 +240,7 @@ function LiveActivity() {
                   <td style={{ padding: '6px', whiteSpace: 'nowrap', color: B.t5 }}>{fmtTime(r.received_at)}</td>
                   <td style={{ padding: '6px', whiteSpace: 'nowrap' }}><b style={{ color: B.t2 }}>{r.contact_name || ''}</b><br /><span style={{ color: B.t6 }}>+{r.contact_number}</span></td>
                   <td style={{ padding: '6px', maxWidth: 220, color: B.t2 }}>{r.message_body}</td>
-                  <td style={{ padding: '6px' }}><span style={{ fontSize: 11, fontWeight: 700, padding: '3px 7px', borderRadius: 3, background: o.bg, color: o.color, whiteSpace: 'nowrap' }}>{o.label}</span></td>
+                  <td style={{ padding: '6px' }}><span style={{ fontSize: 11, fontWeight: 700, padding: '3px 7px', borderRadius: 6, background: o.bg, color: o.color, whiteSpace: 'nowrap' }}>{o.label}</span></td>
                   <td style={{ padding: '6px', maxWidth: 240 }}>{r.automation_name ? <><b style={{ color: B.t2 }}>{r.automation_name}</b><br /><span style={{ color: B.t5 }}>{(r.reply_body || '').slice(0, 70)}</span></> : <span style={{ color: B.t7 }}>—</span>}</td>
                   <td style={{ padding: '6px' }}><ReplyTimeline r={r} /></td>
                   <td style={{ padding: '6px', whiteSpace: 'nowrap', color: B.t3 }} title="Processing = message received → automation decided. Reply = message received → reply sent to WhatsApp.">
@@ -260,7 +260,7 @@ const pct = (a, b) => (b ? Math.round((a / b) * 100) + '%' : '—');
 
 function StatBox({ label, value, sub, color }) {
   return (
-    <div style={{ background: B.innerBg, border: `1px solid ${B.innerBorder}`, borderRadius: 3, padding: '10px 12px', minWidth: 96, flex: '1 1 96px' }}>
+    <div style={{ background: B.innerBg, border: `1px solid ${B.innerBorder}`, borderRadius: 6, padding: '10px 12px', minWidth: 96, flex: '1 1 96px' }}>
       <div style={{ fontSize: 10.5, fontWeight: 700, color: B.t5, textTransform: 'uppercase', letterSpacing: '.05em', fontFamily: FONT }}>{label}</div>
       <div style={{ fontSize: 20, fontWeight: 700, color: color || B.t1, fontFamily: FONT, marginTop: 2 }}>{value}</div>
       {sub && <div style={{ fontSize: 11, color: B.t6, fontFamily: FONT }}>{sub}</div>}
@@ -282,14 +282,14 @@ function StatsModal({ chatbot, onClose }) {
   const maxRuns = Math.max(1, ...((data?.daily || []).map(d => d.runs)));
   return (
     <div style={{ position: 'fixed', inset: 0, background: 'rgba(0,0,0,0.35)', zIndex: 200, display: 'flex', alignItems: 'center', justifyContent: 'center' }} onClick={onClose}>
-      <div style={{ background: 'var(--c-cardBg)', borderRadius: 3, padding: '22px 26px', width: 720, maxWidth: '94vw', maxHeight: '88vh', overflowY: 'auto', boxShadow: '0 20px 60px rgba(0,0,0,0.18)', fontFamily: FONT }} onClick={e => e.stopPropagation()}>
+      <div style={{ background: 'var(--c-cardBg)', borderRadius: 6, padding: '22px 26px', width: 720, maxWidth: '94vw', maxHeight: '88vh', overflowY: 'auto', boxShadow: '0 20px 60px rgba(0,0,0,0.18)', fontFamily: FONT }} onClick={e => e.stopPropagation()}>
         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 14, gap: 10 }}>
           <div>
             <h2 style={{ fontSize: 17, fontWeight: 700, color: B.t1, margin: 0 }}>{chatbot.name}</h2>
             <div style={{ fontSize: 12, color: B.t5 }}>Tracking · {TRIGGER_LABEL[chatbot.trigger_type] || chatbot.trigger_type}</div>
           </div>
           <div style={{ display: 'flex', gap: 8, alignItems: 'center' }}>
-            <select value={days} onChange={e => setDays(Number(e.target.value))} style={{ border: '1.5px solid #D5D5D0', borderRadius: 3, padding: '6px 8px', fontSize: 12, fontFamily: FONT }}>
+            <select value={days} onChange={e => setDays(Number(e.target.value))} style={{ border: '1.5px solid #D5D5D0', borderRadius: 6, padding: '6px 8px', fontSize: 12, fontFamily: FONT }}>
               <option value={1}>Today</option><option value={7}>7 days</option><option value={30}>30 days</option><option value={90}>90 days</option>
             </select>
             <button onClick={onClose} style={{ background: 'none', border: 'none', cursor: 'pointer', color: B.t5 }}><X size={18} /></button>
@@ -348,14 +348,14 @@ function AdStatsPanel() {
   useEffect(() => { api.chatbots.adStats(days).then(setData).catch(() => setData({ totals: { messages: 0, contacts: 0 }, ads: [] })); }, [days]);
   if (!data) return null;
   return (
-    <div style={{ background: B.card, border: `1px solid ${B.cardBorder}`, borderRadius: 3, padding: '12px 14px', marginBottom: 16, fontFamily: FONT }}>
+    <div style={{ background: B.card, border: `1px solid ${B.cardBorder}`, borderRadius: 6, padding: '12px 14px', marginBottom: 16, fontFamily: FONT }}>
       <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 10, flexWrap: 'wrap' }}>
         <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
           <Megaphone size={16} color="#1877F2" />
           <b style={{ fontSize: 13, color: B.t1 }}>Meta ad leads</b>
           <span style={{ fontSize: 12, color: B.t5 }}>{fmtN(data.totals.contacts)} customers · {fmtN(data.totals.messages)} messages from Click-to-WhatsApp ads</span>
         </div>
-        <select value={days} onChange={e => setDays(Number(e.target.value))} style={{ border: '1.5px solid #D5D5D0', borderRadius: 3, padding: '4px 8px', fontSize: 12, fontFamily: FONT }}>
+        <select value={days} onChange={e => setDays(Number(e.target.value))} style={{ border: '1.5px solid #D5D5D0', borderRadius: 6, padding: '4px 8px', fontSize: 12, fontFamily: FONT }}>
           <option value={1}>Today</option><option value={7}>7 days</option><option value={30}>30 days</option><option value={90}>90 days</option>
         </select>
       </div>
@@ -420,7 +420,7 @@ function ChatbotList({ chatbots, loading, onAdd, onEdit, onDelete, onDuplicate, 
               <button
                 onClick={() => importRef.current?.click()}
                 title="Import an automation from a .json export file"
-                style={{ padding: '10px 16px', background: 'var(--c-cardBg)', color: B.t2, border: '1.5px solid #D5D5D0', borderRadius: 3, fontSize: 13, fontWeight: 700, cursor: 'pointer', fontFamily: FONT, display: 'flex', alignItems: 'center', gap: 6 }}
+                style={{ padding: '10px 16px', background: 'var(--c-cardBg)', color: B.t2, border: '1.5px solid #D5D5D0', borderRadius: 6, fontSize: 13, fontWeight: 700, cursor: 'pointer', fontFamily: FONT, display: 'flex', alignItems: 'center', gap: 6 }}
               >
                 <Upload size={16} /> Import
               </button>
@@ -428,7 +428,7 @@ function ChatbotList({ chatbots, loading, onAdd, onEdit, onDelete, onDuplicate, 
           )}
           <button
             onClick={onAdd}
-            style={{ padding: '10px 18px', background: C.primary, color: '#fff', border: 'none', borderRadius: 3, fontSize: 13, fontWeight: 700, cursor: 'pointer', fontFamily: FONT, display: 'flex', alignItems: 'center', gap: 6, transition: 'background .15s' }}
+            style={{ padding: '10px 18px', background: C.primary, color: '#fff', border: 'none', borderRadius: 6, fontSize: 13, fontWeight: 700, cursor: 'pointer', fontFamily: FONT, display: 'flex', alignItems: 'center', gap: 6, transition: 'background .15s' }}
             onMouseEnter={e => e.currentTarget.style.background = C.primaryHover}
             onMouseLeave={e => e.currentTarget.style.background = C.primary}
           >
@@ -445,7 +445,7 @@ function ChatbotList({ chatbots, loading, onAdd, onEdit, onDelete, onDuplicate, 
         <div style={{ display: 'flex', alignItems: 'center', gap: 8, flex: '0 1 360px', minWidth: 220 }}>
           <Search size={16} color={B.t6} />
           <input
-            style={{ flex: 1, border: '1.5px solid #D5D5D0', borderRadius: 3, padding: '8px 12px', fontSize: 13, fontFamily: FONT, background: 'var(--c-cardBg)', color: 'var(--c-text)', outline: 'none' }}
+            style={{ flex: 1, border: '1.5px solid #D5D5D0', borderRadius: 6, padding: '8px 12px', fontSize: 13, fontFamily: FONT, background: 'var(--c-cardBg)', color: 'var(--c-text)', outline: 'none' }}
             placeholder="Search automations..."
             value={search}
             onChange={e => setSearch(e.target.value)}
@@ -460,19 +460,19 @@ function ChatbotList({ chatbots, loading, onAdd, onEdit, onDelete, onDuplicate, 
           <Loader2 size={18} style={{ animation: 'spin 1s linear infinite' }} /> <span style={{ fontSize: 13, color: B.t5, fontFamily: FONT }}>Loading...</span>
         </div>
       ) : filtered.length === 0 ? (
-        <div style={{ textAlign: 'center', padding: '60px 20px', background: B.card, border: `1px solid ${B.cardBorder}`, borderRadius: 3 }}>
+        <div style={{ textAlign: 'center', padding: '60px 20px', background: B.card, border: `1px solid ${B.cardBorder}`, borderRadius: 6 }}>
           <Bot size={40} color="#ccc" style={{ marginBottom: 12 }} />
           <div style={{ fontSize: 15, fontWeight: 600, color: B.t3, marginBottom: 4, fontFamily: FONT }}>No automations yet</div>
           <div style={{ fontSize: 12, color: B.t6, marginBottom: 16, fontFamily: FONT }}>Create your first automation.</div>
           <button
             onClick={onAdd}
-            style={{ padding: '10px 18px', background: C.primary, color: '#fff', border: 'none', borderRadius: 3, fontSize: 13, fontWeight: 700, cursor: 'pointer', fontFamily: FONT, display: 'inline-flex', alignItems: 'center', gap: 6 }}
+            style={{ padding: '10px 18px', background: C.primary, color: '#fff', border: 'none', borderRadius: 6, fontSize: 13, fontWeight: 700, cursor: 'pointer', fontFamily: FONT, display: 'inline-flex', alignItems: 'center', gap: 6 }}
           >
             <Plus size={16} /> New Automation
           </button>
         </div>
       ) : (
-        <div data-scroll="automations" style={{ background: B.card, border: `1px solid ${B.cardBorder}`, borderRadius: 3, maxHeight: '65vh', minHeight: 120, overflow: 'auto', overscrollBehavior: 'contain', resize: 'vertical' }}>
+        <div data-scroll="automations" style={{ background: B.card, border: `1px solid ${B.cardBorder}`, borderRadius: 6, maxHeight: '65vh', minHeight: 120, overflow: 'auto', overscrollBehavior: 'contain', resize: 'vertical' }}>
           <table style={{ width: '100%', minWidth: 1000, borderCollapse: 'collapse', fontFamily: FONT }}>
             <thead>
               <tr style={{ background: B.innerBg, borderBottom: `1px solid ${B.cardBorder}` }}>
@@ -504,16 +504,16 @@ function ChatbotList({ chatbots, loading, onAdd, onEdit, onDelete, onDuplicate, 
                   <td style={{ padding: '12px 14px', fontSize: 11, color: B.t6, fontFamily: FONT, whiteSpace: 'nowrap' }}>{new Date(c.created_at).toLocaleDateString()}</td>
                   <td style={{ padding: '12px 14px' }}>
                     <div style={{ display: 'flex', gap: 6 }}>
-                      <button onClick={() => setStatsFor(c)} title="Tracking & stats" style={{ width: 28, height: 28, borderRadius: 3, border: '1.5px solid #D5D5D0', background: 'var(--c-cardBg)', cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center', color: B.t4 }}>
+                      <button onClick={() => setStatsFor(c)} title="Tracking & stats" style={{ width: 28, height: 28, borderRadius: 6, border: '1.5px solid #D5D5D0', background: 'var(--c-cardBg)', cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center', color: B.t4 }}>
                         <BarChart3 size={13} />
                       </button>
-                      <button onClick={() => onEdit(c)} title="Edit" style={{ width: 28, height: 28, borderRadius: 3, border: '1.5px solid #D5D5D0', background: 'var(--c-cardBg)', cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center', color: B.t4 }}>
+                      <button onClick={() => onEdit(c)} title="Edit" style={{ width: 28, height: 28, borderRadius: 6, border: '1.5px solid #D5D5D0', background: 'var(--c-cardBg)', cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center', color: B.t4 }}>
                         <Pencil size={13} />
                       </button>
-                      <button onClick={() => onDuplicate(c)} title="Duplicate (creates a disabled copy)" style={{ width: 28, height: 28, borderRadius: 3, border: '1.5px solid #D5D5D0', background: 'var(--c-cardBg)', cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center', color: B.t4 }}>
+                      <button onClick={() => onDuplicate(c)} title="Duplicate (creates a disabled copy)" style={{ width: 28, height: 28, borderRadius: 6, border: '1.5px solid #D5D5D0', background: 'var(--c-cardBg)', cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center', color: B.t4 }}>
                         <Copy size={13} />
                       </button>
-                      <button onClick={() => setDeleteModal({ open: true, chatbot: c })} title="Delete" style={{ width: 28, height: 28, borderRadius: 3, border: '1.5px solid #D5D5D0', background: 'var(--c-cardBg)', cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center', color: B.red }}>
+                      <button onClick={() => setDeleteModal({ open: true, chatbot: c })} title="Delete" style={{ width: 28, height: 28, borderRadius: 6, border: '1.5px solid #D5D5D0', background: 'var(--c-cardBg)', cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center', color: B.red }}>
                         <Trash2 size={13} />
                       </button>
                     </div>

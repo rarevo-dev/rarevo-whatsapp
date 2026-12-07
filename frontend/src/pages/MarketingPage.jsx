@@ -7,11 +7,11 @@ import { Target, Sparkles, Tags, Megaphone, Phone, Plus, Trash2, X, RefreshCw, D
 import { api } from '../api.js';
 import { C, FONT } from '../constants.js';
 
-const card = { background: C.cardBg, border: `1px solid ${C.border}`, borderRadius: 3, boxShadow: C.shadowSm, fontFamily: FONT };
-const btn = (k = 'ghost') => ({ height: 34, padding: '0 12px', borderRadius: 3, fontSize: 12.5, fontWeight: 700, cursor: 'pointer', fontFamily: FONT, display: 'inline-flex', alignItems: 'center', gap: 6, whiteSpace: 'nowrap', flexShrink: 0,
+const card = { background: C.cardBg, border: `1px solid ${C.border}`, borderRadius: 6, boxShadow: C.shadowSm, fontFamily: FONT };
+const btn = (k = 'ghost') => ({ height: 34, padding: '0 12px', borderRadius: 6, fontSize: 12.5, fontWeight: 700, cursor: 'pointer', fontFamily: FONT, display: 'inline-flex', alignItems: 'center', gap: 6, whiteSpace: 'nowrap', flexShrink: 0,
   border: k === 'primary' ? 'none' : `1.5px solid ${k === 'danger' ? '#FCA5A5' : C.border}`, background: k === 'primary' ? C.primary : C.cardBg, color: k === 'primary' ? '#fff' : k === 'danger' ? '#B91C1C' : C.text });
 const sm = (k) => ({ ...btn(k), height: 28, padding: '0 9px', fontSize: 12 });
-const inp = { border: `1.5px solid ${C.border}`, borderRadius: 3, padding: '7px 9px', fontSize: 13, fontFamily: FONT, background: C.cardBg, color: C.text, boxSizing: 'border-box', height: 34 };
+const inp = { border: `1.5px solid ${C.border}`, borderRadius: 6, padding: '7px 9px', fontSize: 13, fontFamily: FONT, background: C.cardBg, color: C.text, boxSizing: 'border-box', height: 34 };
 const lbl = { fontSize: 12, fontWeight: 700, color: C.textSecondary, display: 'block', margin: '12px 0 4px' };
 const th = { textAlign: 'left', padding: '9px 12px', position: 'sticky', top: 0, background: C.surfaceAlt, color: C.textSecondary, fontSize: 11.5, fontWeight: 700, zIndex: 1, whiteSpace: 'nowrap', borderBottom: `1px solid ${C.border}` };
 const td = { padding: '9px 12px', verticalAlign: 'top', fontSize: 12.5, color: C.text, borderBottom: `1px solid ${C.border}` };
@@ -23,11 +23,11 @@ const KIND_C = { marketing: ['#DBEAFE', '#1E40AF'], enquiry: ['#DCFCE7', '#16653
 const COLORS = ['#2563eb', '#16a34a', '#dc2626', '#d97706', '#7c3aed', '#0891b2', '#db2777', '#475569'];
 const PERIODS = [[7, 'Last 7 days'], [30, 'Last 30 days'], [90, 'Last 90 days'], [365, 'Last year']];
 
-const Pill = ({ bg, fg, children }) => <span style={{ background: bg, color: fg, fontWeight: 700, fontSize: 11.5, padding: '2px 8px', borderRadius: 3, whiteSpace: 'nowrap' }}>{children}</span>;
+const Pill = ({ bg, fg, children }) => <span style={{ background: bg, color: fg, fontWeight: 700, fontSize: 11.5, padding: '2px 8px', borderRadius: 6, whiteSpace: 'nowrap' }}>{children}</span>;
 const Dot = ({ c }) => <span style={{ width: 10, height: 10, borderRadius: 2, background: c, display: 'inline-block', flexShrink: 0 }} />;
 const CatTag = ({ cat }) => cat ? <span style={{ display: 'inline-flex', alignItems: 'center', gap: 6, fontWeight: 700, fontSize: 12, color: C.text }}><Dot c={cat.color || '#2563eb'} />{cat.name}</span> : <span style={{ color: C.textMuted }}>—</span>;
 const Empty = ({ children }) => <div style={{ padding: '36px 16px', textAlign: 'center', color: C.textMuted, fontSize: 13 }}>{children}</div>;
-const Err = ({ e }) => e ? <div role="alert" style={{ background: '#FEF2F2', border: '1px solid #FCA5A5', color: '#991B1B', borderRadius: 3, padding: '8px 12px', fontSize: 12.5, margin: '10px 0' }}>{e}</div> : null;
+const Err = ({ e }) => e ? <div role="alert" style={{ background: '#FEF2F2', border: '1px solid #FCA5A5', color: '#991B1B', borderRadius: 6, padding: '8px 12px', fontSize: 12.5, margin: '10px 0' }}>{e}</div> : null;
 
 function Modal({ title, onClose, children, width = 560 }) {
   return (
@@ -64,7 +64,7 @@ function CategoryEditor({ initial, automations, onSaved, onClose }) {
         <div><label style={lbl}>Type</label><select aria-label="Category type" style={{ ...inp, width: '100%' }} value={c.kind} onChange={e => set('kind', e.target.value)}>{KINDS.map(([v, l]) => <option key={v} value={v}>{l}</option>)}</select></div>
       </div>
       <label style={lbl}>Colour</label>
-      <div style={{ display: 'flex', gap: 6 }}>{COLORS.map(col => <button key={col} aria-label={`Colour ${col}`} onClick={() => set('color', col)} style={{ width: 26, height: 26, borderRadius: 3, background: col, cursor: 'pointer', border: c.color === col ? `2px solid ${C.text}` : '2px solid transparent', boxShadow: c.color === col ? '0 0 0 2px #fff inset' : 'none' }} />)}</div>
+      <div style={{ display: 'flex', gap: 6 }}>{COLORS.map(col => <button key={col} aria-label={`Colour ${col}`} onClick={() => set('color', col)} style={{ width: 26, height: 26, borderRadius: 6, background: col, cursor: 'pointer', border: c.color === col ? `2px solid ${C.text}` : '2px solid transparent', boxShadow: c.color === col ? '0 0 0 2px #fff inset' : 'none' }} />)}</div>
       <label style={lbl}>How to match</label>
       <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }}>
         {[['similar', 'Similar wording', 'Same words, small changes allowed'], ['exact', 'Exact text', 'Only the same text (case / emoji ignored)'], ['keywords', 'Keywords only', 'Any keyword in the message']].map(([v, l, d]) => (
@@ -106,7 +106,7 @@ function ContactsModal({ cat, days, onClose, navigate }) {
     <Modal title={`Customers · ${cat.name}`} onClose={onClose} width={820}>
       <Err e={err} />
       {!rows ? <Empty>Loading…</Empty> : !rows.length ? <Empty>No customers in this period.</Empty> :
-        <div style={{ maxHeight: '60vh', overflow: 'auto', border: `1px solid ${C.border}`, borderRadius: 3, marginTop: 10 }}>
+        <div style={{ maxHeight: '60vh', overflow: 'auto', border: `1px solid ${C.border}`, borderRadius: 6, marginTop: 10 }}>
           <table style={{ width: '100%', borderCollapse: 'collapse' }}><thead><tr><th style={th}>Customer</th><th style={th}>Messages</th><th style={th}>Last message</th><th style={th}>When</th></tr></thead>
             <tbody>{rows.map(r => <tr key={r.contact_number}>
               <td style={td}><b>{r.name || '—'}</b><div style={{ color: C.textSecondary }}>{phone(r.contact_number)}</div></td>
@@ -320,7 +320,7 @@ export default function MarketingPage({ navigate }) {
       <div role="tablist" style={{ display: 'flex', gap: 0, borderBottom: `1px solid ${C.border}`, marginBottom: 16, overflowX: 'auto' }}>
         {TABS.map(([id, label, Icon]) => <button key={id} role="tab" aria-selected={tab === id} onClick={() => setTab(id)} style={{ border: 'none', borderBottom: `2px solid ${tab === id ? C.primary : 'transparent'}`, background: tab === id ? C.primaryLight : 'transparent', color: tab === id ? C.text : C.textSecondary, fontWeight: 700, fontSize: 13, padding: '10px 16px', cursor: 'pointer', display: 'inline-flex', alignItems: 'center', gap: 7, fontFamily: FONT, whiteSpace: 'nowrap', flexShrink: 0 }}><Icon size={15} />{label}</button>)}
       </div>
-      {msg && <div role="status" style={{ background: '#ECFDF5', border: '1px solid #A7F3D0', color: '#065F46', borderRadius: 3, padding: '8px 12px', fontSize: 12.5, marginBottom: 12 }}>{msg}</div>}
+      {msg && <div role="status" style={{ background: '#ECFDF5', border: '1px solid #A7F3D0', color: '#065F46', borderRadius: 6, padding: '8px 12px', fontSize: 12.5, marginBottom: 12 }}>{msg}</div>}
       {tab === 'formats' && <FormatsTab days={days} reloadKey={reloadKey} onMakeCategory={(init) => setEditing(init)} />}
       {tab === 'categories' && <CategoriesTab days={days} automations={automations} reloadKey={reloadKey} onEdit={setEditing} onNew={() => setEditing({})} navigate={navigate ? go : null} />}
       {tab === 'ads' && <AdsTab days={days} onMakeCategory={(init) => { setEditing(init); }} />}

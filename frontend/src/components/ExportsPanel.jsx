@@ -17,7 +17,7 @@ export default function ExportsPanel({ bump = 0 }) {
   useEffect(() => { if (!running) return undefined; const t = setInterval(load, 2000); return () => clearInterval(t); }, [running, load]);
   const remove = async (id) => { try { await api.exports.remove(id); load(); } catch (e) { setErr(e.message); } };
   return (
-    <div aria-label="Export history" style={{ background: C.cardBg, border: `1px solid ${C.border}`, borderRadius: 3, padding: '12px 14px', fontFamily: FONT }}>
+    <div aria-label="Export history" style={{ background: C.cardBg, border: `1px solid ${C.border}`, borderRadius: 6, padding: '12px 14px', fontFamily: FONT }}>
       <div style={{ display: 'flex', alignItems: 'center', marginBottom: 6 }}>
         <b style={{ fontSize: 14, color: C.text, flex: 1 }}>Export history</b>
         <button aria-label="Refresh exports" onClick={load} style={{ border: 'none', background: 'none', cursor: 'pointer', color: C.textMuted }}><RefreshCw size={14} /></button>
@@ -31,7 +31,7 @@ export default function ExportsPanel({ bump = 0 }) {
                 <div style={{ color: C.text, fontWeight: 600, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{j.filename || `${KIND[j.kind] || j.kind} (${j.format.toUpperCase()})`}</div>
                 <div style={{ color: C.textMuted, fontSize: 11.5 }}>{[when(j.createdAt), j.userName, j.rows != null && `${j.rows.toLocaleString()} rows`, kb(j.sizeBytes)].filter(Boolean).join(' · ')}</div>
                 {(j.status === 'running' || j.status === 'queued') && (
-                  <div style={{ height: 6, background: C.surfaceAlt, borderRadius: 3, marginTop: 4 }} aria-label={`Progress ${j.progress}%`}><div style={{ width: `${j.progress}%`, height: 6, background: C.primary, borderRadius: 3, transition: 'width .4s' }} /></div>)}
+                  <div style={{ height: 6, background: C.surfaceAlt, borderRadius: 6, marginTop: 4 }} aria-label={`Progress ${j.progress}%`}><div style={{ width: `${j.progress}%`, height: 6, background: C.primary, borderRadius: 6, transition: 'width .4s' }} /></div>)}
                 {j.status === 'failed' && <div style={{ color: '#B91C1C', fontSize: 11.5 }}>{j.error}</div>}
               </div>
               {(j.status === 'running' || j.status === 'queued') && <span style={{ color: C.textSecondary, display: 'inline-flex', alignItems: 'center', gap: 4 }}><Loader2 size={13} className="spin" /> {j.progress}%</span>}

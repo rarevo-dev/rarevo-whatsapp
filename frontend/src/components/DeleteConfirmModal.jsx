@@ -20,7 +20,7 @@ export default function DeleteConfirmModal({
       zIndex: 300, fontFamily: FONT,
     }}>
       <div style={{
-        background: C.cardBg, borderRadius: 3,
+        background: C.cardBg, borderRadius: 6,
         padding: '24px 24px 20px', width: 400,
         boxShadow: C.shadowLg,
       }}>
@@ -43,12 +43,12 @@ export default function DeleteConfirmModal({
 
         <div style={{ display: 'flex', gap: 8, justifyContent: 'flex-end' }}>
           <button onClick={onCancel} style={{
-            padding: '8px 16px', borderRadius: 3, border: `1px solid ${C.border}`,
+            padding: '8px 16px', borderRadius: 6, border: `1px solid ${C.border}`,
             background: 'transparent', cursor: 'pointer', fontSize: 13,
             fontWeight: 600, color: C.textSecondary, fontFamily: FONT,
           }}>{cancelText}</button>
           <button onClick={onConfirm} style={{
-            padding: '8px 16px', borderRadius: 3, border: 'none',
+            padding: '8px 16px', borderRadius: 6, border: 'none',
             background: danger ? C.primary : C.purple,
             color: '#fff', cursor: 'pointer',
             fontSize: 13, fontWeight: 600, fontFamily: FONT,

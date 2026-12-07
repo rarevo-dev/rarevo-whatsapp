@@ -113,7 +113,7 @@ function GeneralTab({ onLogout, user }) {
           <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
             <button onClick={onLogout} style={{
               width: 'fit-content', display: 'flex', alignItems: 'center', gap: 8,
-              padding: '10px 18px', borderRadius: 3, border: `1px solid ${C.border}`,
+              padding: '10px 18px', borderRadius: 6, border: `1px solid ${C.border}`,
               background: 'var(--c-cardBg)', cursor: 'pointer', fontFamily: FONT, fontSize: 13,
               fontWeight: 600, color: C.text,
             }}>
@@ -124,7 +124,7 @@ function GeneralTab({ onLogout, user }) {
             <div style={{ borderTop: `1px solid ${C.border}`, paddingTop: 16, marginTop: 6 }}>
               <button onClick={handleDeleteClick} style={{
                 width: 'fit-content', display: 'flex', alignItems: 'center', gap: 8,
-                padding: '10px 18px', borderRadius: 3, border: '1.5px solid #fca5a5',
+                padding: '10px 18px', borderRadius: 6, border: '1.5px solid #fca5a5',
                 background: '#fef2f2', cursor: 'pointer', fontFamily: FONT, fontSize: 13,
                 fontWeight: 600, color: C.primary,
               }}>
@@ -138,7 +138,7 @@ function GeneralTab({ onLogout, user }) {
                   <input autoFocus value={deleteConfirm} onChange={e => setDeleteConfirm(e.target.value)}
                     onKeyDown={e => e.key === 'Enter' && handleDeleteClick()}
                     placeholder="Type delete..." style={{
-                      width: '100%', padding: '10px 12px', borderRadius: 3,
+                      width: '100%', padding: '10px 12px', borderRadius: 6,
                       border: `1px solid ${C.border}`, fontSize: 14, fontFamily: FONT,
                       color: C.text, outline: 'none', boxSizing: 'border-box',
                     }} />
@@ -251,7 +251,7 @@ function TagsTab({ categories, tags, onRefresh }) {
           <BulkDeleteButton sel={sel} label="tag" onConfirm={handleBulkDelete} />
           <button onClick={openAdd} style={{
             display: 'flex', alignItems: 'center', gap: 6,
-            padding: '8px 14px', borderRadius: 3, border: 'none',
+            padding: '8px 14px', borderRadius: 6, border: 'none',
             background: C.primary, color: '#fff', cursor: 'pointer',
             fontFamily: FONT, fontSize: 13, fontWeight: 600,
           }}>
@@ -270,7 +270,7 @@ function TagsTab({ categories, tags, onRefresh }) {
             No tags in <strong>{getCategoryName(filterCategoryId)}</strong>.
           </div>
         ) : (
-          <div style={{ border: `1px solid ${C.border}`, borderRadius: 3, overflow: 'hidden' }}>
+          <div style={{ border: `1px solid ${C.border}`, borderRadius: 6, overflow: 'hidden' }}>
             <table style={{ width: '100%', borderCollapse: 'collapse', fontFamily: FONT, fontSize: 13 }}>
               <thead>
                 <tr style={{ background: 'var(--c-hover)' }}>
@@ -288,7 +288,7 @@ function TagsTab({ categories, tags, onRefresh }) {
                     <td style={{ padding: '12px 16px' }}>
                       <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
                         <span style={{
-                          width: 14, height: 14, borderRadius: 3,
+                          width: 14, height: 14, borderRadius: 6,
                           background: tag.color, display: 'inline-block',
                           border: '1px solid rgba(0,0,0,0.1)',
                         }} />
@@ -330,7 +330,7 @@ function TagsTab({ categories, tags, onRefresh }) {
           zIndex: 200, fontFamily: FONT,
         }}>
           <div style={{
-            background: C.cardBg, borderRadius: 3,
+            background: C.cardBg, borderRadius: 6,
             padding: '24px 24px 20px', width: 420, boxShadow: C.shadowLg,
           }}>
             <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 16 }}>
@@ -345,7 +345,7 @@ function TagsTab({ categories, tags, onRefresh }) {
               <input autoFocus value={name} onChange={e => setName(e.target.value)} placeholder="e.g. Follow-up"
                 onKeyDown={e => e.key === 'Enter' && handleSave()}
                 style={{
-                  width: '100%', padding: '10px 12px', borderRadius: 3,
+                  width: '100%', padding: '10px 12px', borderRadius: 6,
                   border: `1px solid ${C.border}`, fontSize: 14, fontFamily: FONT,
                   color: C.text, outline: 'none', boxSizing: 'border-box',
                 }} />
@@ -356,7 +356,7 @@ function TagsTab({ categories, tags, onRefresh }) {
               <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
                 {COLOR_PRESETS.map(c => (
                   <button key={c} onClick={() => setColor(c)} style={{
-                    width: 28, height: 28, borderRadius: 3,
+                    width: 28, height: 28, borderRadius: 6,
                     background: c,
                     border: color === c ? '2px solid #111' : '2px solid transparent',
                     cursor: 'pointer',
@@ -364,7 +364,7 @@ function TagsTab({ categories, tags, onRefresh }) {
                   }} />
                 ))}
                 <label style={{
-                  width: 28, height: 28, borderRadius: 3,
+                  width: 28, height: 28, borderRadius: 6,
                   border: `2px dashed ${C.border}`,
                   display: 'flex', alignItems: 'center', justifyContent: 'center',
                   cursor: 'pointer', color: C.textMuted,
@@ -391,12 +391,12 @@ function TagsTab({ categories, tags, onRefresh }) {
 
             <div style={{ display: 'flex', gap: 8, justifyContent: 'flex-end' }}>
               <button onClick={() => { setShowAdd(false); setEditingTag(null); }} style={{
-                padding: '8px 16px', borderRadius: 3, border: `1px solid ${C.border}`,
+                padding: '8px 16px', borderRadius: 6, border: `1px solid ${C.border}`,
                 background: 'transparent', cursor: 'pointer', fontSize: 13,
                 fontWeight: 600, color: C.textSecondary, fontFamily: FONT,
               }}>Cancel</button>
               <button onClick={handleSave} style={{
-                padding: '8px 16px', borderRadius: 3, border: 'none',
+                padding: '8px 16px', borderRadius: 6, border: 'none',
                 background: C.primary, color: '#fff', cursor: 'pointer',
                 fontSize: 13, fontWeight: 600, fontFamily: FONT,
               }}>Save</button>
@@ -459,12 +459,12 @@ function CategoryDetail({ category, tags, onBack, onDeleteTag, onRefresh }) {
             {categoryTags.map(tag => (
               <div key={tag.id} style={{
                 display: 'flex', alignItems: 'center', justifyContent: 'space-between',
-                padding: '12px 16px', background: 'var(--c-cardBg)', borderRadius: 3,
+                padding: '12px 16px', background: 'var(--c-cardBg)', borderRadius: 6,
                 border: `1px solid ${C.border}`,
               }}>
                 <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
                   <span style={{
-                    width: 14, height: 14, borderRadius: 3,
+                    width: 14, height: 14, borderRadius: 6,
                     background: tag.color, display: 'inline-block',
                     border: '1px solid rgba(0,0,0,0.1)',
                   }} />
@@ -588,7 +588,7 @@ function CategoryTab({ categories, tags, onRefresh, detailId, onViewDetail, onBa
           <BulkDeleteButton sel={sel} label="category" onConfirm={handleBulkDelete} />
           <button onClick={openAdd} style={{
             display: 'flex', alignItems: 'center', gap: 6,
-            padding: '8px 14px', borderRadius: 3, border: 'none',
+            padding: '8px 14px', borderRadius: 6, border: 'none',
             background: C.primary, color: '#fff', cursor: 'pointer',
             fontFamily: FONT, fontSize: 13, fontWeight: 600,
           }}>
@@ -603,7 +603,7 @@ function CategoryTab({ categories, tags, onRefresh, detailId, onViewDetail, onBa
             No categories yet. Click "Add category" to create one.
           </div>
         ) : (
-          <div style={{ border: `1px solid ${C.border}`, borderRadius: 3, overflow: 'hidden' }}>
+          <div style={{ border: `1px solid ${C.border}`, borderRadius: 6, overflow: 'hidden' }}>
             <table style={{ width: '100%', borderCollapse: 'collapse', fontFamily: FONT, fontSize: 13 }}>
               <thead>
                 <tr style={{ background: 'var(--c-hover)' }}>
@@ -665,7 +665,7 @@ function CategoryTab({ categories, tags, onRefresh, detailId, onViewDetail, onBa
           zIndex: 200, fontFamily: FONT,
         }}>
           <div style={{
-            background: C.cardBg, borderRadius: 3,
+            background: C.cardBg, borderRadius: 6,
             padding: '24px 24px 20px', width: 420, boxShadow: C.shadowLg,
           }}>
             <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 16 }}>
@@ -680,7 +680,7 @@ function CategoryTab({ categories, tags, onRefresh, detailId, onViewDetail, onBa
               <input autoFocus value={name} onChange={e => setName(e.target.value)} placeholder="e.g. Admission"
                 onKeyDown={e => e.key === 'Enter' && handleSave()}
                 style={{
-                  width: '100%', padding: '10px 12px', borderRadius: 3,
+                  width: '100%', padding: '10px 12px', borderRadius: 6,
                   border: `1px solid ${C.border}`, fontSize: 14, fontFamily: FONT,
                   color: C.text, outline: 'none', boxSizing: 'border-box',
                 }} />
@@ -691,7 +691,7 @@ function CategoryTab({ categories, tags, onRefresh, detailId, onViewDetail, onBa
               <textarea value={description} onChange={e => setDescription(e.target.value)} placeholder="Short description..."
                 rows={3}
                 style={{
-                  width: '100%', padding: '10px 12px', borderRadius: 3,
+                  width: '100%', padding: '10px 12px', borderRadius: 6,
                   border: `1px solid ${C.border}`, fontSize: 14, fontFamily: FONT,
                   color: C.text, outline: 'none', boxSizing: 'border-box', resize: 'vertical',
                 }} />
@@ -699,12 +699,12 @@ function CategoryTab({ categories, tags, onRefresh, detailId, onViewDetail, onBa
 
             <div style={{ display: 'flex', gap: 8, justifyContent: 'flex-end' }}>
               <button onClick={() => { setShowAdd(false); setEditingCategory(null); onAddFormShown(); }} style={{
-                padding: '8px 16px', borderRadius: 3, border: `1px solid ${C.border}`,
+                padding: '8px 16px', borderRadius: 6, border: `1px solid ${C.border}`,
                 background: 'transparent', cursor: 'pointer', fontSize: 13,
                 fontWeight: 600, color: C.textSecondary, fontFamily: FONT,
               }}>Cancel</button>
               <button onClick={handleSave} style={{
-                padding: '8px 16px', borderRadius: 3, border: 'none',
+                padding: '8px 16px', borderRadius: 6, border: 'none',
                 background: C.primary, color: '#fff', cursor: 'pointer',
                 fontSize: 13, fontWeight: 600, fontFamily: FONT,
               }}>Save</button>
@@ -806,14 +806,14 @@ function WhatsappAccountsTab() {
     }
   };
 
-  const inpStyle ={ width: '100%', padding: '8px 12px', border: `1px solid ${C.border}`, borderRadius: 3, fontSize: 13, fontFamily: FONT, outline: 'none', background: 'var(--c-cardBg)', color: C.text };
+  const inpStyle ={ width: '100%', padding: '8px 12px', border: `1px solid ${C.border}`, borderRadius: 6, fontSize: 13, fontFamily: FONT, outline: 'none', background: 'var(--c-cardBg)', color: C.text };
   const labelStyle = { display: 'block', fontSize: 11, fontWeight: 600, color: C.textSecondary, textTransform: 'uppercase', letterSpacing: '0.04em', marginBottom: 6, fontFamily: FONT };
   const sectionTitleStyle = { fontSize: 14, fontWeight: 700, color: C.text, margin: '0 0 2px' };
   const sectionSubStyle = { fontSize: 12, color: C.textMuted, margin: '0 0 14px' };
   const hintInline = { color: C.textMuted, fontWeight: 400, textTransform: 'none', letterSpacing: 0 };
   const hintRow = { fontSize: 11, color: C.textMuted, marginTop: 5 };
   const eyeBtnStyle = { position: 'absolute', right: 8, top: 8, background: 'none', border: 'none', cursor: 'pointer', color: C.textMuted, padding: 4 };
-  const copyBtnStyle = { flexShrink: 0, width: 42, display: 'flex', alignItems: 'center', justifyContent: 'center', background: 'var(--c-cardBg)', border: `1px solid ${C.border}`, borderRadius: 3, cursor: 'pointer', color: copied ? C.green : C.textSecondary };
+  const copyBtnStyle = { flexShrink: 0, width: 42, display: 'flex', alignItems: 'center', justifyContent: 'center', background: 'var(--c-cardBg)', border: `1px solid ${C.border}`, borderRadius: 6, cursor: 'pointer', color: copied ? C.green : C.textSecondary };
 
   return (
     <div style={{ flex: 1, padding: 24, overflow: 'auto', fontFamily: FONT }}>
@@ -829,7 +829,7 @@ function WhatsappAccountsTab() {
           <button onClick={startCreate} style={{
             display: 'flex', alignItems: 'center', gap: 6,
             padding: '8px 14px', background: C.primary, color: '#fff', border: 'none',
-            borderRadius: 3, fontSize: 13, fontWeight: 600, cursor: 'pointer', fontFamily: FONT,
+            borderRadius: 6, fontSize: 13, fontWeight: 600, cursor: 'pointer', fontFamily: FONT,
           }}>
             <Plus size={15} /> {accounts.length === 0 ? 'Connect account' : 'Add another number'}
           </button>
@@ -841,14 +841,14 @@ function WhatsappAccountsTab() {
       ) : accounts.length === 0 ? (
         <div style={{
           padding: '48px 32px', textAlign: 'center', background: C.cardBg,
-          border: `1px dashed ${C.border}`, borderRadius: 3, color: C.textMuted, fontSize: 13,
+          border: `1px dashed ${C.border}`, borderRadius: 6, color: C.textMuted, fontSize: 13,
         }}>
           <MessageSquare size={36} style={{ opacity: 0.5, marginBottom: 12 }} />
           <div style={{ marginBottom: 6, color: C.textSecondary, fontWeight: 600 }}>No WhatsApp Business account connected yet</div>
           <div>Connect your WhatsApp Business account to start creating templates and broadcasts.</div>
         </div>
       ) : (
-        <div style={{ background: C.cardBg, border: `1px solid ${C.border}`, borderRadius: 3, overflow: 'hidden' }}>
+        <div style={{ background: C.cardBg, border: `1px solid ${C.border}`, borderRadius: 6, overflow: 'hidden' }}>
           <table style={{ width: '100%', borderCollapse: 'collapse' }}>
             <thead>
               <tr style={{ background: 'var(--c-hover)', borderBottom: `1px solid ${C.border}` }}>
@@ -884,7 +884,7 @@ function WhatsappAccountsTab() {
                       };
                       const s = styles[h] || styles.unknown;
                       return (
-                        <span title={acc.lastErrorMessage || ''} style={{ fontSize: 11, padding: '3px 8px', borderRadius: 3, fontWeight: 600, background: s.bg, color: s.fg }}>
+                        <span title={acc.lastErrorMessage || ''} style={{ fontSize: 11, padding: '3px 8px', borderRadius: 6, fontWeight: 600, background: s.bg, color: s.fg }}>
                           {s.label}
                         </span>
                       );
@@ -892,7 +892,7 @@ function WhatsappAccountsTab() {
                   </td>
                   <td style={tdStyle}>
                     <span style={{
-                      fontSize: 11, padding: '3px 8px', borderRadius: 3, fontWeight: 600,
+                      fontSize: 11, padding: '3px 8px', borderRadius: 6, fontWeight: 600,
                       background: acc.isActive ? '#E1F5EE' : '#EEEDE8',
                       color: acc.isActive ? '#0F6E56' : C.textMuted,
                     }}>
@@ -914,7 +914,7 @@ function WhatsappAccountsTab() {
       {/* Form modal */}
       {showForm && (
         <div onClick={() => setShowForm(false)} style={{ position: 'fixed', inset: 0, background: 'rgba(0,0,0,.35)', display: 'flex', alignItems: 'center', justifyContent: 'center', zIndex: 200 }}>
-          <div onClick={e => e.stopPropagation()} style={{ background: 'var(--c-cardBg)', borderRadius: 3, width: 520, maxHeight: '90vh', overflow: 'auto', boxShadow: C.shadowLg, padding: 24 }}>
+          <div onClick={e => e.stopPropagation()} style={{ background: 'var(--c-cardBg)', borderRadius: 6, width: 520, maxHeight: '90vh', overflow: 'auto', boxShadow: C.shadowLg, padding: 24 }}>
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 18 }}>
               <h3 style={{ fontSize: 18, fontWeight: 700, color: C.text, margin: 0 }}>
                 {editing ? 'Edit WhatsApp Business account' : 'Add WhatsApp Business account'}
@@ -991,8 +991,8 @@ function WhatsappAccountsTab() {
             </div>
 
             <div style={{ display: 'flex', justifyContent: 'flex-end', gap: 10, marginTop: 22 }}>
-              <button onClick={() => setShowForm(false)} disabled={saving} style={{ padding: '8px 16px', background: 'var(--c-cardBg)', color: C.text, border: `1px solid ${C.border}`, borderRadius: 3, fontSize: 13, fontWeight: 600, cursor: 'pointer', fontFamily: FONT }}>Cancel</button>
-              <button onClick={save} disabled={saving} style={{ padding: '8px 16px', background: C.primary, color: '#fff', border: 'none', borderRadius: 3, fontSize: 13, fontWeight: 600, cursor: saving ? 'wait' : 'pointer', fontFamily: FONT, display: 'flex', alignItems: 'center', gap: 6 }}>
+              <button onClick={() => setShowForm(false)} disabled={saving} style={{ padding: '8px 16px', background: 'var(--c-cardBg)', color: C.text, border: `1px solid ${C.border}`, borderRadius: 6, fontSize: 13, fontWeight: 600, cursor: 'pointer', fontFamily: FONT }}>Cancel</button>
+              <button onClick={save} disabled={saving} style={{ padding: '8px 16px', background: C.primary, color: '#fff', border: 'none', borderRadius: 6, fontSize: 13, fontWeight: 600, cursor: saving ? 'wait' : 'pointer', fontFamily: FONT, display: 'flex', alignItems: 'center', gap: 6 }}>
                 {saving && <Loader2 size={14} className="spin" />}
                 {editing ? 'Save changes' : 'Create account'}
               </button>
@@ -1078,7 +1078,7 @@ function FieldsTab({ fields, onRefresh }) {
         </div>
         <button onClick={openAdd} style={{
           display: 'flex', alignItems: 'center', gap: 6,
-          padding: '8px 14px', borderRadius: 3, border: 'none',
+          padding: '8px 14px', borderRadius: 6, border: 'none',
           background: C.primary, color: '#fff', cursor: 'pointer',
           fontFamily: FONT, fontSize: 13, fontWeight: 600,
         }}>
@@ -1092,7 +1092,7 @@ function FieldsTab({ fields, onRefresh }) {
             No custom fields yet. Click "Add field" to create one.
           </div>
         ) : (
-          <div style={{ border: `1px solid ${C.border}`, borderRadius: 3, overflow: 'hidden' }}>
+          <div style={{ border: `1px solid ${C.border}`, borderRadius: 6, overflow: 'hidden' }}>
             <table style={{ width: '100%', borderCollapse: 'collapse', fontFamily: FONT, fontSize: 13 }}>
               <thead>
                 <tr style={{ background: 'var(--c-hover)' }}>
@@ -1108,7 +1108,7 @@ function FieldsTab({ fields, onRefresh }) {
                     <td style={{ padding: '12px 16px', fontWeight: 600, color: C.text }}>{f.name}</td>
                     <td style={{ padding: '12px 16px' }}>
                       <span style={{
-                        display: 'inline-block', padding: '2px 8px', borderRadius: 3,
+                        display: 'inline-block', padding: '2px 8px', borderRadius: 6,
                         background: 'var(--c-hover)', color: C.textSecondary, fontSize: 12, fontWeight: 600,
                       }}>{FIELD_TYPE_LABEL[f.field_type] || f.field_type}</span>
                     </td>
@@ -1146,7 +1146,7 @@ function FieldsTab({ fields, onRefresh }) {
           zIndex: 200, fontFamily: FONT,
         }}>
           <div style={{
-            background: C.cardBg, borderRadius: 3,
+            background: C.cardBg, borderRadius: 6,
             padding: '24px 24px 20px', width: 420, boxShadow: C.shadowLg,
           }}>
             <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 16 }}>
@@ -1161,7 +1161,7 @@ function FieldsTab({ fields, onRefresh }) {
               <input autoFocus value={name} onChange={e => setName(e.target.value)} placeholder="e.g. Company"
                 onKeyDown={e => e.key === 'Enter' && handleSave()}
                 style={{
-                  width: '100%', padding: '10px 12px', borderRadius: 3,
+                  width: '100%', padding: '10px 12px', borderRadius: 6,
                   border: `1px solid ${C.border}`, fontSize: 14, fontFamily: FONT,
                   color: C.text, outline: 'none', boxSizing: 'border-box',
                 }} />
@@ -1183,15 +1183,15 @@ function FieldsTab({ fields, onRefresh }) {
               <label style={{ display: 'block', fontSize: 12, fontWeight: 600, color: C.textSecondary, marginBottom: 6, textTransform: 'uppercase', letterSpacing: '0.04em' }}>Description <span style={{ fontWeight: 400, textTransform: 'none', color: C.textMuted }}>(optional)</span></label>
               <input value={description} onChange={e => setDescription(e.target.value)} placeholder="Shown as a hint when entering a value"
                 style={{
-                  width: '100%', padding: '10px 12px', borderRadius: 3,
+                  width: '100%', padding: '10px 12px', borderRadius: 6,
                   border: `1px solid ${C.border}`, fontSize: 14, fontFamily: FONT,
                   color: C.text, outline: 'none', boxSizing: 'border-box',
                 }} />
             </div>
 
             <div style={{ display: 'flex', justifyContent: 'flex-end', gap: 10 }}>
-              <button onClick={() => { setShowAdd(false); setEditing(null); }} disabled={saving} style={{ padding: '8px 16px', background: 'var(--c-cardBg)', color: C.text, border: `1px solid ${C.border}`, borderRadius: 3, fontSize: 13, fontWeight: 600, cursor: 'pointer', fontFamily: FONT }}>Cancel</button>
-              <button onClick={handleSave} disabled={saving} style={{ padding: '8px 16px', background: C.primary, color: '#fff', border: 'none', borderRadius: 3, fontSize: 13, fontWeight: 600, cursor: saving ? 'wait' : 'pointer', fontFamily: FONT, display: 'flex', alignItems: 'center', gap: 6 }}>
+              <button onClick={() => { setShowAdd(false); setEditing(null); }} disabled={saving} style={{ padding: '8px 16px', background: 'var(--c-cardBg)', color: C.text, border: `1px solid ${C.border}`, borderRadius: 6, fontSize: 13, fontWeight: 600, cursor: 'pointer', fontFamily: FONT }}>Cancel</button>
+              <button onClick={handleSave} disabled={saving} style={{ padding: '8px 16px', background: C.primary, color: '#fff', border: 'none', borderRadius: 6, fontSize: 13, fontWeight: 600, cursor: saving ? 'wait' : 'pointer', fontFamily: FONT, display: 'flex', alignItems: 'center', gap: 6 }}>
                 {saving && <Loader2 size={14} className="spin" />}
                 {editing ? 'Save changes' : 'Create field'}
               </button>
@@ -1211,7 +1211,7 @@ function RoleBadge({ role }) {
   return (
     <span style={{
       display: 'inline-flex', alignItems: 'center', gap: 4,
-      padding: '2px 9px', borderRadius: 3, fontSize: 11, fontWeight: 700,
+      padding: '2px 9px', borderRadius: 6, fontSize: 11, fontWeight: 700,
       background: isAdmin ? '#EEF2FF' : '#ECFDF5',
       color: isAdmin ? '#4338CA' : '#047857',
     }}>
@@ -1310,7 +1310,7 @@ function UsersTab({ currentUser }) {
   };
 
   const inputStyle = {
-    width: '100%', padding: '10px 12px', borderRadius: 3,
+    width: '100%', padding: '10px 12px', borderRadius: 6,
     border: `1px solid ${C.border}`, fontSize: 14, fontFamily: FONT,
     color: C.text, outline: 'none', boxSizing: 'border-box', background: 'var(--c-cardBg)',
   };
@@ -1326,7 +1326,7 @@ function UsersTab({ currentUser }) {
           </p>
         </div>
         <button onClick={openAdd} style={{
-          display: 'flex', alignItems: 'center', gap: 6, padding: '8px 14px', borderRadius: 3,
+          display: 'flex', alignItems: 'center', gap: 6, padding: '8px 14px', borderRadius: 6,
           border: 'none', background: C.primary, color: '#fff', cursor: 'pointer',
           fontFamily: FONT, fontSize: 13, fontWeight: 600,
         }}>
@@ -1335,11 +1335,11 @@ function UsersTab({ currentUser }) {
       </div>
 
       <div style={{ flex: 1, overflowY: 'auto', padding: '20px 32px' }}>
-        {error && <div style={{ padding: 12, background: '#FEF2F2', color: '#991B1B', borderRadius: 3, marginBottom: 16, fontSize: 13 }}>{error}</div>}
+        {error && <div style={{ padding: 12, background: '#FEF2F2', color: '#991B1B', borderRadius: 6, marginBottom: 16, fontSize: 13 }}>{error}</div>}
         {loading ? (
           <div style={{ textAlign: 'center', color: C.textMuted, fontSize: 14, marginTop: 60 }}>Loading…</div>
         ) : (
-          <div style={{ border: `1px solid ${C.border}`, borderRadius: 3, overflow: 'hidden' }}>
+          <div style={{ border: `1px solid ${C.border}`, borderRadius: 6, overflow: 'hidden' }}>
             <table style={{ width: '100%', borderCollapse: 'collapse', fontFamily: FONT, fontSize: 13 }}>
               <thead>
                 <tr style={{ background: 'var(--c-hover)' }}>
@@ -1363,7 +1363,7 @@ function UsersTab({ currentUser }) {
                         <button onClick={() => !isSelf && toggleActive(u)} disabled={isSelf}
                           title={isSelf ? "You can't disable yourself" : 'Toggle active'}
                           style={{
-                            padding: '2px 9px', borderRadius: 3, fontSize: 11, fontWeight: 700, border: 'none',
+                            padding: '2px 9px', borderRadius: 6, fontSize: 11, fontWeight: 700, border: 'none',
                             cursor: isSelf ? 'default' : 'pointer',
                             background: u.isActive !== false ? '#ECFDF5' : '#F3F4F6',
                             color: u.isActive !== false ? '#047857' : '#6B7280',
@@ -1397,7 +1397,7 @@ function UsersTab({ currentUser }) {
       {/* Add / Edit modal */}
       {showForm && (
         <div style={{ position: 'fixed', inset: 0, background: 'rgba(0,0,0,.35)', display: 'flex', alignItems: 'center', justifyContent: 'center', zIndex: 200, fontFamily: FONT }}>
-          <div style={{ background: C.cardBg, borderRadius: 3, padding: '24px 24px 20px', width: 440, maxHeight: '88vh', overflowY: 'auto', boxShadow: C.shadowLg }}>
+          <div style={{ background: C.cardBg, borderRadius: 6, padding: '24px 24px 20px', width: 440, maxHeight: '88vh', overflowY: 'auto', boxShadow: C.shadowLg }}>
             <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 16 }}>
               <div style={{ fontSize: 16, fontWeight: 700, color: C.text }}>{editing ? 'Edit User' : 'Add User'}</div>
               <button onClick={() => { setShowForm(false); setEditing(null); }} style={{ border: 'none', background: 'transparent', cursor: 'pointer', color: C.textMuted }}><X size={18} /></button>
@@ -1441,8 +1441,8 @@ function UsersTab({ currentUser }) {
             )}
 
             <div style={{ display: 'flex', justifyContent: 'flex-end', gap: 10, marginTop: 6 }}>
-              <button onClick={() => { setShowForm(false); setEditing(null); }} disabled={saving} style={{ padding: '8px 16px', background: 'var(--c-cardBg)', color: C.text, border: `1px solid ${C.border}`, borderRadius: 3, fontSize: 13, fontWeight: 600, cursor: 'pointer', fontFamily: FONT }}>Cancel</button>
-              <button onClick={save} disabled={saving} style={{ padding: '8px 16px', background: C.primary, color: '#fff', border: 'none', borderRadius: 3, fontSize: 13, fontWeight: 600, cursor: saving ? 'wait' : 'pointer', fontFamily: FONT, display: 'flex', alignItems: 'center', gap: 6 }}>
+              <button onClick={() => { setShowForm(false); setEditing(null); }} disabled={saving} style={{ padding: '8px 16px', background: 'var(--c-cardBg)', color: C.text, border: `1px solid ${C.border}`, borderRadius: 6, fontSize: 13, fontWeight: 600, cursor: 'pointer', fontFamily: FONT }}>Cancel</button>
+              <button onClick={save} disabled={saving} style={{ padding: '8px 16px', background: C.primary, color: '#fff', border: 'none', borderRadius: 6, fontSize: 13, fontWeight: 600, cursor: saving ? 'wait' : 'pointer', fontFamily: FONT, display: 'flex', alignItems: 'center', gap: 6 }}>
                 {saving && <Loader2 size={14} className="spin" />}
                 {editing ? 'Save changes' : 'Create user'}
               </button>
@@ -1454,20 +1454,20 @@ function UsersTab({ currentUser }) {
       {/* One-time credentials modal */}
       {cred && (
         <div style={{ position: 'fixed', inset: 0, background: 'rgba(0,0,0,.4)', display: 'flex', alignItems: 'center', justifyContent: 'center', zIndex: 250, fontFamily: FONT }}>
-          <div style={{ background: C.cardBg, borderRadius: 3, padding: 24, width: 420, boxShadow: C.shadowLg }}>
+          <div style={{ background: C.cardBg, borderRadius: 6, padding: 24, width: 420, boxShadow: C.shadowLg }}>
             <div style={{ fontSize: 16, fontWeight: 700, color: C.text, marginBottom: 6 }}>User credentials</div>
             <div style={{ fontSize: 13, color: C.textSecondary, marginBottom: 16 }}>
               Share these with the user now — the password won’t be shown again.
             </div>
-            <div style={{ background: 'var(--c-hover)', borderRadius: 3, padding: 14, marginBottom: 18, fontFamily: MONO, fontSize: 13 }}>
+            <div style={{ background: 'var(--c-hover)', borderRadius: 6, padding: 14, marginBottom: 18, fontFamily: MONO, fontSize: 13 }}>
               <div style={{ marginBottom: 8 }}><span style={{ color: C.textMuted }}>Username:</span> <strong>{cred.username}</strong></div>
               <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 8 }}>
                 <span><span style={{ color: C.textMuted }}>Password:</span> <strong>{cred.password}</strong></span>
-                <button onClick={() => { navigator.clipboard?.writeText(`${cred.username} / ${cred.password}`); }} title="Copy" style={{ border: `1px solid ${C.border}`, background: 'var(--c-cardBg)', borderRadius: 3, padding: '4px 8px', cursor: 'pointer', color: C.textSecondary }}><Copy size={13} /></button>
+                <button onClick={() => { navigator.clipboard?.writeText(`${cred.username} / ${cred.password}`); }} title="Copy" style={{ border: `1px solid ${C.border}`, background: 'var(--c-cardBg)', borderRadius: 6, padding: '4px 8px', cursor: 'pointer', color: C.textSecondary }}><Copy size={13} /></button>
               </div>
             </div>
             <div style={{ display: 'flex', justifyContent: 'flex-end' }}>
-              <button onClick={() => setCred(null)} style={{ padding: '8px 18px', background: C.primary, color: '#fff', border: 'none', borderRadius: 3, fontSize: 13, fontWeight: 600, cursor: 'pointer', fontFamily: FONT }}>Done</button>
+              <button onClick={() => setCred(null)} style={{ padding: '8px 18px', background: C.primary, color: '#fff', border: 'none', borderRadius: 6, fontSize: 13, fontWeight: 600, cursor: 'pointer', fontFamily: FONT }}>Done</button>
             </div>
           </div>
         </div>
@@ -1501,7 +1501,7 @@ function Toggle({ checked, onChange, disabled }) {
       disabled={disabled}
       onClick={() => !disabled && onChange(!checked)}
       style={{
-        width: 38, height: 22, borderRadius: 3, border: 'none', padding: 0,
+        width: 38, height: 22, borderRadius: 6, border: 'none', padding: 0,
         position: 'relative', flexShrink: 0,
         cursor: disabled ? 'not-allowed' : 'pointer',
         opacity: disabled ? 0.45 : 1,
@@ -1619,12 +1619,12 @@ function McpToolsTab() {
   }
 
   const master = settings.masterEnabled;
-  const card = { background: C.cardBg, border: `1px solid ${C.border}`, borderRadius: 3, padding: 20, marginBottom: 18 };
+  const card = { background: C.cardBg, border: `1px solid ${C.border}`, borderRadius: 6, padding: 20, marginBottom: 18 };
   const h2 = { fontSize: 15, fontWeight: 700, color: C.text, margin: '0 0 4px' };
   const sub = { fontSize: 12.5, color: C.textSecondary, margin: '0 0 16px', lineHeight: 1.5 };
   const codeBox = {
     background: '#0F0F10', color: '#E5E5E2', fontFamily: MONO, fontSize: 12,
-    borderRadius: 3, padding: 14, overflowX: 'auto', whiteSpace: 'pre', lineHeight: 1.5,
+    borderRadius: 6, padding: 14, overflowX: 'auto', whiteSpace: 'pre', lineHeight: 1.5,
   };
 
   const snippet = install ? JSON.stringify(install.configSnippet, null, 2) : '';
@@ -1658,7 +1658,7 @@ function McpToolsTab() {
         </div>
         {!master && (
           <div style={{
-            marginTop: 14, padding: '10px 12px', borderRadius: 3,
+            marginTop: 14, padding: '10px 12px', borderRadius: 6,
             background: '#FCEBEB', color: '#A32D2D', fontSize: 12.5, fontWeight: 500,
           }}>
             MCP access is currently disabled.
@@ -1703,7 +1703,7 @@ function McpToolsTab() {
             onKeyDown={e => { if (e.key === 'Enter') createKey(); }}
             placeholder="Key label (e.g. My MacBook — Claude Desktop)"
             style={{
-              flex: 1, padding: '9px 12px', borderRadius: 3, border: `1px solid ${C.border}`,
+              flex: 1, padding: '9px 12px', borderRadius: 6, border: `1px solid ${C.border}`,
               fontSize: 13, fontFamily: FONT, background: C.cardBg, color: C.text,
             }}
           />
@@ -1712,7 +1712,7 @@ function McpToolsTab() {
             disabled={creating}
             style={{
               display: 'flex', alignItems: 'center', gap: 6, padding: '9px 16px',
-              background: C.primary, color: '#fff', border: 'none', borderRadius: 3,
+              background: C.primary, color: '#fff', border: 'none', borderRadius: 6,
               fontSize: 13, fontWeight: 600, cursor: creating ? 'wait' : 'pointer', fontFamily: FONT,
             }}
           >
@@ -1721,11 +1721,11 @@ function McpToolsTab() {
         </div>
 
         {keys.length === 0 ? (
-          <div style={{ padding: 24, textAlign: 'center', color: C.textMuted, fontSize: 13, border: `1px dashed ${C.border}`, borderRadius: 3 }}>
+          <div style={{ padding: 24, textAlign: 'center', color: C.textMuted, fontSize: 13, border: `1px dashed ${C.border}`, borderRadius: 6 }}>
             No API keys yet.
           </div>
         ) : (
-          <div style={{ border: `1px solid ${C.border}`, borderRadius: 3, overflow: 'hidden' }}>
+          <div style={{ border: `1px solid ${C.border}`, borderRadius: 6, overflow: 'hidden' }}>
             <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: 13 }}>
               <thead>
                 <tr style={{ background: 'var(--c-hover, #f7f7f3)', textAlign: 'left' }}>
@@ -1791,7 +1791,7 @@ function McpToolsTab() {
                 <code style={{ flex: 1, ...codeBox, whiteSpace: 'nowrap', overflowX: 'auto', padding: '10px 12px' }}>{install.remoteUrl}</code>
                 <button
                   onClick={() => copy(install.remoteUrl, 'remoteurl')}
-                  style={{ display: 'flex', alignItems: 'center', gap: 6, background: 'none', border: `1px solid ${C.border}`, borderRadius: 3, padding: '8px 10px', fontSize: 12, cursor: 'pointer', color: C.text, fontFamily: FONT }}
+                  style={{ display: 'flex', alignItems: 'center', gap: 6, background: 'none', border: `1px solid ${C.border}`, borderRadius: 6, padding: '8px 10px', fontSize: 12, cursor: 'pointer', color: C.text, fontFamily: FONT }}
                 >
                   {copied === 'remoteurl' ? <Check size={13} /> : <Copy size={13} />}
                   {copied === 'remoteurl' ? 'Copied' : 'Copy'}
@@ -1813,7 +1813,7 @@ function McpToolsTab() {
                   <span style={{ fontSize: 12, color: C.textSecondary }}>MCP API URL: <code style={{ fontFamily: MONO }}>{install.apiUrl}</code></span>
                   <button
                     onClick={() => copy(snippet, 'snippet')}
-                    style={{ display: 'flex', alignItems: 'center', gap: 6, background: 'none', border: `1px solid ${C.border}`, borderRadius: 3, padding: '5px 10px', fontSize: 12, cursor: 'pointer', color: C.text, fontFamily: FONT }}
+                    style={{ display: 'flex', alignItems: 'center', gap: 6, background: 'none', border: `1px solid ${C.border}`, borderRadius: 6, padding: '5px 10px', fontSize: 12, cursor: 'pointer', color: C.text, fontFamily: FONT }}
                   >
                     {copied === 'snippet' ? <Check size={13} /> : <Copy size={13} />}
                     {copied === 'snippet' ? 'Copied' : 'Copy config'}
@@ -1832,7 +1832,7 @@ function McpToolsTab() {
       {/* One-time fresh-key modal */}
       {freshKey && (
         <div style={{ position: 'fixed', inset: 0, background: 'rgba(0,0,0,.4)', display: 'flex', alignItems: 'center', justifyContent: 'center', zIndex: 300, fontFamily: FONT }}>
-          <div style={{ background: C.cardBg, borderRadius: 3, padding: 24, width: 480, boxShadow: C.shadowLg }}>
+          <div style={{ background: C.cardBg, borderRadius: 6, padding: 24, width: 480, boxShadow: C.shadowLg }}>
             <div style={{ display: 'flex', alignItems: 'center', gap: 10, marginBottom: 12 }}>
               <Key size={18} color={C.green} />
               <div style={{ fontSize: 16, fontWeight: 700, color: C.text }}>API key created</div>
@@ -1844,7 +1844,7 @@ function McpToolsTab() {
               <code style={{ flex: 1, ...codeBox, whiteSpace: 'nowrap', overflowX: 'auto', padding: '12px 14px' }}>{freshKey.key}</code>
               <button
                 onClick={() => copy(freshKey.key, 'fresh')}
-                style={{ display: 'flex', alignItems: 'center', gap: 6, background: C.primary, color: '#fff', border: 'none', borderRadius: 3, padding: '0 14px', fontSize: 13, fontWeight: 600, cursor: 'pointer', fontFamily: FONT }}
+                style={{ display: 'flex', alignItems: 'center', gap: 6, background: C.primary, color: '#fff', border: 'none', borderRadius: 6, padding: '0 14px', fontSize: 13, fontWeight: 600, cursor: 'pointer', fontFamily: FONT }}
               >
                 {copied === 'fresh' ? <Check size={14} /> : <Copy size={14} />}
                 {copied === 'fresh' ? 'Copied' : 'Copy'}
@@ -1859,7 +1859,7 @@ function McpToolsTab() {
               </code>
               <button
                 onClick={() => copy(`${window.location.origin}/api/mcp/http/${freshKey.key}`, 'freshurl')}
-                style={{ display: 'flex', alignItems: 'center', gap: 6, background: C.text, color: '#fff', border: 'none', borderRadius: 3, padding: '0 14px', fontSize: 13, fontWeight: 600, cursor: 'pointer', fontFamily: FONT }}
+                style={{ display: 'flex', alignItems: 'center', gap: 6, background: C.text, color: '#fff', border: 'none', borderRadius: 6, padding: '0 14px', fontSize: 13, fontWeight: 600, cursor: 'pointer', fontFamily: FONT }}
               >
                 {copied === 'freshurl' ? <Check size={14} /> : <Copy size={14} />}
                 {copied === 'freshurl' ? 'Copied' : 'Copy'}
@@ -1868,7 +1868,7 @@ function McpToolsTab() {
             <div style={{ textAlign: 'right' }}>
               <button
                 onClick={() => setFreshKey(null)}
-                style={{ background: C.text, color: '#fff', border: 'none', borderRadius: 3, padding: '9px 18px', fontSize: 13, fontWeight: 600, cursor: 'pointer', fontFamily: FONT }}
+                style={{ background: C.text, color: '#fff', border: 'none', borderRadius: 6, padding: '9px 18px', fontSize: 13, fontWeight: 600, cursor: 'pointer', fontFamily: FONT }}
               >
                 Done
               </button>
@@ -1989,7 +1989,7 @@ export default function AdminSettingsPage({ onLogout, onNavigate, subParts = [],
           onClick={() => onNavigate('chats')}
           style={{
             display: 'flex', alignItems: 'center', gap: 8,
-            padding: '8px 10px', marginBottom: 16, borderRadius: 3,
+            padding: '8px 10px', marginBottom: 16, borderRadius: 6,
             border: 'none', background: 'transparent', cursor: 'pointer',
             fontFamily: FONT, fontSize: 13, fontWeight: 600,
             color: C.textSecondary, textAlign: 'left',
@@ -2011,7 +2011,7 @@ export default function AdminSettingsPage({ onLogout, onNavigate, subParts = [],
               onClick={() => handleTabChange(tab.key)}
               style={{
                 width: '100%', display: 'flex', alignItems: 'center', gap: 10,
-                padding: '9px 10px', borderRadius: 3, border: 'none',
+                padding: '9px 10px', borderRadius: 6, border: 'none',
                 background: isActive ? '#f0f2f5' : 'transparent',
                 cursor: 'pointer', fontFamily: FONT, fontSize: 13,
                 fontWeight: isActive ? 700 : 500,

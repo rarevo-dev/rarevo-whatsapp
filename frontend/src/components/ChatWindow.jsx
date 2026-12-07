@@ -46,26 +46,26 @@ function ForwardModal({ waNumber, message, onClose }) {
   };
   return (
     <div onClick={onClose} style={{ position: 'fixed', inset: 0, background: 'rgba(0,0,0,.35)', zIndex: 330, display: 'flex', alignItems: 'center', justifyContent: 'center', padding: 20 }}>
-      <div onClick={e => e.stopPropagation()} style={{ background: 'var(--c-cardBg)', borderRadius: 3, boxShadow: C.shadowLg, width: 'min(420px,100%)', maxHeight: '80vh', display: 'flex', flexDirection: 'column', fontFamily: FONT, overflow: 'hidden' }}>
+      <div onClick={e => e.stopPropagation()} style={{ background: 'var(--c-cardBg)', borderRadius: 6, boxShadow: C.shadowLg, width: 'min(420px,100%)', maxHeight: '80vh', display: 'flex', flexDirection: 'column', fontFamily: FONT, overflow: 'hidden' }}>
         <div style={{ padding: '14px 16px', borderBottom: `1px solid ${C.border}`, display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
           <div style={{ fontWeight: 700, fontSize: 15, color: C.text }}>Forward message</div>
-          <button onClick={onClose} style={{ border: 'none', background: C.pageBg, borderRadius: 3, width: 28, height: 28, cursor: 'pointer', color: C.textSecondary }}><X size={15} /></button>
+          <button onClick={onClose} style={{ border: 'none', background: C.pageBg, borderRadius: 6, width: 28, height: 28, cursor: 'pointer', color: C.textSecondary }}><X size={15} /></button>
         </div>
         <div style={{ padding: '10px 16px', borderBottom: `1px solid ${C.border}` }}>
           <div style={{ fontSize: 12, color: C.textMuted, marginBottom: 6 }}>Forwarding:</div>
-          <div style={{ fontSize: 13, color: C.text, background: C.pageBg, borderRadius: 3, padding: '8px 10px', maxHeight: 60, overflow: 'hidden' }}>{text ? (text.length > 120 ? text.slice(0, 120) + '…' : text) : '[no text content]'}</div>
+          <div style={{ fontSize: 13, color: C.text, background: C.pageBg, borderRadius: 6, padding: '8px 10px', maxHeight: 60, overflow: 'hidden' }}>{text ? (text.length > 120 ? text.slice(0, 120) + '…' : text) : '[no text content]'}</div>
         </div>
         <div style={{ padding: '10px 16px' }}>
-          <input value={q} onChange={e => setQ(e.target.value)} placeholder="Search contacts…" style={{ width: '100%', border: `1px solid ${C.border}`, borderRadius: 3, padding: '8px 10px', fontSize: 13, fontFamily: FONT, outline: 'none', boxSizing: 'border-box' }} />
+          <input value={q} onChange={e => setQ(e.target.value)} placeholder="Search contacts…" style={{ width: '100%', border: `1px solid ${C.border}`, borderRadius: 6, padding: '8px 10px', fontSize: 13, fontFamily: FONT, outline: 'none', boxSizing: 'border-box' }} />
         </div>
-        {result && <div style={{ margin: '0 16px 8px', fontSize: 12.5, color: result.ok ? C.green : '#A32D2D', background: result.ok ? '#E3F2EC' : C.primaryLight, borderRadius: 3, padding: '8px 10px' }}>{result.msg}</div>}
+        {result && <div style={{ margin: '0 16px 8px', fontSize: 12.5, color: result.ok ? C.green : '#A32D2D', background: result.ok ? '#E3F2EC' : C.primaryLight, borderRadius: 6, padding: '8px 10px' }}>{result.msg}</div>}
         <div style={{ overflowY: 'auto', padding: '0 8px 10px' }}>
           {loading ? <div style={{ padding: 18, color: C.textMuted, fontSize: 13 }}>Loading…</div>
             : filtered.length === 0 ? <div style={{ padding: 18, color: C.textMuted, fontSize: 13 }}>No contacts.</div>
               : filtered.map(c => (
                 <button key={c.contact_number} disabled={!!sendingTo || !text} onClick={() => send(c)}
                   onMouseEnter={e => { e.currentTarget.style.background = C.pageBg; }} onMouseLeave={e => { e.currentTarget.style.background = 'transparent'; }}
-                  style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', width: '100%', border: 'none', background: 'transparent', cursor: text ? 'pointer' : 'not-allowed', padding: '9px 10px', borderRadius: 3, fontFamily: FONT, textAlign: 'left' }}>
+                  style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', width: '100%', border: 'none', background: 'transparent', cursor: text ? 'pointer' : 'not-allowed', padding: '9px 10px', borderRadius: 6, fontFamily: FONT, textAlign: 'left' }}>
                   <div style={{ minWidth: 0 }}>
                     <div style={{ fontSize: 13.5, fontWeight: 600, color: C.text, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{c.name || c.profile_name || `+${maskPhone(c.contact_number)}`}</div>
                     <div style={{ fontSize: 11.5, color: C.textMuted }}>+{maskPhone(c.contact_number)}</div>
@@ -788,7 +788,7 @@ export default function ChatWindow({ waNumber, contactNumber, onContactSaved }) 
   };
 
   return (
-    <div style={{
+    <div className="rv-chat" style={{
       flex: 1, minWidth: 0, display: 'flex', flexDirection: 'column',
       overflow: 'hidden',
       background: 'var(--c-chatWall)',
@@ -812,7 +812,7 @@ export default function ChatWindow({ waNumber, contactNumber, onContactSaved }) 
               placeholder="Search messages…"
               style={{
                 flex: 1, minWidth: 0,
-                padding: '8px 12px', borderRadius: 3,
+                padding: '8px 12px', borderRadius: 6,
                 border: '1px solid rgba(255,255,255,0.3)',
                 fontSize: 13, fontFamily: FONT, outline: 'none',
                 background: 'rgba(255,255,255,0.15)', color: '#fff',
@@ -876,7 +876,7 @@ export default function ChatWindow({ waNumber, contactNumber, onContactSaved }) 
                 {contactTags.length > 0 && (
                   <span style={{
                     position: 'absolute', top: -1, right: -1, minWidth: 15, height: 15, padding: '0 3px',
-                    borderRadius: 3, background: '#fff', color: '#008069', fontSize: 10, fontWeight: 700,
+                    borderRadius: 6, background: '#fff', color: '#008069', fontSize: 10, fontWeight: 700,
                     display: 'flex', alignItems: 'center', justifyContent: 'center', fontFamily: FONT,
                   }}>{contactTags.length}</span>
                 )}
@@ -884,7 +884,7 @@ export default function ChatWindow({ waNumber, contactNumber, onContactSaved }) 
               {tagPopoverOpen && (
                 <div style={{
                   position: 'absolute', top: '112%', right: 0, width: 300, maxHeight: 380, overflowY: 'auto',
-                  background: 'var(--c-cardBg)', borderRadius: 3, boxShadow: C.shadowLg, zIndex: 50,
+                  background: 'var(--c-cardBg)', borderRadius: 6, boxShadow: C.shadowLg, zIndex: 50,
                   fontFamily: FONT, border: `1px solid ${C.border}`, padding: '10px 12px',
                 }}>
                   <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 8 }}>
@@ -911,7 +911,7 @@ export default function ChatWindow({ waNumber, contactNumber, onContactSaved }) 
                                   border: `1.5px solid ${isSel ? tag.color : C.border}`,
                                   background: isSel ? tag.color : 'var(--c-cardBg)',
                                   color: isSel ? '#fff' : C.textSecondary,
-                                  borderRadius: 3, padding: '4px 10px', fontSize: 12, fontWeight: 600,
+                                  borderRadius: 6, padding: '4px 10px', fontSize: 12, fontWeight: 600,
                                   cursor: 'pointer', fontFamily: FONT,
                                 }}
                               >
@@ -940,7 +940,7 @@ export default function ChatWindow({ waNumber, contactNumber, onContactSaved }) 
                 {assignPopoverOpen && (
                   <div style={{
                     position: 'absolute', top: '112%', right: 0, width: 260, maxHeight: 360, overflowY: 'auto',
-                    background: 'var(--c-cardBg)', borderRadius: 3, boxShadow: C.shadowLg, zIndex: 50,
+                    background: 'var(--c-cardBg)', borderRadius: 6, boxShadow: C.shadowLg, zIndex: 50,
                     fontFamily: FONT, border: `1px solid ${C.border}`, overflow: 'hidden',
                   }}>
                     <div style={{ padding: '10px 14px', fontSize: 12, fontWeight: 700, color: C.text, textTransform: 'uppercase', letterSpacing: 0.4, borderBottom: `1px solid ${C.border}` }}>Assign to</div>
@@ -1009,7 +1009,7 @@ export default function ChatWindow({ waNumber, contactNumber, onContactSaved }) 
               {menuOpen && (
                 <div style={{
                   position: 'absolute', top: '110%', right: 0,
-                  background: 'var(--c-cardBg)', borderRadius: 3, boxShadow: C.shadowLg,
+                  background: 'var(--c-cardBg)', borderRadius: 6, boxShadow: C.shadowLg,
                   minWidth: 180, zIndex: 50, overflow: 'hidden', fontFamily: FONT,
                   border: `1px solid ${C.border}`,
                 }}>
@@ -1069,7 +1069,7 @@ export default function ChatWindow({ waNumber, contactNumber, onContactSaved }) 
             onClick={handleLoadOlder}
             style={{
               alignSelf: 'center',
-              padding: '8px 16px', borderRadius: 3,
+              padding: '8px 16px', borderRadius: 6,
               border: `1px solid ${C.border}`,
               background: 'var(--c-cardBg)',
               cursor: 'pointer',
@@ -1092,7 +1092,7 @@ export default function ChatWindow({ waNumber, contactNumber, onContactSaved }) 
                 <span style={{
                   fontSize: 11, fontWeight: 600, color: C.textMuted,
                   background: 'var(--c-cardBg)',
-                  padding: '4px 12px', borderRadius: 3,
+                  padding: '4px 12px', borderRadius: 6,
                   fontFamily: FONT,
                   boxShadow: C.shadowSm,
                 }}>
@@ -1160,7 +1160,7 @@ export default function ChatWindow({ waNumber, contactNumber, onContactSaved }) 
         {replyTo && (
           <div style={{ padding: '8px 16px', background: 'var(--c-cardBg)', borderBottom: `1px solid ${C.border}`, display: 'flex', alignItems: 'stretch', gap: 10 }}>
             <Reply size={16} color={C.textMuted} style={{ alignSelf: 'center', flexShrink: 0 }} />
-            <div style={{ width: 3, borderRadius: 3, flexShrink: 0, background: replyTo.direction === 'outgoing' ? '#06cf9c' : '#34b7f1' }} />
+            <div style={{ width: 3, borderRadius: 6, flexShrink: 0, background: replyTo.direction === 'outgoing' ? '#06cf9c' : '#34b7f1' }} />
             <div style={{ flex: 1, minWidth: 0 }}>
               <div style={{ fontSize: 12, fontWeight: 700, fontFamily: FONT, color: replyTo.direction === 'outgoing' ? '#06cf9c' : '#34b7f1' }}>
                 {replyTo.direction === 'outgoing' ? 'You' : (contactName || `+${contactNumber}`)}
@@ -1190,12 +1190,12 @@ export default function ChatWindow({ waNumber, contactNumber, onContactSaved }) 
           <div style={{ padding: '10px 16px', background: 'var(--c-cardBg)', borderBottom: `1px solid ${C.border}`, display: 'flex', gap: 12, alignItems: 'flex-start' }}>
             {pendingPreviewUrl ? (
               pendingFile.type.startsWith('video/') ? (
-                <video src={pendingPreviewUrl} style={{ width: 80, height: 80, objectFit: 'cover', borderRadius: 3, background: '#000' }} />
+                <video src={pendingPreviewUrl} style={{ width: 80, height: 80, objectFit: 'cover', borderRadius: 6, background: '#000' }} />
               ) : (
-                <img src={pendingPreviewUrl} alt="preview" style={{ width: 80, height: 80, objectFit: 'cover', borderRadius: 3 }} />
+                <img src={pendingPreviewUrl} alt="preview" style={{ width: 80, height: 80, objectFit: 'cover', borderRadius: 6 }} />
               )
             ) : (
-              <div style={{ width: 80, height: 80, borderRadius: 3, background: 'var(--c-hover)', display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}>
+              <div style={{ width: 80, height: 80, borderRadius: 6, background: 'var(--c-hover)', display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}>
                 <FileText size={32} color={C.purple} />
               </div>
             )}
@@ -1208,7 +1208,7 @@ export default function ChatWindow({ waNumber, contactNumber, onContactSaved }) 
                 value={pendingCaption}
                 onChange={e => setPendingCaption(e.target.value)}
                 placeholder="Add a caption…"
-                style={{ width: '100%', marginTop: 6, padding: '6px 10px', border: `1px solid ${C.border}`, borderRadius: 3, fontSize: 12, fontFamily: FONT, outline: 'none', boxSizing: 'border-box' }}
+                style={{ width: '100%', marginTop: 6, padding: '6px 10px', border: `1px solid ${C.border}`, borderRadius: 6, fontSize: 12, fontFamily: FONT, outline: 'none', boxSizing: 'border-box' }}
               />
             </div>
             <button onClick={clearPending} style={{ background: 'transparent', border: 'none', cursor: 'pointer', color: C.textMuted, padding: 4 }} title="Remove">
@@ -1230,7 +1230,7 @@ export default function ChatWindow({ waNumber, contactNumber, onContactSaved }) 
           }}
         >
           {dragOver && (
-            <div style={{ position: 'absolute', inset: 0, background: 'rgba(220, 38, 38, 0.08)', border: `2px dashed ${C.primary}`, borderRadius: 3, display: 'flex', alignItems: 'center', justifyContent: 'center', color: C.primary, fontSize: 13, fontWeight: 600, fontFamily: FONT, zIndex: 5, pointerEvents: 'none' }}>
+            <div style={{ position: 'absolute', inset: 0, background: 'rgba(220, 38, 38, 0.08)', border: `2px dashed ${C.primary}`, borderRadius: 6, display: 'flex', alignItems: 'center', justifyContent: 'center', color: C.primary, fontSize: 13, fontWeight: 600, fontFamily: FONT, zIndex: 5, pointerEvents: 'none' }}>
               Drop file to attach
             </div>
           )}
@@ -1247,7 +1247,7 @@ export default function ChatWindow({ waNumber, contactNumber, onContactSaved }) 
             disabled={!windowStatus?.canSendFreeForm || sending || !!pendingFile}
             title="Attach file (or drag/drop, or Ctrl+V)"
             style={{
-              width: 36, height: 36, borderRadius: 3, border: 'none', flexShrink: 0,
+              width: 36, height: 36, borderRadius: 6, border: 'none', flexShrink: 0,
               background: !windowStatus?.canSendFreeForm || pendingFile ? 'var(--c-hover)' : 'var(--c-cardBg)',
               color: !windowStatus?.canSendFreeForm || pendingFile ? C.textMuted : C.textSecondary,
               cursor: !windowStatus?.canSendFreeForm || pendingFile ? 'not-allowed' : 'pointer',
@@ -1264,7 +1264,7 @@ export default function ChatWindow({ waNumber, contactNumber, onContactSaved }) 
             disabled={!windowStatus?.canSendFreeForm || sending || !!pendingFile || !!audioBlob}
             title="Send from Media Library"
             style={{
-              width: 36, height: 36, borderRadius: 3, border: 'none', flexShrink: 0,
+              width: 36, height: 36, borderRadius: 6, border: 'none', flexShrink: 0,
               background: !windowStatus?.canSendFreeForm || pendingFile || audioBlob ? 'var(--c-hover)' : 'var(--c-cardBg)',
               color: !windowStatus?.canSendFreeForm || pendingFile || audioBlob ? C.textMuted : C.textSecondary,
               cursor: !windowStatus?.canSendFreeForm || pendingFile || audioBlob ? 'not-allowed' : 'pointer',
@@ -1276,7 +1276,7 @@ export default function ChatWindow({ waNumber, contactNumber, onContactSaved }) 
           </button>
 
           {isRecording ? (
-            <div style={{ flex: 1, display: 'flex', alignItems: 'center', gap: 12, padding: '10px 14px', background: 'var(--c-primaryLight)', borderRadius: 3, boxShadow: C.shadowSm }}>
+            <div style={{ flex: 1, display: 'flex', alignItems: 'center', gap: 12, padding: '10px 14px', background: 'var(--c-primaryLight)', borderRadius: 6, boxShadow: C.shadowSm }}>
               <span style={{ width: 10, height: 10, borderRadius: '50%', background: '#A32D2D', animation: 'pulse 1.2s ease-in-out infinite' }} />
               <span style={{ fontSize: 13, color: '#A32D2D', fontFamily: FONT, fontWeight: 600 }}>
                 Recording… {String(Math.floor(recordingSeconds / 60)).padStart(2, '0')}:{String(recordingSeconds % 60).padStart(2, '0')}
@@ -1299,7 +1299,7 @@ export default function ChatWindow({ waNumber, contactNumber, onContactSaved }) 
               }
               disabled={!windowStatus?.canSendFreeForm || sending || !!pendingFile || !!audioBlob}
               style={{
-                flex: 1, padding: '10px 14px', borderRadius: 3, border: 'none',
+                flex: 1, padding: '10px 14px', borderRadius: 6, border: 'none',
                 fontSize: 14, fontFamily: FONT, outline: 'none',
                 background: windowStatus?.canSendFreeForm && !pendingFile && !audioBlob ? 'var(--c-cardBg)' : 'var(--c-hover)',
                 color: windowStatus?.canSendFreeForm && !pendingFile && !audioBlob ? C.text : C.textMuted,
@@ -1314,7 +1314,7 @@ export default function ChatWindow({ waNumber, contactNumber, onContactSaved }) 
               <button
                 onClick={stopRecording}
                 title="Stop recording"
-                style={{ width: 40, height: 40, borderRadius: 3, border: 'none', background: '#A32D2D', color: '#fff', cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}
+                style={{ width: 40, height: 40, borderRadius: 6, border: 'none', background: '#A32D2D', color: '#fff', cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}
               ><Square size={14} fill="#fff" /></button>
             ) : (
               !audioBlob && (
@@ -1323,7 +1323,7 @@ export default function ChatWindow({ waNumber, contactNumber, onContactSaved }) 
                   disabled={!windowStatus?.canSendFreeForm || sending || !!composerText.trim()}
                   title="Record voice message"
                   style={{
-                    width: 36, height: 36, borderRadius: 3, border: 'none', flexShrink: 0,
+                    width: 36, height: 36, borderRadius: 6, border: 'none', flexShrink: 0,
                     background: !windowStatus?.canSendFreeForm || composerText.trim() ? 'var(--c-hover)' : 'var(--c-cardBg)',
                     color: !windowStatus?.canSendFreeForm || composerText.trim() ? C.textMuted : C.textSecondary,
                     cursor: !windowStatus?.canSendFreeForm || composerText.trim() ? 'not-allowed' : 'pointer',
@@ -1339,7 +1339,7 @@ export default function ChatWindow({ waNumber, contactNumber, onContactSaved }) 
             disabled={isRecording || !windowStatus?.canSendFreeForm || sending || (!composerText.trim() && !pendingFile && !audioBlob)}
             title="Send"
             style={{
-              width: 40, height: 40, borderRadius: 3, border: 'none',
+              width: 40, height: 40, borderRadius: 6, border: 'none',
               background: isRecording || ((!composerText.trim() && !pendingFile && !audioBlob) || !windowStatus?.canSendFreeForm) ? '#ccc' : C.primary,
               color: '#fff', cursor: isRecording || ((!composerText.trim() && !pendingFile && !audioBlob) || !windowStatus?.canSendFreeForm) ? 'not-allowed' : 'pointer',
               display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0,
@@ -1358,7 +1358,7 @@ export default function ChatWindow({ waNumber, contactNumber, onContactSaved }) 
           zIndex: 200, fontFamily: FONT,
         }}>
           <div style={{
-            background: C.cardBg, borderRadius: 3,
+            background: C.cardBg, borderRadius: 6,
             padding: '24px 24px 20px', width: 420, maxHeight: '85vh',
             boxShadow: C.shadowLg, overflowY: 'auto',
           }}>
@@ -1378,7 +1378,7 @@ export default function ChatWindow({ waNumber, contactNumber, onContactSaved }) 
               }}
               placeholder="Contact name..."
               style={{
-                width: '100%', padding: '10px 12px', borderRadius: 3,
+                width: '100%', padding: '10px 12px', borderRadius: 6,
                 border: `1px solid ${C.border}`, fontSize: 14,
                 fontFamily: FONT, outline: 'none', color: C.text,
                 marginBottom: 16, boxSizing: 'border-box',
@@ -1395,7 +1395,7 @@ export default function ChatWindow({ waNumber, contactNumber, onContactSaved }) 
                   {contactTags.map(t => (
                     <span key={t.id} style={{
                       display: 'inline-flex', alignItems: 'center', gap: 4,
-                      padding: '3px 8px', borderRadius: 3,
+                      padding: '3px 8px', borderRadius: 6,
                       background: darkenColor(t.color),
                       color: '#fff',
                       border: `1px solid ${darkenColor(t.color)}`,
@@ -1431,7 +1431,7 @@ export default function ChatWindow({ waNumber, contactNumber, onContactSaved }) 
                               key={tag.id}
                               onClick={() => toggleContactTag(tag)}
                               style={{
-                                padding: '4px 10px', borderRadius: 3,
+                                padding: '4px 10px', borderRadius: 6,
                                 border: `1.5px solid ${isSelected ? tag.color : C.border}`,
                                 background: isSelected ? tag.color : 'var(--c-cardBg)',
                                 color: isSelected ? '#fff' : C.textSecondary,
@@ -1462,7 +1462,7 @@ export default function ChatWindow({ waNumber, contactNumber, onContactSaved }) 
               <button
                 onClick={handleCancelEdit}
                 style={{
-                  padding: '8px 16px', borderRadius: 3,
+                  padding: '8px 16px', borderRadius: 6,
                   border: `1px solid ${C.border}`, background: 'transparent',
                   cursor: 'pointer', fontSize: 13, fontWeight: 600,
                   color: C.textSecondary, fontFamily: FONT,
@@ -1474,7 +1474,7 @@ export default function ChatWindow({ waNumber, contactNumber, onContactSaved }) 
                 onClick={handleSaveName}
                 disabled={!editValue.trim() || saving}
                 style={{
-                  padding: '8px 16px', borderRadius: 3, border: 'none',
+                  padding: '8px 16px', borderRadius: 6, border: 'none',
                   background: C.purple, color: '#fff',
                   cursor: (!editValue.trim() || saving) ? 'not-allowed' : 'pointer',
                   fontSize: 13, fontWeight: 600, fontFamily: FONT,
@@ -1565,7 +1565,7 @@ function LibraryPickerModal({ waNumber, sending, onClose, onSend }) {
       <div
         onClick={e => e.stopPropagation()}
         style={{
-          background: 'var(--c-cardBg)', borderRadius: 3, width: 720, maxHeight: '85vh',
+          background: 'var(--c-cardBg)', borderRadius: 6, width: 720, maxHeight: '85vh',
           display: 'flex', flexDirection: 'column', boxShadow: C.shadowLg,
         }}
       >
@@ -1601,7 +1601,7 @@ function LibraryPickerModal({ waNumber, sending, onClose, onSend }) {
                 key={f.id}
                 onClick={() => { setFilter(f.id); setSelected(null); }}
                 style={{
-                  padding: '5px 12px', borderRadius: 3,
+                  padding: '5px 12px', borderRadius: 6,
                   border: `1px solid ${active ? C.primary : C.border}`,
                   background: active ? C.primary : 'var(--c-cardBg)',
                   color: active ? '#fff' : C.text,
@@ -1615,7 +1615,7 @@ function LibraryPickerModal({ waNumber, sending, onClose, onSend }) {
         {/* List */}
         <div style={{ flex: 1, overflow: 'auto', padding: 16, background: '#FAFAF8' }}>
           {error && (
-            <div style={{ padding: 10, background: 'var(--c-primaryLight)', color: '#A32D2D', borderRadius: 3, fontSize: 13 }}>{error}</div>
+            <div style={{ padding: 10, background: 'var(--c-primaryLight)', color: '#A32D2D', borderRadius: 6, fontSize: 13 }}>{error}</div>
           )}
           {!media ? (
             <div style={{ padding: 40, textAlign: 'center', color: C.textMuted }}>Loading…</div>
@@ -1639,7 +1639,7 @@ function LibraryPickerModal({ waNumber, sending, onClose, onSend }) {
                     key={m.id}
                     onClick={() => setSelected(m)}
                     style={{
-                      textAlign: 'left', padding: 0, background: 'var(--c-cardBg)', borderRadius: 3,
+                      textAlign: 'left', padding: 0, background: 'var(--c-cardBg)', borderRadius: 6,
                       border: `2px solid ${isSel ? C.primary : C.border}`,
                       cursor: 'pointer', overflow: 'hidden',
                       boxShadow: isSel ? C.shadowMd : 'none', fontFamily: FONT,
@@ -1721,7 +1721,7 @@ function LibraryPickerModal({ waNumber, sending, onClose, onSend }) {
             placeholder={selected ? 'Add a caption (optional)…' : 'Select a media item above'}
             disabled={!selected}
             style={{
-              flex: 1, padding: '9px 12px', borderRadius: 3,
+              flex: 1, padding: '9px 12px', borderRadius: 6,
               border: `1px solid ${C.border}`, fontSize: 13, fontFamily: FONT,
               outline: 'none', boxSizing: 'border-box',
               background: selected ? 'var(--c-cardBg)' : 'var(--c-hover)',
@@ -1731,7 +1731,7 @@ function LibraryPickerModal({ waNumber, sending, onClose, onSend }) {
             onClick={onClose}
             disabled={sending}
             style={{
-              padding: '9px 14px', borderRadius: 3, border: `1px solid ${C.border}`,
+              padding: '9px 14px', borderRadius: 6, border: `1px solid ${C.border}`,
               background: 'var(--c-cardBg)', color: C.text, cursor: 'pointer',
               fontSize: 13, fontWeight: 600, fontFamily: FONT,
             }}
@@ -1740,7 +1740,7 @@ function LibraryPickerModal({ waNumber, sending, onClose, onSend }) {
             onClick={handleSendClick}
             disabled={!selected || sending}
             style={{
-              padding: '9px 18px', borderRadius: 3, border: 'none',
+              padding: '9px 18px', borderRadius: 6, border: 'none',
               background: !selected ? 'var(--c-hover)' : C.primary, color: '#fff',
               cursor: !selected || sending ? 'not-allowed' : 'pointer',
               fontSize: 13, fontWeight: 600, fontFamily: FONT,

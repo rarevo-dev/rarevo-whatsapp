@@ -32,7 +32,7 @@ function Row({ agent, waAccounts, onEdit }) {
       onClick={onEdit}
       style={{
         display: 'flex', alignItems: 'center', gap: 16,
-        padding: '14px 18px', background: C.cardBg, borderRadius: 3,
+        padding: '14px 18px', background: C.cardBg, borderRadius: 6,
         border: `1px solid ${C.border}`, cursor: 'pointer',
         transition: 'box-shadow .15s, border-color .15s',
         fontFamily: FONT,
@@ -47,7 +47,7 @@ function Row({ agent, waAccounts, onEdit }) {
       }}
     >
       <div style={{
-        width: 36, height: 36, borderRadius: 3,
+        width: 36, height: 36, borderRadius: 6,
         background: agent.isActive ? '#FEF1F1' : '#F2F2EC',
         display: 'flex', alignItems: 'center', justifyContent: 'center',
         flexShrink: 0,
@@ -79,7 +79,7 @@ function Row({ agent, waAccounts, onEdit }) {
         onClick={(e) => { e.stopPropagation(); onEdit(); }}
         style={{
           display: 'flex', alignItems: 'center', gap: 6,
-          padding: '7px 12px', borderRadius: 3,
+          padding: '7px 12px', borderRadius: 6,
           border: `1px solid ${C.border}`, background: C.cardBg,
           color: C.text, fontSize: 12, fontFamily: FONT, fontWeight: 600,
           cursor: 'pointer', flexShrink: 0,
@@ -103,7 +103,7 @@ function StatusPill({ status, active }) {
     <span style={{
       fontSize: 10, fontWeight: 700, letterSpacing: '.04em',
       textTransform: 'uppercase',
-      padding: '3px 8px', borderRadius: 3,
+      padding: '3px 8px', borderRadius: 6,
       background: variant.bg, color: variant.color,
     }}>
       {variant.label}
@@ -115,11 +115,11 @@ function EmptyState({ onCreate }) {
   return (
     <div style={{
       maxWidth: 560, margin: '64px auto', padding: 40,
-      borderRadius: 3, background: C.cardBg, border: `1px solid ${C.border}`,
+      borderRadius: 6, background: C.cardBg, border: `1px solid ${C.border}`,
       textAlign: 'center', fontFamily: FONT,
     }}>
       <div style={{
-        width: 56, height: 56, borderRadius: 3, margin: '0 auto 16px',
+        width: 56, height: 56, borderRadius: 6, margin: '0 auto 16px',
         background: '#FEF1F1', display: 'flex', alignItems: 'center', justifyContent: 'center',
       }}>
         <Bot size={28} color={C.primary} />
@@ -135,7 +135,7 @@ function EmptyState({ onCreate }) {
         onClick={onCreate}
         style={{
           display: 'inline-flex', alignItems: 'center', gap: 8,
-          padding: '10px 18px', borderRadius: 3, border: 'none',
+          padding: '10px 18px', borderRadius: 6, border: 'none',
           background: C.primary, color: '#fff', cursor: 'pointer',
           fontSize: 13, fontFamily: FONT, fontWeight: 700,
         }}

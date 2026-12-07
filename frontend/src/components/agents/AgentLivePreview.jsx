@@ -194,28 +194,28 @@ export default function AgentLivePreview({ agentId, headerTitle, canTest = true 
   const composer = (
     <div style={{ padding: '7px 9px 22px' }}>
       {pendingImage && !recording && !transcribing && (
-        <div style={{ display: 'flex', alignItems: 'center', gap: 8, margin: '0 2px 7px', padding: 5, background: 'var(--c-cardBg)', border: '1px solid var(--c-border)', borderRadius: 3, width: 'fit-content' }}>
-          <img src={pendingImage.dataUrl} alt="attachment" style={{ width: 44, height: 44, objectFit: 'cover', borderRadius: 3, display: 'block' }} />
+        <div style={{ display: 'flex', alignItems: 'center', gap: 8, margin: '0 2px 7px', padding: 5, background: 'var(--c-cardBg)', border: '1px solid var(--c-border)', borderRadius: 6, width: 'fit-content' }}>
+          <img src={pendingImage.dataUrl} alt="attachment" style={{ width: 44, height: 44, objectFit: 'cover', borderRadius: 6, display: 'block' }} />
           <span style={{ fontSize: 11, color: C.textMuted, fontFamily: FONT, paddingRight: 4 }}>Image attached</span>
           <button type="button" onClick={() => setPendingImage(null)} title="Remove image"
-            style={{ background: 'var(--c-pageBg)', border: '1px solid var(--c-border)', borderRadius: 3, cursor: 'pointer', color: C.text, display: 'flex', padding: 2 }}>
+            style={{ background: 'var(--c-pageBg)', border: '1px solid var(--c-border)', borderRadius: 6, cursor: 'pointer', color: C.text, display: 'flex', padding: 2 }}>
             <X size={12} />
           </button>
         </div>
       )}
       <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
       {recording ? (
-        <div style={{ flex: 1, display: 'flex', alignItems: 'center', gap: 8, padding: '9px 12px', background: 'var(--c-cardBg)', borderRadius: 3, border: '1px solid var(--c-border)' }}>
-          <span style={{ width: 8, height: 8, borderRadius: 3, background: '#EF4444', animation: 'agentRecPulse 1s ease-in-out infinite' }} />
+        <div style={{ flex: 1, display: 'flex', alignItems: 'center', gap: 8, padding: '9px 12px', background: 'var(--c-cardBg)', borderRadius: 6, border: '1px solid var(--c-border)' }}>
+          <span style={{ width: 8, height: 8, borderRadius: 6, background: '#EF4444', animation: 'agentRecPulse 1s ease-in-out infinite' }} />
           <span style={{ fontSize: 12, color: C.text, fontFamily: FONT }}>Recording… tap ◼ to send</span>
         </div>
       ) : transcribing ? (
-        <div style={{ flex: 1, display: 'flex', alignItems: 'center', gap: 8, padding: '9px 12px', background: 'var(--c-cardBg)', borderRadius: 3, border: '1px solid var(--c-border)' }}>
+        <div style={{ flex: 1, display: 'flex', alignItems: 'center', gap: 8, padding: '9px 12px', background: 'var(--c-cardBg)', borderRadius: 6, border: '1px solid var(--c-border)' }}>
           <Loader2 size={13} style={{ animation: 'spin 1s linear infinite', color: C.textMuted }} />
           <span style={{ fontSize: 12, color: C.textMuted, fontFamily: FONT }}>Transcribing…</span>
         </div>
       ) : (
-        <div style={{ flex: 1, minWidth: 0, display: 'flex', alignItems: 'center', gap: 6, background: 'var(--c-cardBg)', borderRadius: 3, padding: '3px 4px 3px 6px', border: '1px solid var(--c-border)', opacity: canTest ? 1 : 0.6 }}>
+        <div style={{ flex: 1, minWidth: 0, display: 'flex', alignItems: 'center', gap: 6, background: 'var(--c-cardBg)', borderRadius: 6, padding: '3px 4px 3px 6px', border: '1px solid var(--c-border)', opacity: canTest ? 1 : 0.6 }}>
           <button
             type="button"
             onClick={() => fileRef.current?.click()}
@@ -272,7 +272,7 @@ export default function AgentLivePreview({ agentId, headerTitle, canTest = true 
         bodyRef={bodyRef}
       >
         <div style={{ display: 'flex', justifyContent: 'center', marginBottom: 8 }}>
-          <span style={{ background: '#E1F2FA', color: '#3C6678', fontSize: 9, padding: '2px 9px', borderRadius: 3, fontWeight: 600 }}>TODAY</span>
+          <span style={{ background: '#E1F2FA', color: '#3C6678', fontSize: 9, padding: '2px 9px', borderRadius: 6, fontWeight: 600 }}>TODAY</span>
         </div>
 
         {messages.length === 0 && !sending && !transcribing && (
@@ -295,7 +295,7 @@ export default function AgentLivePreview({ agentId, headerTitle, canTest = true 
         )}
 
         {error && (
-          <div style={{ display: 'flex', alignItems: 'center', gap: 6, margin: '8px auto 0', maxWidth: '92%', padding: '6px 9px', borderRadius: 3, background: '#FCEBEB', color: '#A32D2D', fontSize: 10, lineHeight: 1.4 }}>
+          <div style={{ display: 'flex', alignItems: 'center', gap: 6, margin: '8px auto 0', maxWidth: '92%', padding: '6px 9px', borderRadius: 6, background: '#FCEBEB', color: '#A32D2D', fontSize: 10, lineHeight: 1.4 }}>
             <AlertCircle size={12} style={{ flexShrink: 0 }} />
             <span style={{ wordBreak: 'break-word' }}>{error}</span>
           </div>
@@ -339,7 +339,7 @@ function MessageBlock({ message }) {
 
       {message.image && (
         <Bubble isUser={isUser} pad={3}>
-          <img src={message.image.dataUrl} alt="sent attachment" style={{ display: 'block', width: '100%', maxWidth: 230, borderRadius: 3 }} />
+          <img src={message.image.dataUrl} alt="sent attachment" style={{ display: 'block', width: '100%', maxWidth: 230, borderRadius: 6 }} />
           {message.content && <div style={{ ...textStyle, padding: '4px 6px 0' }}>{message.content}</div>}
           <div style={{ padding: '0 6px' }}><MetaRow isUser={isUser} /></div>
         </Bubble>
@@ -390,10 +390,10 @@ function Bubble({ isUser, children, pad }) {
 function MediaItem({ item }) {
   const src = api.mediaLibrary.downloadUrl(item.id);
   if (item.type === 'image') {
-    return <img src={src} alt={item.name} style={{ display: 'block', width: '100%', maxWidth: 230, borderRadius: 3 }} />;
+    return <img src={src} alt={item.name} style={{ display: 'block', width: '100%', maxWidth: 230, borderRadius: 6 }} />;
   }
   if (item.type === 'video') {
-    return <video src={src} controls style={{ display: 'block', width: '100%', maxWidth: 230, borderRadius: 3 }} />;
+    return <video src={src} controls style={{ display: 'block', width: '100%', maxWidth: 230, borderRadius: 6 }} />;
   }
   if (item.type === 'audio') {
     return (
@@ -406,7 +406,7 @@ function MediaItem({ item }) {
   // document / other → a file card that opens on tap
   return (
     <a href={src} target="_blank" rel="noreferrer" style={{ display: 'flex', alignItems: 'center', gap: 9, minWidth: 170, textDecoration: 'none', padding: '2px 0' }}>
-      <div style={{ width: 34, height: 38, background: '#fff', borderRadius: 3, display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0, boxShadow: '0 1px 3px rgba(0,0,0,.15)' }}>
+      <div style={{ width: 34, height: 38, background: '#fff', borderRadius: 6, display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0, boxShadow: '0 1px 3px rgba(0,0,0,.15)' }}>
         <FileText size={16} color="#e94235" />
       </div>
       <div style={{ minWidth: 0 }}>

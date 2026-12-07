@@ -159,7 +159,7 @@ export default function MediaLibraryPage() {
             style={{
               display: 'inline-flex', alignItems: 'center', gap: 8,
               padding: '10px 16px', background: C.primary, color: '#fff',
-              border: 'none', borderRadius: 3, fontFamily: FONT, fontWeight: 600,
+              border: 'none', borderRadius: 6, fontFamily: FONT, fontWeight: 600,
               fontSize: 13, cursor: 'pointer',
             }}
           >
@@ -169,7 +169,7 @@ export default function MediaLibraryPage() {
       </div>
 
       {error && (
-        <div style={{ padding: 12, background: '#FEF2F2', color: '#991B1B', borderRadius: 3, marginBottom: 16, fontSize: 13 }}>
+        <div style={{ padding: 12, background: '#FEF2F2', color: '#991B1B', borderRadius: 6, marginBottom: 16, fontSize: 13 }}>
           {error}
         </div>
       )}
@@ -179,7 +179,7 @@ export default function MediaLibraryPage() {
       ) : media.length === 0 ? (
         <EmptyState onUpload={() => setUploadOpen(true)} />
       ) : (
-        <div style={{ background: C.cardBg, border: `1px solid ${C.border}`, borderRadius: 3, overflow: 'hidden' }}>
+        <div style={{ background: C.cardBg, border: `1px solid ${C.border}`, borderRadius: 6, overflow: 'hidden' }}>
           {media.map((m, idx) => (
             <MediaRow
               key={m.id}
@@ -214,7 +214,7 @@ export default function MediaLibraryPage() {
         <div style={{
           position: 'fixed', bottom: 24, right: 24, padding: '10px 16px',
           background: toast.kind === 'err' ? '#991B1B' : toast.kind === 'ok' ? '#065F46' : '#111',
-          color: '#fff', borderRadius: 3, fontSize: 13, fontWeight: 600,
+          color: '#fff', borderRadius: 6, fontSize: 13, fontWeight: 600,
           boxShadow: C.shadowLg, zIndex: 1000,
         }}>{toast.msg}</div>
       )}
@@ -235,7 +235,7 @@ function MediaRow({ media, account, syncingKey, isLast, onSync, onToggleAutoResy
   return (
     <div style={{ display: 'flex', alignItems: 'center', gap: 16, padding: '14px 18px', borderBottom: isLast ? 'none' : `1px solid ${C.border}` }}>
       <div style={{
-        width: 44, height: 44, borderRadius: 3, background: `${meta.color}18`,
+        width: 44, height: 44, borderRadius: 6, background: `${meta.color}18`,
         color: meta.color, display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0,
         overflow: 'hidden', position: 'relative',
       }}>
@@ -294,7 +294,7 @@ function MediaRow({ media, account, syncingKey, isLast, onSync, onToggleAutoResy
           <span>•</span>
           <span style={{
             display: 'inline-flex', alignItems: 'center', gap: 4,
-            padding: '2px 8px', borderRadius: 3, background: s.bg, color: s.fg, fontWeight: 600,
+            padding: '2px 8px', borderRadius: 6, background: s.bg, color: s.fg, fontWeight: 600,
           }}>
             {s.label}
             {sync.status === 'synced' && days != null && (
@@ -327,7 +327,7 @@ function MediaRow({ media, account, syncingKey, isLast, onSync, onToggleAutoResy
         title={media.autoResync ? 'Disable auto-resync' : 'Enable auto-resync (refresh ~24h before expiry)'}
         style={{
           display: 'inline-flex', alignItems: 'center', gap: 6,
-          padding: '7px 12px', borderRadius: 3,
+          padding: '7px 12px', borderRadius: 6,
           background: media.autoResync ? '#ECFDF5' : 'var(--c-hover)',
           color: media.autoResync ? '#059669' : '#6B7280',
           border: `1px solid ${media.autoResync ? '#A7F3D0' : '#E5E7EB'}`,
@@ -344,7 +344,7 @@ function MediaRow({ media, account, syncingKey, isLast, onSync, onToggleAutoResy
         title={account ? 'Sync this media to Meta for the connected account' : 'No connected account'}
         style={{
           display: 'inline-flex', alignItems: 'center', gap: 6,
-          padding: '7px 12px', borderRadius: 3,
+          padding: '7px 12px', borderRadius: 6,
           background: sync.status === 'synced' ? 'var(--c-cardBg)' : C.primary,
           color: sync.status === 'synced' ? C.text : '#fff',
           border: sync.status === 'synced' ? `1px solid ${C.border}` : 'none',
@@ -361,7 +361,7 @@ function MediaRow({ media, account, syncingKey, isLast, onSync, onToggleAutoResy
         onClick={onDelete}
         title="Delete"
         style={{
-          padding: 8, borderRadius: 3, background: 'var(--c-cardBg)',
+          padding: 8, borderRadius: 6, background: 'var(--c-cardBg)',
           border: `1px solid ${C.border}`, cursor: 'pointer', color: '#991B1B',
         }}
       >
@@ -374,7 +374,7 @@ function MediaRow({ media, account, syncingKey, isLast, onSync, onToggleAutoResy
 function EmptyState({ onUpload }) {
   return (
     <div style={{
-      background: C.cardBg, border: `1px dashed ${C.border}`, borderRadius: 3,
+      background: C.cardBg, border: `1px dashed ${C.border}`, borderRadius: 6,
       padding: 60, textAlign: 'center',
     }}>
       <ImageIcon size={36} style={{ color: C.textMuted, marginBottom: 12 }} />
@@ -387,7 +387,7 @@ function EmptyState({ onUpload }) {
         style={{
           display: 'inline-flex', alignItems: 'center', gap: 8,
           padding: '10px 18px', background: C.primary, color: '#fff',
-          border: 'none', borderRadius: 3, fontFamily: FONT, fontWeight: 600,
+          border: 'none', borderRadius: 6, fontFamily: FONT, fontWeight: 600,
           fontSize: 13, cursor: 'pointer',
         }}
       >
@@ -438,7 +438,7 @@ function UploadModal({ accountId, onClose, onUploaded, onError }) {
       <div
         onClick={e => e.stopPropagation()}
         style={{
-          background: 'var(--c-cardBg)', borderRadius: 3, padding: 24, width: 480,
+          background: 'var(--c-cardBg)', borderRadius: 6, padding: 24, width: 480,
           boxShadow: C.shadowLg,
         }}
       >
@@ -448,7 +448,7 @@ function UploadModal({ accountId, onClose, onUploaded, onError }) {
           onClick={() => inputRef.current?.click()}
           style={{
             border: `2px dashed ${file ? C.primary : C.border}`,
-            borderRadius: 3, padding: 28, textAlign: 'center', cursor: 'pointer',
+            borderRadius: 6, padding: 28, textAlign: 'center', cursor: 'pointer',
             background: file ? '#FFF7F7' : '#FAFAF8',
           }}
         >
@@ -485,7 +485,7 @@ function UploadModal({ accountId, onClose, onUploaded, onError }) {
             onChange={e => setName(e.target.value)}
             placeholder="e.g. Diwali greeting v2"
             style={{
-              width: '100%', padding: '8px 10px', borderRadius: 3,
+              width: '100%', padding: '8px 10px', borderRadius: 6,
               border: `1px solid ${C.border}`, fontFamily: FONT, fontSize: 13,
               boxSizing: 'border-box',
             }}
@@ -502,7 +502,7 @@ function UploadModal({ accountId, onClose, onUploaded, onError }) {
             onChange={e => setNotes(e.target.value)}
             placeholder="Internal notes about this media"
             style={{
-              width: '100%', padding: '8px 10px', borderRadius: 3,
+              width: '100%', padding: '8px 10px', borderRadius: 6,
               border: `1px solid ${C.border}`, fontFamily: FONT, fontSize: 13,
               boxSizing: 'border-box',
             }}
@@ -514,7 +514,7 @@ function UploadModal({ accountId, onClose, onUploaded, onError }) {
             onClick={onClose}
             disabled={uploading}
             style={{
-              padding: '9px 14px', borderRadius: 3, background: 'var(--c-cardBg)',
+              padding: '9px 14px', borderRadius: 6, background: 'var(--c-cardBg)',
               border: `1px solid ${C.border}`, cursor: 'pointer',
               fontFamily: FONT, fontSize: 13, fontWeight: 600, color: C.text,
             }}
@@ -523,7 +523,7 @@ function UploadModal({ accountId, onClose, onUploaded, onError }) {
             onClick={submit}
             disabled={!file || uploading}
             style={{
-              padding: '9px 16px', borderRadius: 3,
+              padding: '9px 16px', borderRadius: 6,
               background: !file ? 'var(--c-hover)' : C.primary,
               color: '#fff', border: 'none',
               cursor: !file || uploading ? 'not-allowed' : 'pointer',
@@ -558,7 +558,7 @@ function PreviewModal({ media, onClose }) {
       <div
         onClick={e => e.stopPropagation()}
         style={{
-          background: 'var(--c-cardBg)', borderRadius: 3, maxWidth: 720, width: '100%',
+          background: 'var(--c-cardBg)', borderRadius: 6, maxWidth: 720, width: '100%',
           maxHeight: '90vh', display: 'flex', flexDirection: 'column',
           boxShadow: '0 24px 48px rgba(0,0,0,.35)',
         }}
@@ -574,7 +574,7 @@ function PreviewModal({ media, onClose }) {
           <button
             onClick={onClose}
             style={{
-              padding: '4px 10px', borderRadius: 3, background: 'var(--c-hover)',
+              padding: '4px 10px', borderRadius: 6, background: 'var(--c-hover)',
               border: 'none', cursor: 'pointer', fontFamily: FONT, fontSize: 12, fontWeight: 600,
               color: C.text,
             }}
@@ -592,13 +592,13 @@ function PreviewModal({ media, onClose }) {
             <img
               src={downloadUrl}
               alt={displayName}
-              style={{ maxWidth: '100%', maxHeight: '60vh', borderRadius: 3, objectFit: 'contain' }}
+              style={{ maxWidth: '100%', maxHeight: '60vh', borderRadius: 6, objectFit: 'contain' }}
             />
           ) : isVideo ? (
             <video
               src={downloadUrl}
               controls
-              style={{ maxWidth: '100%', maxHeight: '60vh', borderRadius: 3 }}
+              style={{ maxWidth: '100%', maxHeight: '60vh', borderRadius: 6 }}
             />
           ) : isAudio ? (
             <div style={{ textAlign: 'center', color: '#fff' }}>

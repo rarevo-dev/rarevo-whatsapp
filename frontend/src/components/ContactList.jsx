@@ -85,7 +85,7 @@ export default function ContactList({ waNumber, width = 380, selectedContact, on
       <div style={{ padding: '8px 12px', background: 'var(--c-cardBg)', borderBottom: `1px solid ${C.borderDark}`, display: 'flex', flexDirection: 'column', gap: 8 }}>
         <div style={{
           display: 'flex', alignItems: 'center', gap: 10,
-          background: 'var(--c-chatPanel)', borderRadius: 3,
+          background: 'var(--c-chatPanel)', borderRadius: 6,
           padding: '6px 12px',
         }}>
           <Search size={16} color={C.textMuted} />
@@ -192,7 +192,7 @@ export default function ContactList({ waNumber, width = 380, selectedContact, on
                     <span style={{
                       flexShrink: 0,
                       background: '#25D366', color: '#fff',
-                      borderRadius: 3, minWidth: 20, height: 20, padding: '0 6px',
+                      borderRadius: 6, minWidth: 20, height: 20, padding: '0 6px',
                       fontSize: 12, fontWeight: 700,
                       display: 'inline-flex', alignItems: 'center', justifyContent: 'center',
                     }}>
@@ -207,7 +207,7 @@ export default function ContactList({ waNumber, width = 380, selectedContact, on
                         display: 'inline-flex',
                         alignSelf: 'flex-start',
                         padding: '2px 6px',
-                        borderRadius: 3,
+                        borderRadius: 6,
                         background: darkenColor(t.color),
                         color: '#fff',
                         border: `1px solid ${darkenColor(t.color)}`,

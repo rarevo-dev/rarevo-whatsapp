@@ -53,7 +53,7 @@ export default function Sidebar({ activePage, onPageChange, collapsed, setCollap
         onClick={onAllBusinesses || undefined}
         title={onAllBusinesses ? 'Back to all businesses' : business?.name}
         style={{
-          margin: collapsed ? '10px 8px 0' : '12px 10px 0', padding: collapsed ? '9px 0' : '9px 12px', borderRadius: 3,
+          margin: collapsed ? '10px 8px 0' : '12px 10px 0', padding: collapsed ? '9px 0' : '9px 12px', borderRadius: 6,
           background: '#fff', border: `1px solid ${C.sidebarBorder}`, cursor: onAllBusinesses ? 'pointer' : 'default', display: 'flex', alignItems: 'center',
           gap: 9, justifyContent: collapsed ? 'center' : 'flex-start', fontFamily: FONT, overflow: 'hidden',
         }}
@@ -83,7 +83,7 @@ export default function Sidebar({ activePage, onPageChange, collapsed, setCollap
                 alignItems: 'center',
                 gap: collapsed ? 0 : 11,
                 padding: collapsed ? '11px 0' : '10px 12px',
-                borderRadius: 3,
+                borderRadius: 6,
                 cursor: 'pointer',
                 transition: 'all .15s',
                 marginBottom: 2,

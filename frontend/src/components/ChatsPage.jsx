@@ -108,7 +108,7 @@ export default function ChatsPage({ subParts = [], navigate, user }) {
             onClick={() => setNavCollapsed(false)}
             title="Show team members"
             style={{
-              width: 34, height: 34, borderRadius: 3, border: 'none',
+              width: 34, height: 34, borderRadius: 6, border: 'none',
               background: 'var(--c-chatPanel)', cursor: 'pointer',
               display: 'flex', alignItems: 'center', justifyContent: 'center', color: C.text,
             }}

@@ -41,7 +41,7 @@ function DetailShell({ title, onBack, children }) {
         <button onClick={onBack}
           style={{
             display: 'flex', alignItems: 'center', gap: 6,
-            padding: '6px 10px', borderRadius: 3, border: 'none',
+            padding: '6px 10px', borderRadius: 6, border: 'none',
             background: 'transparent', cursor: 'pointer',
             fontSize: 13, fontWeight: 600, color: C.textSecondary, fontFamily: FONT,
           }}
@@ -116,7 +116,7 @@ function CardGrid({ onOpen }) {
           />
         </div>
 
-        <div style={{ marginTop: 24, padding: 14, background: 'var(--c-surfaceAlt)', border: `1px solid ${C.border}`, borderRadius: 3, fontSize: 12, color: C.textSecondary, lineHeight: 1.7 }}>
+        <div style={{ marginTop: 24, padding: 14, background: 'var(--c-surfaceAlt)', border: `1px solid ${C.border}`, borderRadius: 6, fontSize: 12, color: C.textSecondary, lineHeight: 1.7 }}>
           <div style={{ fontWeight: 600, color: C.text, marginBottom: 4 }}>How your agents use these</div>
           Once connected, your AI Agents and automations can call into them:
           <ul style={{ margin: '6px 0 0 18px', padding: 0 }}>
@@ -138,7 +138,7 @@ function IntegrationCard({ title, status, onClick }) {
       onKeyDown={e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); onClick(); } }}
       style={{
         display: 'flex', alignItems: 'center', gap: 14,
-        padding: 18, borderRadius: 3, background: C.cardBg,
+        padding: 18, borderRadius: 6, background: C.cardBg,
         border: `1px solid ${C.border}`, cursor: 'pointer',
         transition: 'box-shadow .15s, border-color .15s', fontFamily: FONT,
       }}
@@ -158,7 +158,7 @@ function IntegrationCard({ title, status, onClick }) {
 // FORGECHAT integrations card look).
 function Connected({ children }) {
   return (
-    <span style={{ display: 'inline-flex', alignItems: 'center', gap: 5, fontSize: 11, fontWeight: 600, padding: '2px 8px', borderRadius: 3, background: '#dcfce7', color: '#15803d' }}>
+    <span style={{ display: 'inline-flex', alignItems: 'center', gap: 5, fontSize: 11, fontWeight: 600, padding: '2px 8px', borderRadius: 6, background: '#dcfce7', color: '#15803d' }}>
       {children}
     </span>
   );
@@ -166,7 +166,7 @@ function Connected({ children }) {
 
 function Muted({ children }) {
   return (
-    <span style={{ display: 'inline-flex', alignItems: 'center', gap: 5, fontSize: 11, fontWeight: 600, padding: '2px 8px', borderRadius: 3, background: 'var(--c-surfaceAlt)', color: C.textMuted }}>
+    <span style={{ display: 'inline-flex', alignItems: 'center', gap: 5, fontSize: 11, fontWeight: 600, padding: '2px 8px', borderRadius: 6, background: 'var(--c-surfaceAlt)', color: C.textMuted }}>
       {children}
     </span>
   );

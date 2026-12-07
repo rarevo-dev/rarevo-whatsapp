@@ -53,7 +53,7 @@ export default function MyWorkPanel() {
     <section aria-label="My work" style={{ display: 'flex', flexDirection: 'column', gap: 12, fontFamily: FONT }}>
       <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
         <h2 style={{ margin: 0, fontSize: 16, color: C.text }}>My work</h2>
-        <button onClick={load} style={{ border: `1px solid ${C.border}`, background: 'transparent', borderRadius: 3, height: 28, padding: '0 10px', cursor: 'pointer', display: 'flex', alignItems: 'center', gap: 5, fontSize: 12, color: C.textSecondary, fontFamily: FONT }}><RefreshCw size={12} /> Refresh</button>
+        <button onClick={load} style={{ border: `1px solid ${C.border}`, background: 'transparent', borderRadius: 6, height: 28, padding: '0 10px', cursor: 'pointer', display: 'flex', alignItems: 'center', gap: 5, fontSize: 12, color: C.textSecondary, fontFamily: FONT }}><RefreshCw size={12} /> Refresh</button>
       </div>
       {err && <div role="alert" style={{ ...card, padding: 10, color: '#991B1B', background: '#FEF2F2', fontSize: 12.5 }}>{err}</div>}
       <div style={{ display: 'flex', gap: 12, flexWrap: 'wrap' }}>
@@ -73,7 +73,7 @@ export default function MyWorkPanel() {
                   <div style={{ fontWeight: 700, fontSize: 13, color: C.text }}>{r.contactName || `+${r.contactNumber}`}</div>
                   <div style={{ fontSize: 11.5, color: C.textMuted, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{r.reason || 'Asked for a team member'} · {when(r.createdAt)}</div>
                 </div>
-                <button onClick={() => accept(r)} disabled={busy === r.id} style={{ height: 30, padding: '0 12px', border: 'none', borderRadius: 3, background: '#16A34A', color: '#fff', fontWeight: 700, fontSize: 12.5, cursor: 'pointer', fontFamily: FONT }}>{busy === r.id ? '…' : 'Accept'}</button>
+                <button onClick={() => accept(r)} disabled={busy === r.id} style={{ height: 30, padding: '0 12px', border: 'none', borderRadius: 6, background: '#16A34A', color: '#fff', fontWeight: 700, fontSize: 12.5, cursor: 'pointer', fontFamily: FONT }}>{busy === r.id ? '…' : 'Accept'}</button>
               </div>
             ))}
         </div>

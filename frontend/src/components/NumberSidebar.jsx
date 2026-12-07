@@ -48,7 +48,7 @@ export default function NumberSidebar({ selectedNumber, onSelectNumber, onCollap
           onClick={onCollapse}
           title="Hide team members"
           style={{
-            width: 32, height: 32, borderRadius: 3, border: 'none',
+            width: 32, height: 32, borderRadius: 6, border: 'none',
             background: 'transparent', cursor: 'pointer',
             display: 'flex', alignItems: 'center', justifyContent: 'center',
             color: C.textMuted,
@@ -64,7 +64,7 @@ export default function NumberSidebar({ selectedNumber, onSelectNumber, onCollap
       <div style={{ padding: '8px 12px', background: 'var(--c-cardBg)', borderBottom: `1px solid ${C.borderDark}` }}>
         <div style={{
           display: 'flex', alignItems: 'center', gap: 10,
-          background: 'var(--c-chatPanel)', borderRadius: 3,
+          background: 'var(--c-chatPanel)', borderRadius: 6,
           padding: '6px 12px',
         }}>
           <Search size={16} color={C.textMuted} />
@@ -173,7 +173,7 @@ export default function NumberSidebar({ selectedNumber, onSelectNumber, onCollap
                   style={{
                     flexShrink: 0,
                     background: '#25D366', color: '#fff',
-                    borderRadius: 3, minWidth: 22, height: 22, padding: '0 7px',
+                    borderRadius: 6, minWidth: 22, height: 22, padding: '0 7px',
                     fontSize: 12, fontWeight: 700,
                     display: 'inline-flex', alignItems: 'center', justifyContent: 'center',
                   }}

@@ -94,7 +94,7 @@ export default function HttpToolConfig({ agentId, ensureAgentId, existingTool, o
 
   return (
     <div style={{
-      padding: 16, background: 'var(--c-surfaceAlt)', borderRadius: 3,
+      padding: 16, background: 'var(--c-surfaceAlt)', borderRadius: 6,
       border: `1px solid ${C.border}`, fontFamily: FONT,
     }}>
       <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 12 }}>
@@ -107,7 +107,7 @@ export default function HttpToolConfig({ agentId, ensureAgentId, existingTool, o
       </div>
 
       {error && (
-        <div style={{ padding: '8px 12px', borderRadius: 3, marginBottom: 12,
+        <div style={{ padding: '8px 12px', borderRadius: 6, marginBottom: 12,
           background: '#FCEBEB', color: '#A32D2D', border: '1px solid #FBC8C8', fontSize: 12 }}>
           {error}
         </div>
@@ -160,7 +160,7 @@ export default function HttpToolConfig({ agentId, ensureAgentId, existingTool, o
       <Field label="Parameters" hint="Values the AI fills in when it calls the tool. Path params replace {name} in the URL; query params append to the URL; body params build the JSON body; header params become request headers.">
         <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
           {params.map((p, i) => (
-            <div key={i} style={{ border: `1px solid ${C.border}`, borderRadius: 3, padding: 10, background: C.cardBg }}>
+            <div key={i} style={{ border: `1px solid ${C.border}`, borderRadius: 6, padding: 10, background: C.cardBg }}>
               <div style={{ display: 'flex', gap: 6, alignItems: 'center', marginBottom: 6 }}>
                 <input value={p.name} onChange={e => setParam(i, 'name', e.target.value)} placeholder="param_name"
                   style={{ ...input, flex: 1, fontFamily: MONO, fontSize: 12 }} />
@@ -203,30 +203,30 @@ export default function HttpToolConfig({ agentId, ensureAgentId, existingTool, o
 }
 
 const input = {
-  width: '100%', padding: '9px 12px', borderRadius: 3,
+  width: '100%', padding: '9px 12px', borderRadius: 6,
   border: `1px solid ${C.border}`, fontSize: 13, fontFamily: FONT,
   color: C.text, background: C.cardBg, outline: 'none',
   boxSizing: 'border-box',
 };
 const iconBtn = {
   background: 'transparent', border: `1px solid ${C.border}`,
-  borderRadius: 3, cursor: 'pointer', padding: '7px',
+  borderRadius: 6, cursor: 'pointer', padding: '7px',
   color: C.textSecondary, display: 'flex', alignItems: 'center', flexShrink: 0,
 };
 const addBtn = {
   display: 'inline-flex', alignItems: 'center', gap: 5, alignSelf: 'flex-start',
-  padding: '7px 12px', borderRadius: 3, border: `1px dashed ${C.border}`,
+  padding: '7px 12px', borderRadius: 6, border: `1px dashed ${C.border}`,
   background: C.cardBg, color: C.text, fontSize: 12, fontFamily: FONT, fontWeight: 600, cursor: 'pointer',
 };
 const cancelBtn = {
-  padding: '8px 14px', borderRadius: 3,
+  padding: '8px 14px', borderRadius: 6,
   border: `1px solid ${C.border}`, background: C.cardBg,
   color: C.text, fontSize: 12, fontFamily: FONT, fontWeight: 600,
   cursor: 'pointer',
 };
 const saveBtn = (busy) => ({
   display: 'flex', alignItems: 'center', gap: 6,
-  padding: '8px 16px', borderRadius: 3,
+  padding: '8px 16px', borderRadius: 6,
   border: 'none', background: C.primary, color: '#fff',
   fontSize: 12, fontFamily: FONT, fontWeight: 700,
   cursor: busy ? 'wait' : 'pointer', opacity: busy ? 0.7 : 1,

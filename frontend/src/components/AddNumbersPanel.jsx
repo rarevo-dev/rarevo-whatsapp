@@ -39,11 +39,11 @@ export default function AddNumbersPanel({ waNumber, onDone }) {
   };
 
   const tab = (active) => ({
-    display: 'flex', alignItems: 'center', gap: 6, padding: '7px 12px', borderRadius: 3, cursor: 'pointer', fontFamily: FONT,
+    display: 'flex', alignItems: 'center', gap: 6, padding: '7px 12px', borderRadius: 6, cursor: 'pointer', fontFamily: FONT,
     fontSize: 12.5, fontWeight: 700, border: `1px solid ${active ? C.primary : C.border}`,
     background: active ? C.primaryLight : 'var(--c-cardBg)', color: active ? C.primary : C.text,
   });
-  const input = { width: '100%', boxSizing: 'border-box', border: `1px solid ${C.border}`, borderRadius: 3, padding: '8px 10px', fontSize: 13, fontFamily: FONT, outline: 'none', background: 'var(--c-cardBg)', color: C.text };
+  const input = { width: '100%', boxSizing: 'border-box', border: `1px solid ${C.border}`, borderRadius: 6, padding: '8px 10px', fontSize: 13, fontFamily: FONT, outline: 'none', background: 'var(--c-cardBg)', color: C.text };
 
   return (
     <div style={{ border: `1px dashed ${C.border}`, borderRadius: 4, padding: 14, marginBottom: 14, background: 'var(--c-chatPanel)' }}>
@@ -88,7 +88,7 @@ export default function AddNumbersPanel({ waNumber, onDone }) {
 
       <div style={{ display: 'flex', alignItems: 'center', gap: 10, marginTop: 10, flexWrap: 'wrap' }}>
         <button type="button" disabled={!canSave} onClick={save} style={{
-          display: 'flex', alignItems: 'center', gap: 6, padding: '8px 14px', border: 'none', borderRadius: 3, fontFamily: FONT,
+          display: 'flex', alignItems: 'center', gap: 6, padding: '8px 14px', border: 'none', borderRadius: 6, fontFamily: FONT,
           fontSize: 13, fontWeight: 700, background: C.primary, color: '#fff', cursor: canSave ? 'pointer' : 'not-allowed', opacity: canSave ? 1 : 0.5,
         }}>
           {busy ? <Loader2 size={14} className="spin" /> : <CheckCircle size={14} />} Save {listName.trim() ? `to "${listName.trim()}"` : 'to a new list'} & select

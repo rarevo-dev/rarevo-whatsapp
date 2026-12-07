@@ -50,7 +50,7 @@ export default function AgentRunsViewer({ agentId }) {
   };
 
   return (
-    <div style={{ marginBottom: 28, padding: 20, background: C.cardBg, borderRadius: 3, border: `1px solid ${C.border}`, fontFamily: FONT }}>
+    <div style={{ marginBottom: 28, padding: 20, background: C.cardBg, borderRadius: 6, border: `1px solid ${C.border}`, fontFamily: FONT }}>
       {/* Header — collapsible title + refresh button on the same line. */}
       <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 12 }}>
         <button onClick={() => setCollapsed(c => !c)}
@@ -62,7 +62,7 @@ export default function AgentRunsViewer({ agentId }) {
         <button onClick={refresh}
           style={{
             display: 'flex', alignItems: 'center', gap: 6,
-            padding: '6px 10px', borderRadius: 3,
+            padding: '6px 10px', borderRadius: 6,
             border: `1px solid ${C.border}`, background: C.cardBg,
             color: C.text, fontSize: 12, fontFamily: FONT, fontWeight: 600,
             cursor: 'pointer',
@@ -74,14 +74,14 @@ export default function AgentRunsViewer({ agentId }) {
       {!collapsed && (
       <div style={{ marginTop: 16 }}>
       {error && (
-        <div style={{ padding: '8px 12px', borderRadius: 3, marginBottom: 10,
+        <div style={{ padding: '8px 12px', borderRadius: 6, marginBottom: 10,
           background: '#FCEBEB', color: '#A32D2D', border: '1px solid #FBC8C8', fontSize: 12 }}>
           {error}
         </div>
       )}
 
       {!loading && runs.length === 0 && (
-        <div style={{ padding: 16, background: C.surfaceAlt, borderRadius: 3,
+        <div style={{ padding: 16, background: C.surfaceAlt, borderRadius: 6,
           border: `1px dashed ${C.border}`, textAlign: 'center', fontSize: 12, color: C.textSecondary }}>
           No runs yet. Send the agent a WhatsApp message to trigger one.
         </div>
@@ -89,7 +89,7 @@ export default function AgentRunsViewer({ agentId }) {
 
       <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
         {runs.map(r => (
-          <div key={r.id} style={{ background: C.cardBg, borderRadius: 3, border: `1px solid ${C.border}` }}>
+          <div key={r.id} style={{ background: C.cardBg, borderRadius: 6, border: `1px solid ${C.border}` }}>
             <button
               onClick={() => handleExpand(r)}
               style={{
@@ -150,7 +150,7 @@ function Steps({ run }) {
       {steps.map(s => <Step key={s.id} step={s} />)}
       {run.finalReply && (
         <div style={{
-          padding: '10px 12px', borderRadius: 3,
+          padding: '10px 12px', borderRadius: 6,
           background: '#ECFDF5', border: '1px solid #A7F3D0',
           fontSize: 12, color: '#065F46', display: 'flex', gap: 8, alignItems: 'flex-start',
         }}>
@@ -171,7 +171,7 @@ function Step({ step }) {
   const titleColor = step.status === 'error' ? C.primary : C.text;
   return (
     <div style={{
-      padding: '10px 12px', borderRadius: 3,
+      padding: '10px 12px', borderRadius: 6,
       background: C.cardBg, border: `1px solid ${C.border}`,
     }}>
       <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 6 }}>
@@ -213,7 +213,7 @@ function CollapseBlock({ label, content }) {
       </button>
       <pre style={{
         margin: '4px 0 0', padding: open ? '8px 10px' : '4px 10px',
-        background: C.surfaceAlt, borderRadius: 3,
+        background: C.surfaceAlt, borderRadius: 6,
         fontFamily: MONO, fontSize: 11, color: C.text,
         whiteSpace: 'pre-wrap', wordBreak: 'break-word',
         maxHeight: open ? 240 : 30, overflow: 'auto',

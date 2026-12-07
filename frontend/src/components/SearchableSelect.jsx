@@ -84,7 +84,7 @@ export default function SearchableSelect({
         onClick={() => !disabled && setOpen(o => !o)}
         style={{
           width: '100%', display: 'flex', alignItems: 'center', gap: 8,
-          padding: '10px 32px 10px 12px', borderRadius: 3,
+          padding: '10px 32px 10px 12px', borderRadius: 6,
           border: `1.5px solid ${open ? C.primary : C.border}`,
           fontSize: 13, fontFamily: FONT, color: selected ? C.text : C.textMuted,
           background: disabled ? 'var(--c-hover)' : 'var(--c-cardBg)',
@@ -103,7 +103,7 @@ export default function SearchableSelect({
         <div style={{
           position: 'absolute', top: 'calc(100% + 4px)', left: 0, right: 0,
           background: 'var(--c-cardBg)', border: `1px solid ${C.border}`,
-          borderRadius: 3, boxShadow: C.shadowLg, zIndex: 60,
+          borderRadius: 6, boxShadow: C.shadowLg, zIndex: 60,
           overflow: 'hidden', fontFamily: FONT, ...menuStyle,
         }}>
           {/* Search box — only when the list is long enough to warrant it */}
@@ -117,7 +117,7 @@ export default function SearchableSelect({
                   onChange={e => setQuery(e.target.value)}
                   placeholder={searchPlaceholder}
                   style={{
-                    width: '100%', padding: '7px 9px 7px 28px', borderRadius: 3,
+                    width: '100%', padding: '7px 9px 7px 28px', borderRadius: 6,
                     border: `1px solid ${C.border}`, fontSize: 12.5, fontFamily: FONT,
                     color: C.text, outline: 'none', background: 'var(--c-cardBg)', boxSizing: 'border-box',
                   }}
@@ -138,7 +138,7 @@ export default function SearchableSelect({
                   onClick={() => choose(o.value)}
                   style={{
                     display: 'flex', alignItems: 'center', gap: 8, padding: '8px 8px',
-                    borderRadius: 3, cursor: 'pointer',
+                    borderRadius: 6, cursor: 'pointer',
                     background: on ? '#FDF6F6' : 'transparent',
                   }}
                   onMouseEnter={e => { if (!on) e.currentTarget.style.background = '#F5F5F0'; }}

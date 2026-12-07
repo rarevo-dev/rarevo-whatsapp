@@ -83,3 +83,32 @@ input, textarea, select { color: var(--c-text); }
 
 @keyframes fc-spin { to { transform: rotate(360deg); } }
 .spin { animation: fc-spin .8s linear infinite; }
+
+/* ─── UI polish (same look, smoother feel) ──────────────────────────────
+   Inline styles set colours/sizes; these only add motion, focus and hover
+   feedback that inline styles cannot express. */
+button, a, [role="button"], input, select, textarea {
+  transition: background-color .15s ease, border-color .15s ease, box-shadow .15s ease, color .15s ease, filter .15s ease, opacity .15s ease;
+}
+button:not(:disabled):hover, [role="button"]:hover { filter: brightness(.97); }
+button:not(:disabled):active { filter: brightness(.92); }
+button:disabled { cursor: not-allowed; }
+/* Keyboard users get a visible focus ring; mouse clicks don't. */
+:focus-visible { outline: 2px solid var(--c-primary); outline-offset: 2px; }
+/* Not inside the chat window: its composer is borderless and keeps its own look. */
+input:not([type=checkbox]):not([type=radio]):focus:not(.rv-chat *), select:focus:not(.rv-chat *), textarea:focus:not(.rv-chat *) {
+  border-color: var(--c-primary) !important;
+  box-shadow: 0 0 0 3px var(--c-primaryLight);
+  outline: none;
+}
+.rv-chat :focus-visible { outline: none; }
+/* Tables: row highlight on hover, easier to follow across wide rows. */
+tbody tr { transition: background-color .12s ease; }
+tbody tr:hover > td { background-color: var(--c-hover); }
+/* Slim, quiet scrollbars. */
+* { scrollbar-width: thin; scrollbar-color: #cfcfc8 transparent; }
+::-webkit-scrollbar { width: 9px; height: 9px; }
+::-webkit-scrollbar-thumb { background: #cfcfc8; border-radius: 9px; border: 2px solid transparent; background-clip: content-box; }
+::-webkit-scrollbar-thumb:hover { background: #b5b5ad; background-clip: content-box; }
+::selection { background: var(--c-primaryLight); color: var(--c-text); }
+.rv-card:hover { box-shadow: 0 6px 18px rgba(0,0,0,.07) !important; }

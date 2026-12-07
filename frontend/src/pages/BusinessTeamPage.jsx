@@ -5,11 +5,11 @@ import { Users, UserPlus, Mail, Shield, History, Search, RefreshCw, X, Copy, Key
 import { api } from '../api.js';
 import { C, FONT } from '../constants.js';
 
-const card = { background: C.cardBg, border: `1px solid ${C.border}`, borderRadius: 3, boxShadow: C.shadowSm, fontFamily: FONT };
-const btn = (kind = 'ghost') => ({ height: 34, padding: '0 12px', borderRadius: 3, fontSize: 12.5, fontWeight: 700, cursor: 'pointer', fontFamily: FONT,
+const card = { background: C.cardBg, border: `1px solid ${C.border}`, borderRadius: 6, boxShadow: C.shadowSm, fontFamily: FONT };
+const btn = (kind = 'ghost') => ({ height: 34, padding: '0 12px', borderRadius: 6, fontSize: 12.5, fontWeight: 700, cursor: 'pointer', fontFamily: FONT,
   display: 'inline-flex', alignItems: 'center', gap: 6, border: kind === 'primary' ? 'none' : `1.5px solid ${kind === 'danger' ? '#FCA5A5' : C.border}`,
   background: kind === 'primary' ? C.primary : C.cardBg, color: kind === 'primary' ? '#fff' : kind === 'danger' ? '#B91C1C' : C.text });
-const inp = { border: `1.5px solid ${C.border}`, borderRadius: 3, padding: '8px 10px', fontSize: 13, fontFamily: FONT, width: '100%', background: C.cardBg, color: C.text, boxSizing: 'border-box' };
+const inp = { border: `1.5px solid ${C.border}`, borderRadius: 6, padding: '8px 10px', fontSize: 13, fontFamily: FONT, width: '100%', background: C.cardBg, color: C.text, boxSizing: 'border-box' };
 const lbl = { fontSize: 12, fontWeight: 700, color: C.textSecondary, display: 'block', margin: '10px 0 4px' };
 const when = (t) => (t ? new Date(t).toLocaleString() : '—');
 const ROLE_COLORS = { business_admin: ['#FEE2E2', '#991B1B'], business_manager: ['#E0E7FF', '#3730A3'], supervisor: ['#EDE9FE', '#5B21B6'],
@@ -32,10 +32,10 @@ function Modal({ title, onClose, children, width = 520 }) {
 function SecretBox({ label, value, note }) {
   const [copied, setCopied] = useState(false);
   return (
-    <div style={{ background: '#F0FDF4', border: '1px solid #86EFAC', borderRadius: 3, padding: 12, margin: '10px 0' }}>
+    <div style={{ background: '#F0FDF4', border: '1px solid #86EFAC', borderRadius: 6, padding: 12, margin: '10px 0' }}>
       <div style={{ fontSize: 12, fontWeight: 700, color: '#166534' }}>{label}</div>
       <div style={{ display: 'flex', gap: 8, alignItems: 'center', marginTop: 6 }}>
-        <code data-secret style={{ flex: 1, fontSize: 13, wordBreak: 'break-all', background: '#fff', padding: '6px 8px', borderRadius: 3 }}>{value}</code>
+        <code data-secret style={{ flex: 1, fontSize: 13, wordBreak: 'break-all', background: '#fff', padding: '6px 8px', borderRadius: 6 }}>{value}</code>
         <button style={btn()} onClick={() => { navigator.clipboard?.writeText(value).catch(() => {}); setCopied(true); }}><Copy size={13} />{copied ? 'Copied' : 'Copy'}</button>
       </div>
       {note && <div style={{ fontSize: 11.5, color: '#166534', marginTop: 6 }}>{note}</div>}
@@ -62,7 +62,7 @@ function RoleEditor({ catalog, value, onChange }) {
       </>)}
       {value.role !== 'custom' && !custom && <button type="button" style={{ ...btn(), marginTop: 8 }} onClick={() => setCustom(true)}>Customise permissions</button>}
       {(custom || value.role === 'custom') && (
-        <div data-perms style={{ border: `1px solid ${C.border}`, borderRadius: 3, padding: 10, marginTop: 8, maxHeight: 260, overflowY: 'auto' }}>
+        <div data-perms style={{ border: `1px solid ${C.border}`, borderRadius: 6, padding: 10, marginTop: 8, maxHeight: 260, overflowY: 'auto' }}>
           {catalog.groups.map(g => (
             <div key={g.key} style={{ marginBottom: 8 }}>
               <div style={{ fontSize: 11.5, fontWeight: 800, color: C.text, textTransform: 'uppercase', letterSpacing: '.04em' }}>{g.label}</div>
@@ -107,7 +107,7 @@ function MemberForm({ catalog, member, onClose, onSaved }) {
     </Modal>);
   return (
     <Modal title={editing ? `Edit ${member.name}` : 'Add team member'} onClose={onClose}>
-      {editing && member.sharedAccount && <div style={{ fontSize: 12, background: '#FEF3C7', color: '#92400E', padding: '7px 9px', borderRadius: 3, marginTop: 6 }}>This person also works for another business, so their name, email and password can only be changed by the Super Admin. You can change their role here.</div>}
+      {editing && member.sharedAccount && <div style={{ fontSize: 12, background: '#FEF3C7', color: '#92400E', padding: '7px 9px', borderRadius: 6, marginTop: 6 }}>This person also works for another business, so their name, email and password can only be changed by the Super Admin. You can change their role here.</div>}
       <label style={lbl} htmlFor="nm">Name</label>
       <input id="nm" style={inp} value={f.name} disabled={editing && member.sharedAccount} onChange={e => setF({ ...f, name: e.target.value })} />
       <label style={lbl} htmlFor="em">Email (login)</label>
@@ -211,7 +211,7 @@ export default function BusinessTeamPage({ bizActions = [], user }) {
           <p style={{ margin: '4px 0 0', fontSize: 12.5, color: C.textMuted }}>People who work in this business, their roles and permissions. Changes apply on their next click.</p>
           {seats && seats.limit != null && (
             <div style={{ marginTop: 8, display: 'flex', alignItems: 'center', gap: 8, fontSize: 12.5, color: full ? '#991B1B' : C.textSecondary }}>
-              <div style={{ width: 140, height: 6, borderRadius: 3, background: C.border, overflow: 'hidden' }}>
+              <div style={{ width: 140, height: 6, borderRadius: 6, background: C.border, overflow: 'hidden' }}>
                 <div style={{ width: `${Math.min(100, (seats.used / seats.limit) * 100)}%`, height: '100%', background: full ? '#DC2626' : '#16A34A' }} />
               </div>
               <span><b>{seats.used} of {seats.limit}</b> team seats used{seats.invites ? ` (incl. ${seats.invites} pending invite${seats.invites === 1 ? '' : 's'})` : ''}{full ? ' · limit reached' : ''}</span>
@@ -245,7 +245,7 @@ export default function BusinessTeamPage({ bizActions = [], user }) {
                   return (
                     <tr key={m.id} data-member={m.id} style={{ borderTop: `1px solid ${C.border}`, opacity: m.active ? 1 : 0.6 }}>
                       <td style={{ padding: '8px 10px' }}><b style={{ color: C.text }}>{m.name}</b>{self && <span style={{ color: C.textMuted }}> (you)</span>}<br /><span style={{ color: C.textMuted }}>{m.email}{m.title ? ` · ${m.title}` : ''}</span></td>
-                      <td style={{ padding: '8px 10px' }}><span style={{ background: bg, color: fg, fontWeight: 700, fontSize: 11.5, padding: '2px 8px', borderRadius: 3 }}>{m.roleLabel}</span>{(m.grant.length + m.revoke.length) > 0 && m.role !== 'custom' && <span style={{ fontSize: 11, color: C.textMuted }}> · customised</span>}</td>
+                      <td style={{ padding: '8px 10px' }}><span style={{ background: bg, color: fg, fontWeight: 700, fontSize: 11.5, padding: '2px 8px', borderRadius: 6 }}>{m.roleLabel}</span>{(m.grant.length + m.revoke.length) > 0 && m.role !== 'custom' && <span style={{ fontSize: 11, color: C.textMuted }}> · customised</span>}</td>
                       <td style={{ padding: '8px 10px' }}>{m.active ? <span style={{ color: '#166534', fontWeight: 700 }}>● Active</span> : <span style={{ color: '#B91C1C', fontWeight: 700 }}>● Deactivated</span>}{m.mustChangePassword && <div style={{ fontSize: 11, color: C.textMuted }}>must set password</div>}</td>
                       <td style={{ padding: '8px 10px', color: C.textSecondary, whiteSpace: 'nowrap' }}>{when(m.lastLoginAt)}</td>
                       <td style={{ padding: '8px 10px', color: C.textSecondary }}>{m.workload.assignedContacts} customers · {m.workload.openDeals} open deals</td>

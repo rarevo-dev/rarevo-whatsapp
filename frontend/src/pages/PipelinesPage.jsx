@@ -188,7 +188,7 @@ export default function PipelinesPage({ user }) {
                 onDragLeave={() => setDragOverStage(s => (s === stage.id ? null : s))}
                 onDrop={() => onDropToStage(stage.id)}
                 style={{
-                  width: COLUMN_W, flexShrink: 0, background: C.cardBg, borderRadius: 3,
+                  width: COLUMN_W, flexShrink: 0, background: C.cardBg, borderRadius: 6,
                   border: `1px solid ${over ? C.primary : C.border}`,
                   borderTop: `3px solid ${stage.color || C.borderDark}`,
                   display: 'flex', flexDirection: 'column', maxHeight: '70vh',
@@ -197,7 +197,7 @@ export default function PipelinesPage({ user }) {
                 <div style={{ padding: '12px 14px', borderBottom: `1px solid ${C.border}` }}>
                   <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
                     <span style={{ fontSize: 14, fontWeight: 700, color: C.text }}>{stage.name}</span>
-                    <span style={{ fontSize: 12, color: C.textMuted, fontWeight: 600, background: C.pageBg, borderRadius: 3, padding: '1px 8px' }}>{stageDeals.length}</span>
+                    <span style={{ fontSize: 12, color: C.textMuted, fontWeight: 600, background: C.pageBg, borderRadius: 6, padding: '1px 8px' }}>{stageDeals.length}</span>
                   </div>
                   <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginTop: 4 }}>
                     <span style={{ fontSize: 12, color: C.textSecondary, fontWeight: 600 }}>{fmtMoney(total)}</span>
@@ -209,7 +209,7 @@ export default function PipelinesPage({ user }) {
                 <div style={{ padding: 10, overflowY: 'auto', flex: 1, minHeight: 90 }}>
                   {stageDeals.length === 0 ? (
                     <div style={{
-                      border: `1px dashed ${over ? C.primary : C.border}`, borderRadius: 3,
+                      border: `1px dashed ${over ? C.primary : C.border}`, borderRadius: 6,
                       padding: '26px 10px', textAlign: 'center', color: C.textMuted, fontSize: 12,
                     }}>Drop a deal here</div>
                   ) : stageDeals.map(deal => (
@@ -280,7 +280,7 @@ function KanbanGlyph() {
 
 function KpiTile({ Icon, label, value }) {
   return (
-    <div style={{ background: C.cardBg, border: `1px solid ${C.border}`, borderRadius: 3, padding: '12px 14px' }}>
+    <div style={{ background: C.cardBg, border: `1px solid ${C.border}`, borderRadius: 6, padding: '12px 14px' }}>
       <div style={{ display: 'flex', alignItems: 'center', gap: 6, color: C.textMuted, marginBottom: 6 }}>
         <Icon size={13} />
         <span style={{ fontSize: 10.5, fontWeight: 700, textTransform: 'uppercase', letterSpacing: '0.05em' }}>{label}</span>
@@ -297,7 +297,7 @@ function DealCard({ deal, onDragStart, onClick }) {
       onDragStart={onDragStart}
       onClick={onClick}
       style={{
-        background: 'var(--c-cardBg, #fff)', border: `1px solid ${C.border}`, borderRadius: 3,
+        background: 'var(--c-cardBg, #fff)', border: `1px solid ${C.border}`, borderRadius: 6,
         padding: '10px 12px', marginBottom: 8, cursor: 'pointer', boxShadow: C.shadowSm,
       }}
       onMouseEnter={e => e.currentTarget.style.borderColor = C.borderDark}
@@ -313,7 +313,7 @@ function DealCard({ deal, onDragStart, onClick }) {
       )}
       {deal.assignedUserName && (
         <div style={{ marginTop: 6 }}>
-          <span style={{ fontSize: 10.5, fontWeight: 600, color: C.purple, background: '#EEF', borderRadius: 3, padding: '2px 8px' }}>{deal.assignedUserName}</span>
+          <span style={{ fontSize: 10.5, fontWeight: 600, color: C.purple, background: '#EEF', borderRadius: 6, padding: '2px 8px' }}>{deal.assignedUserName}</span>
         </div>
       )}
     </div>
@@ -439,7 +439,7 @@ function DealModal({ deal, defaultStageId, pipeline, stages, isAdmin, onClose, o
         {/* Contact link */}
         <Field label="Linked contact (optional)">
           {form.contactName || form.contactNumber ? (
-            <div style={{ display: 'flex', alignItems: 'center', gap: 8, justifyContent: 'space-between', border: `1px solid ${C.border}`, borderRadius: 3, padding: '7px 10px' }}>
+            <div style={{ display: 'flex', alignItems: 'center', gap: 8, justifyContent: 'space-between', border: `1px solid ${C.border}`, borderRadius: 6, padding: '7px 10px' }}>
               <span style={{ fontSize: 13, color: C.text }}>{form.contactName || maskPhone(form.contactNumber)} {form.contactNumber && <span style={{ color: C.textMuted, fontFamily: MONO, fontSize: 11 }}>· {maskPhone(form.contactNumber)}</span>}</span>
               {!readOnly && <button onClick={() => setForm({ ...form, contactWaNumber: '', contactNumber: '', contactName: '' })} style={linkBtn}><X size={14} /></button>}
             </div>
@@ -566,7 +566,7 @@ function StagesModal({ pipeline, onClose, onChanged }) {
     <ModalShell onClose={onClose} title={`Manage stages · ${pipeline.name}`} width={620}>
       <div style={{ display: 'flex', flexDirection: 'column', gap: 10, maxHeight: '60vh', overflowY: 'auto' }}>
         {stages.map(s => (
-          <div key={s.id} style={{ display: 'flex', alignItems: 'center', gap: 8, border: `1px solid ${C.border}`, borderRadius: 3, padding: 8 }}>
+          <div key={s.id} style={{ display: 'flex', alignItems: 'center', gap: 8, border: `1px solid ${C.border}`, borderRadius: 6, padding: 8 }}>
             <input type="color" value={s.color || '#64748B'} onChange={e => patch(s.id, 'color', e.target.value)} style={{ width: 28, height: 28, border: 'none', background: 'none', cursor: 'pointer', flexShrink: 0 }} />
             <input style={{ ...inp, flex: 2 }} value={s.name} onChange={e => patch(s.id, 'name', e.target.value)} />
             <input style={{ ...inp, width: 70, fontFamily: MONO }} type="number" min="0" max="100" value={s.probability} onChange={e => patch(s.id, 'probability', Number(e.target.value))} title="Win probability %" />
@@ -595,7 +595,7 @@ function StagesModal({ pipeline, onClose, onChanged }) {
 function ModalShell({ title, width = 480, onClose, children }) {
   return (
     <div onClick={onClose} style={{ position: 'fixed', inset: 0, background: 'rgba(0,0,0,.35)', display: 'flex', alignItems: 'center', justifyContent: 'center', zIndex: 200 }}>
-      <div onClick={e => e.stopPropagation()} style={{ background: 'var(--c-cardBg, #fff)', borderRadius: 3, width, maxWidth: '94vw', maxHeight: '92vh', overflow: 'auto', boxShadow: C.shadowLg, padding: 22, fontFamily: FONT }}>
+      <div onClick={e => e.stopPropagation()} style={{ background: 'var(--c-cardBg, #fff)', borderRadius: 6, width, maxWidth: '94vw', maxHeight: '92vh', overflow: 'auto', boxShadow: C.shadowLg, padding: 22, fontFamily: FONT }}>
         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 16 }}>
           <h3 style={{ fontSize: 17, fontWeight: 700, color: C.text, margin: 0 }}>{title}</h3>
           <button onClick={onClose} style={{ border: 'none', background: 'transparent', cursor: 'pointer', color: C.textMuted }}><X size={20} /></button>
@@ -615,12 +615,12 @@ function Field({ label, children, style }) {
 }
 
 /* --------------------------------- styles --------------------------------- */
-const inp = { width: '100%', padding: '8px 12px', border: `1px solid ${C.border}`, borderRadius: 3, fontSize: 13, fontFamily: FONT, outline: 'none', background: 'var(--c-cardBg, #fff)', color: C.text, boxSizing: 'border-box' };
-const primaryBtnStyle = { display: 'flex', alignItems: 'center', gap: 6, padding: '8px 14px', background: C.primary, color: '#fff', border: 'none', borderRadius: 3, fontSize: 13, fontWeight: 600, cursor: 'pointer', fontFamily: FONT };
-const ghostBtnStyle = { display: 'flex', alignItems: 'center', gap: 6, padding: '8px 14px', background: 'var(--c-cardBg, #fff)', color: C.text, border: `1px solid ${C.border}`, borderRadius: 3, fontSize: 13, fontWeight: 600, cursor: 'pointer', fontFamily: FONT };
-const selectBtnStyle = { display: 'flex', alignItems: 'center', gap: 8, padding: '7px 12px', background: 'var(--c-cardBg, #fff)', color: C.text, border: `1px solid ${C.border}`, borderRadius: 3, fontSize: 13, fontWeight: 600, cursor: 'pointer', fontFamily: FONT };
-const iconBtnStyle = { display: 'inline-flex', alignItems: 'center', justifyContent: 'center', padding: 6, background: 'transparent', border: 'none', borderRadius: 3, cursor: 'pointer', color: C.textSecondary };
+const inp = { width: '100%', padding: '8px 12px', border: `1px solid ${C.border}`, borderRadius: 6, fontSize: 13, fontFamily: FONT, outline: 'none', background: 'var(--c-cardBg, #fff)', color: C.text, boxSizing: 'border-box' };
+const primaryBtnStyle = { display: 'flex', alignItems: 'center', gap: 6, padding: '8px 14px', background: C.primary, color: '#fff', border: 'none', borderRadius: 6, fontSize: 13, fontWeight: 600, cursor: 'pointer', fontFamily: FONT };
+const ghostBtnStyle = { display: 'flex', alignItems: 'center', gap: 6, padding: '8px 14px', background: 'var(--c-cardBg, #fff)', color: C.text, border: `1px solid ${C.border}`, borderRadius: 6, fontSize: 13, fontWeight: 600, cursor: 'pointer', fontFamily: FONT };
+const selectBtnStyle = { display: 'flex', alignItems: 'center', gap: 8, padding: '7px 12px', background: 'var(--c-cardBg, #fff)', color: C.text, border: `1px solid ${C.border}`, borderRadius: 6, fontSize: 13, fontWeight: 600, cursor: 'pointer', fontFamily: FONT };
+const iconBtnStyle = { display: 'inline-flex', alignItems: 'center', justifyContent: 'center', padding: 6, background: 'transparent', border: 'none', borderRadius: 6, cursor: 'pointer', color: C.textSecondary };
 const linkBtn = { display: 'inline-flex', padding: 2, background: 'transparent', border: 'none', cursor: 'pointer', color: C.textMuted };
 const overlayStyle = { position: 'fixed', inset: 0, zIndex: 90 };
-const dropdownStyle = { position: 'absolute', top: 38, left: 0, background: 'var(--c-cardBg, #fff)', border: `1px solid ${C.border}`, borderRadius: 3, boxShadow: C.shadowLg, zIndex: 100, padding: 4, minWidth: 180 };
-const dropItemStyle = { padding: '8px 12px', fontSize: 13, color: C.text, cursor: 'pointer', borderRadius: 3, fontFamily: FONT };
+const dropdownStyle = { position: 'absolute', top: 38, left: 0, background: 'var(--c-cardBg, #fff)', border: `1px solid ${C.border}`, borderRadius: 6, boxShadow: C.shadowLg, zIndex: 100, padding: 4, minWidth: 180 };
+const dropItemStyle = { padding: '8px 12px', fontSize: 13, color: C.text, cursor: 'pointer', borderRadius: 6, fontFamily: FONT };

@@ -37,7 +37,7 @@ export default function SetupWizard({ onComplete }) {
     letterSpacing: '0.07em', textTransform: 'uppercase', marginBottom: 6,
   };
   const inputStyle = {
-    width: '100%', padding: '11px 14px', borderRadius: 3,
+    width: '100%', padding: '11px 14px', borderRadius: 6,
     border: `1.5px solid ${C.border}`, fontSize: 14, fontFamily: FONT,
     outline: 'none', background: C.cardBg, color: C.text, transition: 'border .15s',
   };
@@ -58,7 +58,7 @@ export default function SetupWizard({ onComplete }) {
           background: 'radial-gradient(circle, rgba(83,74,183,0.12) 0%, transparent 70%)', pointerEvents: 'none' }} />
         <div style={{ position: 'relative', zIndex: 1, maxWidth: 480 }}>
           <div style={{ display: 'flex', alignItems: 'center', gap: 14, marginBottom: 40 }}>
-            <img src="/rarevo-mark.svg" alt="" style={{ width: 40, height: 40, borderRadius: 3 }} />
+            <img src="/rarevo-mark.svg" alt="" style={{ width: 40, height: 40, borderRadius: 6 }} />
           </div>
           <h1 style={{ fontSize: 42, fontWeight: 800, color: C.headerText, letterSpacing: '-0.03em', lineHeight: 1.15, marginBottom: 20 }}>
             Let's get you set up
@@ -123,13 +123,13 @@ export default function SetupWizard({ onComplete }) {
             </label>
 
             {error && (
-              <div style={{ background: '#FCEBEB', color: '#A32D2D', borderRadius: 3, padding: '10px 12px', fontSize: 13, fontWeight: 500, marginBottom: 18 }}>
+              <div style={{ background: '#FCEBEB', color: '#A32D2D', borderRadius: 6, padding: '10px 12px', fontSize: 13, fontWeight: 500, marginBottom: 18 }}>
                 {error}
               </div>
             )}
 
             <button type="submit" disabled={loading}
-              style={{ width: '100%', padding: '12px 16px', borderRadius: 3, border: 'none',
+              style={{ width: '100%', padding: '12px 16px', borderRadius: 6, border: 'none',
                 background: C.primary, color: '#fff', fontSize: 14, fontWeight: 700, fontFamily: FONT,
                 cursor: loading ? 'default' : 'pointer', opacity: loading ? 0.7 : 1,
                 display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 8 }}>

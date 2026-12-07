@@ -100,7 +100,7 @@ function ExecutionNode({ node, step, isSelected, onClick }) {
         width: NODE_W,
         minHeight: h,
         background: C.nodeBg,
-        borderRadius: 3,
+        borderRadius: 6,
         border: `2px solid ${borderColor}`,
         boxShadow: isSelected ? '0 4px 16px rgba(0,0,0,.12)' : '0 1px 4px rgba(0,0,0,.05)',
         cursor: 'pointer',
@@ -119,7 +119,7 @@ function ExecutionNode({ node, step, isSelected, onClick }) {
       {executed && (
         <div style={{
           position: 'absolute', top: -10, right: 10,
-          padding: '2px 8px', borderRadius: 3,
+          padding: '2px 8px', borderRadius: 6,
           background: hasError ? C.redBg : C.greenBg,
           color: hasError ? C.red : C.green,
           fontSize: 9, fontWeight: 700, textTransform: 'uppercase', letterSpacing: '.06em',
@@ -133,7 +133,7 @@ function ExecutionNode({ node, step, isSelected, onClick }) {
       <div style={{ padding: '10px 12px 12px' }}>
         <div style={{ display: 'flex', alignItems: 'flex-start', gap: 9 }}>
           <div style={{
-            width: 30, height: 30, borderRadius: 3,
+            width: 30, height: 30, borderRadius: 6,
             background: t.bg, border: `1px solid ${t.border}`,
             display: 'flex', alignItems: 'center', justifyContent: 'center',
             fontSize: 14, flexShrink: 0,
@@ -293,7 +293,7 @@ export default function ExecutionFlowCanvas({ nodes, edges, steps, onNodeClick, 
       <div style={{
         position: 'absolute', top: 12, right: 12, zIndex: 20,
         display: 'flex', gap: 6, background: 'rgba(255,255,255,0.95)',
-        borderRadius: 3, padding: '6px 8px', border: `1px solid ${C.nodeBorder}`,
+        borderRadius: 6, padding: '6px 8px', border: `1px solid ${C.nodeBorder}`,
         boxShadow: '0 2px 8px rgba(0,0,0,.06)',
       }}>
         <button onClick={fitToScreen} title="Fit to screen" style={iconBtnStyle}>
@@ -311,19 +311,19 @@ export default function ExecutionFlowCanvas({ nodes, edges, steps, onNodeClick, 
       <div style={{
         position: 'absolute', bottom: 12, left: 12, zIndex: 20,
         display: 'flex', gap: 12, background: 'rgba(255,255,255,0.95)',
-        borderRadius: 3, padding: '8px 12px', border: `1px solid ${C.nodeBorder}`,
+        borderRadius: 6, padding: '8px 12px', border: `1px solid ${C.nodeBorder}`,
         boxShadow: '0 2px 8px rgba(0,0,0,.06)', fontSize: 11, fontFamily: FONT, color: C.text4,
       }}>
         <span style={{ display: 'flex', alignItems: 'center', gap: 5 }}>
-          <span style={{ width: 12, height: 12, borderRadius: 3, border: `2px solid ${C.nodeBorderExecuted}`, background: '#fff' }} />
+          <span style={{ width: 12, height: 12, borderRadius: 6, border: `2px solid ${C.nodeBorderExecuted}`, background: '#fff' }} />
           Executed
         </span>
         <span style={{ display: 'flex', alignItems: 'center', gap: 5 }}>
-          <span style={{ width: 12, height: 12, borderRadius: 3, border: `2px solid ${C.nodeBorderError}`, background: '#fff' }} />
+          <span style={{ width: 12, height: 12, borderRadius: 6, border: `2px solid ${C.nodeBorderError}`, background: '#fff' }} />
           Error
         </span>
         <span style={{ display: 'flex', alignItems: 'center', gap: 5 }}>
-          <span style={{ width: 12, height: 12, borderRadius: 3, border: `2px solid ${C.nodeBorder}`, background: '#fff', opacity: 0.5 }} />
+          <span style={{ width: 12, height: 12, borderRadius: 6, border: `2px solid ${C.nodeBorder}`, background: '#fff', opacity: 0.5 }} />
           Not executed
         </span>
       </div>
@@ -376,7 +376,7 @@ export default function ExecutionFlowCanvas({ nodes, edges, steps, onNodeClick, 
 }
 
 const iconBtnStyle = {
-  width: 28, height: 28, borderRadius: 3,
+  width: 28, height: 28, borderRadius: 6,
   border: '1px solid #E5E5E0', background: '#fff',
   display: 'flex', alignItems: 'center', justifyContent: 'center',
   cursor: 'pointer', color: C.text4,

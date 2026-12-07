@@ -189,7 +189,7 @@ export default function GoogleSheetsToolConfig({ agentId, existingTool, onCancel
 
   if (accounts.length === 0) {
     return (
-      <div style={{ padding: 16, background: C.surfaceAlt, borderRadius: 3, border: `1px solid ${C.border}`, fontSize: 12, fontFamily: FONT }}>
+      <div style={{ padding: 16, background: C.surfaceAlt, borderRadius: 6, border: `1px solid ${C.border}`, fontSize: 12, fontFamily: FONT }}>
         <div style={{ display: 'flex', alignItems: 'center', gap: 8, color: C.text, fontWeight: 600, marginBottom: 6 }}>
           <AlertCircle size={14} /> No Google account connected
         </div>
@@ -206,7 +206,7 @@ export default function GoogleSheetsToolConfig({ agentId, existingTool, onCancel
 
   return (
     <div style={{
-      padding: 16, background: C.surfaceAlt, borderRadius: 3,
+      padding: 16, background: C.surfaceAlt, borderRadius: 6,
       border: `1px solid ${C.border}`, fontFamily: FONT,
     }}>
       <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 12 }}>
@@ -219,7 +219,7 @@ export default function GoogleSheetsToolConfig({ agentId, existingTool, onCancel
       </div>
 
       {error && (
-        <div style={{ padding: '8px 12px', borderRadius: 3, marginBottom: 12,
+        <div style={{ padding: '8px 12px', borderRadius: 6, marginBottom: 12,
           background: '#FCEBEB', color: '#A32D2D', border: '1px solid #FBC8C8', fontSize: 12 }}>
           {error}
         </div>
@@ -283,7 +283,7 @@ export default function GoogleSheetsToolConfig({ agentId, existingTool, onCancel
           {OPS.map(o => (
             <label key={o.key} style={{
               display: 'flex', alignItems: 'flex-start', gap: 10,
-              padding: '10px 12px', borderRadius: 3,
+              padding: '10px 12px', borderRadius: 6,
               border: ops.includes(o.key) ? `1.5px solid ${C.primary}` : `1px solid ${C.border}`,
               background: ops.includes(o.key) ? '#FEF1F1' : C.cardBg,
               cursor: 'pointer',
@@ -311,14 +311,14 @@ export default function GoogleSheetsToolConfig({ agentId, existingTool, onCancel
 }
 
 const cancelBtn = {
-  padding: '8px 14px', borderRadius: 3,
+  padding: '8px 14px', borderRadius: 6,
   border: `1px solid ${C.border}`, background: C.cardBg,
   color: C.text, fontSize: 12, fontFamily: FONT, fontWeight: 600,
   cursor: 'pointer',
 };
 const saveBtn = (busy) => ({
   display: 'flex', alignItems: 'center', gap: 6,
-  padding: '8px 16px', borderRadius: 3,
+  padding: '8px 16px', borderRadius: 6,
   border: 'none', background: C.primary, color: '#fff',
   fontSize: 12, fontFamily: FONT, fontWeight: 700,
   cursor: busy ? 'wait' : 'pointer', opacity: busy ? 0.7 : 1,
@@ -328,7 +328,7 @@ const saveBtn = (busy) => ({
 // was connected without drive.readonly — so its existing sheets can't be listed.
 function ReconnectCard({ account, onReconnect, reconnecting }) {
   return (
-    <div style={{ padding: 14, borderRadius: 3, background: C.cardBg, border: `1px dashed ${C.border}` }}>
+    <div style={{ padding: 14, borderRadius: 6, background: C.cardBg, border: `1px dashed ${C.border}` }}>
       <div style={{ display: 'flex', alignItems: 'center', gap: 8, color: C.text, fontWeight: 700, fontSize: 12.5, marginBottom: 6 }}>
         <AlertCircle size={14} color="#B45309" /> Can’t list this account’s spreadsheets
       </div>
@@ -343,7 +343,7 @@ function ReconnectCard({ account, onReconnect, reconnecting }) {
         disabled={reconnecting}
         style={{
           display: 'inline-flex', alignItems: 'center', gap: 6,
-          padding: '9px 14px', borderRadius: 3, border: 'none',
+          padding: '9px 14px', borderRadius: 6, border: 'none',
           background: C.primary, color: '#fff', fontSize: 12.5, fontFamily: FONT, fontWeight: 700,
           cursor: reconnecting ? 'wait' : 'pointer', opacity: reconnecting ? 0.7 : 1,
         }}

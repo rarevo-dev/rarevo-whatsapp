@@ -16,7 +16,7 @@ export function PhoneFrame({ children, headerTitle = 'Your Business', headerSubt
       width: 278,
       height,
       background: 'linear-gradient(155deg, #D8D8DE 0%, #A6A6AD 30%, #82828A 58%, #BFBFC5 82%, #6E6E76 100%)',
-      borderRadius: 3,
+      borderRadius: 6,
       padding: 3.5,
       boxShadow: '0 22px 50px rgba(0,0,0,.28), 0 4px 10px rgba(0,0,0,.10), inset 0 0 0 0.5px rgba(255,255,255,.55), inset 0 -2px 4px rgba(0,0,0,.18)',
       position: 'relative',
@@ -30,8 +30,8 @@ export function PhoneFrame({ children, headerTitle = 'Your Business', headerSubt
       <div style={{ position: 'absolute', right: 0, top: 130, width: 3, height: 64, background: 'linear-gradient(270deg,#4A4A50,#6B6B72)', borderRadius: '0 3px 3px 0' }} />
       <div style={{ position: 'absolute', right: 0, top: 208, width: 3, height: 38, background: 'linear-gradient(270deg,#4A4A50,#6B6B72)', borderRadius: '0 3px 3px 0' }} />
 
-      <div style={{ background: '#000', borderRadius: 3, padding: 2, flex: 1, minHeight: 0, display: 'flex', flexDirection: 'column', boxShadow: 'inset 0 0 0 0.5px rgba(255,255,255,.12)' }}>
-        <div style={{ flex: 1, minHeight: 0, position: 'relative', borderRadius: 3, overflow: 'hidden', display: 'flex', flexDirection: 'column', background: '#075E54' }}>
+      <div style={{ background: '#000', borderRadius: 6, padding: 2, flex: 1, minHeight: 0, display: 'flex', flexDirection: 'column', boxShadow: 'inset 0 0 0 0.5px rgba(255,255,255,.12)' }}>
+        <div style={{ flex: 1, minHeight: 0, position: 'relative', borderRadius: 6, overflow: 'hidden', display: 'flex', flexDirection: 'column', background: '#075E54' }}>
 
           {/* Status bar */}
           <div style={{ position: 'absolute', top: 0, left: 0, right: 0, height: 46, padding: '14px 28px 0', display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', color: '#fff', zIndex: 5, fontFamily: "-apple-system, 'SF Pro Display', system-ui, sans-serif", fontWeight: 600, fontSize: 14, letterSpacing: '-.01em', pointerEvents: 'none' }}>
@@ -60,7 +60,7 @@ export function PhoneFrame({ children, headerTitle = 'Your Business', headerSubt
           </div>
 
           {/* Dynamic Island */}
-          <div style={{ position: 'absolute', top: 11, left: '50%', transform: 'translateX(-50%)', width: 108, height: 32, background: '#000', borderRadius: 3, zIndex: 6, boxShadow: 'inset 0 0 0 0.5px rgba(255,255,255,.08), 0 0 0 0.5px #000' }}>
+          <div style={{ position: 'absolute', top: 11, left: '50%', transform: 'translateX(-50%)', width: 108, height: 32, background: '#000', borderRadius: 6, zIndex: 6, boxShadow: 'inset 0 0 0 0.5px rgba(255,255,255,.08), 0 0 0 0.5px #000' }}>
             <div style={{ position: 'absolute', top: 11, right: 14, width: 9, height: 9, borderRadius: '50%', background: '#1a1a1d', boxShadow: 'inset 0 0 0 1px #050505, inset 0 0 4px rgba(80,120,200,.3)' }} />
           </div>
 
@@ -101,11 +101,11 @@ export function PhoneFrame({ children, headerTitle = 'Your Business', headerSubt
           {inputBar ? (
             <div style={{ background: 'var(--c-hover)', flexShrink: 0, position: 'relative' }}>
               {inputBar}
-              <div style={{ position: 'absolute', bottom: 6, left: '50%', transform: 'translateX(-50%)', width: 110, height: 4, background: '#111', borderRadius: 3, opacity: .85, pointerEvents: 'none' }} />
+              <div style={{ position: 'absolute', bottom: 6, left: '50%', transform: 'translateX(-50%)', width: 110, height: 4, background: '#111', borderRadius: 6, opacity: .85, pointerEvents: 'none' }} />
             </div>
           ) : (
             <div style={{ background: 'var(--c-hover)', padding: '7px 9px 22px', display: 'flex', alignItems: 'center', gap: 6, flexShrink: 0, position: 'relative' }}>
-              <div style={{ flex: 1, background: 'var(--c-cardBg)', borderRadius: 3, padding: '6px 12px', fontSize: 10, color: 'var(--c-textMuted)', border: '1px solid var(--c-border)' }}>
+              <div style={{ flex: 1, background: 'var(--c-cardBg)', borderRadius: 6, padding: '6px 12px', fontSize: 10, color: 'var(--c-textMuted)', border: '1px solid var(--c-border)' }}>
                 Message
               </div>
               <div style={{ width: 28, height: 28, background: '#25D366', borderRadius: '50%', display: 'flex', alignItems: 'center', justifyContent: 'center', color: '#fff', flexShrink: 0, boxShadow: '0 1px 2px rgba(0,0,0,.15)' }}>
@@ -114,7 +114,7 @@ export function PhoneFrame({ children, headerTitle = 'Your Business', headerSubt
                   <polygon points="22,2 15,22 11,13 2,9 22,2" fill="currentColor" stroke="none"/>
                 </svg>
               </div>
-              <div style={{ position: 'absolute', bottom: 6, left: '50%', transform: 'translateX(-50%)', width: 110, height: 4, background: '#111', borderRadius: 3, opacity: .85 }} />
+              <div style={{ position: 'absolute', bottom: 6, left: '50%', transform: 'translateX(-50%)', width: 110, height: 4, background: '#111', borderRadius: 6, opacity: .85 }} />
             </div>
           )}
         </div>
@@ -129,7 +129,7 @@ export default function WhatsAppPreview({ template, minHeight = 280, emptyText =
     return (
       <PhoneFrame headerTitle="Your Business" headerSubtitle="online" minHeight={minHeight}>
         <div style={{ display: 'flex', justifyContent: 'center', marginBottom: 8 }}>
-          <span style={{ background: '#E1F2FA', color: '#3C6678', fontSize: 9, padding: '2px 9px', borderRadius: 3, fontWeight: 600 }}>TODAY</span>
+          <span style={{ background: '#E1F2FA', color: '#3C6678', fontSize: 9, padding: '2px 9px', borderRadius: 6, fontWeight: 600 }}>TODAY</span>
         </div>
         <div style={{ flex: 1, display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', padding: 20, textAlign: 'center' }}>
           <div style={{ fontSize: 26, marginBottom: 6, opacity: 0.4 }}>💬</div>
@@ -144,7 +144,7 @@ export default function WhatsAppPreview({ template, minHeight = 280, emptyText =
   return (
     <PhoneFrame headerTitle="Your Business" headerSubtitle="online" minHeight={minHeight}>
       <div style={{ display: 'flex', justifyContent: 'center', marginBottom: 8 }}>
-        <span style={{ background: '#E1F2FA', color: '#3C6678', fontSize: 9, padding: '2px 9px', borderRadius: 3, fontWeight: 600 }}>TODAY</span>
+        <span style={{ background: '#E1F2FA', color: '#3C6678', fontSize: 9, padding: '2px 9px', borderRadius: 6, fontWeight: 600 }}>TODAY</span>
       </div>
       <div style={{ marginLeft: 'auto', maxWidth: '88%', minWidth: '55%' }}>
         <div style={{ background: '#DCF8C6', borderRadius: buttons.length > 0 ? '7.5px 7.5px 0 0' : '7.5px 7.5px 0 7.5px', padding: '6px 7px 5px 9px', boxShadow: '0 1px 0.5px rgba(11,20,26,.13)', position: 'relative', marginRight: buttons.length > 0 ? 0 : 8 }}>
@@ -193,13 +193,13 @@ export function BroadcastMessagePreview({ messageType, body, url, mediaLibraryId
         <img
           src={previewUrl}
           alt={selected.name || 'Image'}
-          style={{ width: '100%', borderRadius: 3, display: 'block', marginBottom: caption ? 6 : 0 }}
+          style={{ width: '100%', borderRadius: 6, display: 'block', marginBottom: caption ? 6 : 0 }}
         />
       );
     }
     if (messageType === 'video') {
       return (
-        <div style={{ position: 'relative', width: '100%', borderRadius: 3, overflow: 'hidden', marginBottom: caption ? 6 : 0 }}>
+        <div style={{ position: 'relative', width: '100%', borderRadius: 6, overflow: 'hidden', marginBottom: caption ? 6 : 0 }}>
           <img
             src={previewUrl}
             alt={selected.name || 'Video'}
@@ -229,7 +229,7 @@ export function BroadcastMessagePreview({ messageType, body, url, mediaLibraryId
     if (messageType === 'document') {
       return (
         <div style={{ display: 'flex', alignItems: 'center', gap: 8, padding: '6px 0' }}>
-          <div style={{ width: 36, height: 36, borderRadius: 3, background: 'var(--c-chatPanel)', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+          <div style={{ width: 36, height: 36, borderRadius: 6, background: 'var(--c-chatPanel)', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
             <svg width="18" height="18" viewBox="0 0 24 24" fill="none"><path d="M14 2H6c-1.1 0-1.99.9-1.99 2L4 20c0 1.1.89 2 1.99 2H18c1.1 0 2-.9 2-2V8l-6-6zm2 16H8v-2h8v2zm0-4H8v-2h8v2zm-3-5V3.5L18.5 9H13z" fill="#667781"/></svg>
           </div>
           <div style={{ flex: 1, minWidth: 0 }}>

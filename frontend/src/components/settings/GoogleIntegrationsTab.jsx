@@ -124,7 +124,7 @@ export default function GoogleIntegrationsTab() {
         {banner && (
           <div style={{
             display: 'flex', alignItems: 'center', gap: 10,
-            padding: '10px 14px', borderRadius: 3, marginBottom: 16,
+            padding: '10px 14px', borderRadius: 6, marginBottom: 16,
             background: banner.kind === 'ok' ? '#ECFDF5' : '#FCEBEB',
             color: banner.kind === 'ok' ? '#065F46' : '#A32D2D',
             border: `1px solid ${banner.kind === 'ok' ? '#A7F3D0' : '#FBC8C8'}`,
@@ -137,7 +137,7 @@ export default function GoogleIntegrationsTab() {
 
         {error && (
           <div style={{
-            padding: '10px 14px', borderRadius: 3, marginBottom: 16,
+            padding: '10px 14px', borderRadius: 6, marginBottom: 16,
             background: '#FCEBEB', color: '#A32D2D',
             border: '1px solid #FBC8C8', fontSize: 13, fontFamily: FONT,
           }}>
@@ -149,7 +149,7 @@ export default function GoogleIntegrationsTab() {
 
         {creds && !canManage && configured === false && (
           <div style={{
-            padding: 20, borderRadius: 3, background: C.cardBg,
+            padding: 20, borderRadius: 6, background: C.cardBg,
             border: `1px solid ${C.border}`, marginBottom: 20, fontFamily: FONT,
             display: 'flex', alignItems: 'center', gap: 10,
           }}>
@@ -205,7 +205,7 @@ function Header({ onRefresh, loading }) {
         title="Refresh"
         style={{
           display: 'flex', alignItems: 'center', gap: 6,
-          padding: '8px 12px', borderRadius: 3,
+          padding: '8px 12px', borderRadius: 6,
           border: `1px solid ${C.border}`, background: C.cardBg,
           color: C.text, fontSize: 12, fontFamily: FONT, fontWeight: 600,
           cursor: loading ? 'wait' : 'pointer', opacity: loading ? 0.6 : 1,
@@ -286,14 +286,14 @@ function CredentialsCard({ creds, onSaved }) {
   return (
     <div style={{
       background: C.cardBg, border: `1px solid ${C.border}`,
-      borderRadius: 3, padding: 20, marginBottom: 20, fontFamily: FONT,
+      borderRadius: 6, padding: 20, marginBottom: 20, fontFamily: FONT,
     }}>
       <div style={{ display: 'flex', alignItems: 'center', gap: 10, marginBottom: 12 }}>
         <Key size={16} color={C.primary} />
         <div style={{ fontWeight: 600, fontSize: 14, color: C.text }}>Google API credentials</div>
         {configured
-          ? <span style={{ fontSize: 11, padding: '2px 8px', background: '#dcfce7', color: '#15803d', borderRadius: 3, fontWeight: 700, letterSpacing: '.02em' }}>SAVED</span>
-          : <span style={{ fontSize: 11, padding: '2px 8px', background: '#fef9c3', color: '#854d0e', borderRadius: 3, fontWeight: 700, letterSpacing: '.02em' }}>REQUIRED</span>}
+          ? <span style={{ fontSize: 11, padding: '2px 8px', background: '#dcfce7', color: '#15803d', borderRadius: 6, fontWeight: 700, letterSpacing: '.02em' }}>SAVED</span>
+          : <span style={{ fontSize: 11, padding: '2px 8px', background: '#fef9c3', color: '#854d0e', borderRadius: 6, fontWeight: 700, letterSpacing: '.02em' }}>REQUIRED</span>}
       </div>
 
       <div style={{ fontSize: 12, color: C.textSecondary, marginBottom: 14, lineHeight: 1.6 }}>
@@ -327,7 +327,7 @@ function CredentialsCard({ creds, onSaved }) {
 
       {err && (
         <div style={{
-          padding: '8px 12px', borderRadius: 3, margin: '0 0 12px',
+          padding: '8px 12px', borderRadius: 6, margin: '0 0 12px',
           background: '#FCEBEB', color: '#A32D2D', border: '1px solid #FBC8C8', fontSize: 12,
         }}>
           {err}
@@ -335,7 +335,7 @@ function CredentialsCard({ creds, onSaved }) {
       )}
       {okMsg && (
         <div style={{
-          padding: '8px 12px', borderRadius: 3, margin: '0 0 12px',
+          padding: '8px 12px', borderRadius: 6, margin: '0 0 12px',
           background: '#ECFDF5', color: '#065F46', border: '1px solid #A7F3D0', fontSize: 12,
         }}>
           {okMsg}
@@ -385,7 +385,7 @@ function CredentialsCard({ creds, onSaved }) {
 function ConnectCard({ onConnect, connecting, hasAccounts }) {
   return (
     <div style={{
-      padding: 18, borderRadius: 3, background: C.cardBg,
+      padding: 18, borderRadius: 6, background: C.cardBg,
       border: `1px solid ${C.border}`, marginBottom: 20,
       display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 16,
       fontFamily: FONT,
@@ -403,7 +403,7 @@ function ConnectCard({ onConnect, connecting, hasAccounts }) {
         disabled={connecting}
         style={{
           display: 'flex', alignItems: 'center', gap: 8,
-          padding: '10px 16px', borderRadius: 3,
+          padding: '10px 16px', borderRadius: 6,
           background: C.primary, color: '#fff', border: 'none',
           fontSize: 13, fontFamily: FONT, fontWeight: 700,
           cursor: connecting ? 'wait' : 'pointer',
@@ -423,7 +423,7 @@ function AccountsList({ accounts, loading, onDelete }) {
   if (accounts.length === 0) {
     return (
       <div style={{
-        padding: 24, borderRadius: 3,
+        padding: 24, borderRadius: 6,
         background: 'var(--c-surfaceAlt)', border: `1px dashed ${C.border}`,
         textAlign: 'center', fontSize: 13, color: C.textSecondary, fontFamily: FONT,
       }}>
@@ -438,7 +438,7 @@ function AccountsList({ accounts, loading, onDelete }) {
           key={a.id}
           style={{
             display: 'flex', alignItems: 'center', justifyContent: 'space-between',
-            padding: '14px 16px', background: C.cardBg, borderRadius: 3,
+            padding: '14px 16px', background: C.cardBg, borderRadius: 6,
             border: `1px solid ${C.border}`, fontFamily: FONT,
           }}
         >
@@ -461,7 +461,7 @@ function AccountsList({ accounts, loading, onDelete }) {
             title="Disconnect"
             style={{
               display: 'flex', alignItems: 'center', gap: 6,
-              padding: '7px 10px', borderRadius: 3,
+              padding: '7px 10px', borderRadius: 6,
               border: '1px solid #FBC8C8', background: '#fff',
               color: C.primary, fontSize: 12, fontFamily: FONT, fontWeight: 600,
               cursor: 'pointer',
@@ -492,7 +492,7 @@ function ScopeChips({ scopes }) {
           title={s}
           style={{
             fontSize: 10, fontWeight: 600,
-            padding: '3px 8px', borderRadius: 3,
+            padding: '3px 8px', borderRadius: 6,
             background: 'var(--c-surfaceAlt)',
             border: `1px solid ${C.border}`,
             color: C.textSecondary,
@@ -541,7 +541,7 @@ function labelStyle() {
 function inputStyle() {
   return {
     width: '100%', padding: '9px 11px',
-    border: `1px solid ${C.border}`, borderRadius: 3,
+    border: `1px solid ${C.border}`, borderRadius: 6,
     fontSize: 13, fontFamily: FONT, color: C.text, background: C.cardBg,
     outline: 'none', boxSizing: 'border-box',
   };
@@ -551,7 +551,7 @@ function btnPrimary(disabled) {
   return {
     display: 'inline-flex', alignItems: 'center', gap: 6,
     padding: '8px 14px', background: disabled ? '#b0b0aa' : C.primary,
-    color: '#fff', border: 0, borderRadius: 3, fontSize: 13, fontWeight: 600,
+    color: '#fff', border: 0, borderRadius: 6, fontSize: 13, fontWeight: 600,
     fontFamily: FONT, cursor: disabled ? 'not-allowed' : 'pointer',
   };
 }
@@ -560,7 +560,7 @@ function btnSecondary() {
   return {
     display: 'inline-flex', alignItems: 'center', gap: 6,
     padding: '8px 12px', background: C.cardBg, color: C.text,
-    border: `1px solid ${C.border}`, borderRadius: 3, fontSize: 13, fontWeight: 500,
+    border: `1px solid ${C.border}`, borderRadius: 6, fontSize: 13, fontWeight: 500,
     fontFamily: FONT, cursor: 'pointer',
   };
 }

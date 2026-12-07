@@ -107,7 +107,7 @@ function MediaFailed({ Icon, label, error, onRetry, status }) {
           onClick={onRetry}
           style={{
             fontSize: 11, padding: '3px 8px', border: '1px solid var(--c-border)',
-            background: 'var(--c-cardBg)', borderRadius: 3, cursor: 'pointer',
+            background: 'var(--c-cardBg)', borderRadius: 6, cursor: 'pointer',
             fontFamily: FONT, color: C.text,
           }}
         >Retry</button>
@@ -471,7 +471,7 @@ export default function MessageBubble({ message, isOutgoing, senderAvatarUrl, co
                   src={mediaSrc}
                   alt="Image"
                   onClick={() => setLightboxOpen(true)}
-                  style={{ maxWidth: 240, maxHeight: 300, borderRadius: 3, cursor: 'pointer', display: 'block' }}
+                  style={{ maxWidth: 240, maxHeight: 300, borderRadius: 6, cursor: 'pointer', display: 'block' }}
                 />
               ),
             })}
@@ -487,7 +487,7 @@ export default function MessageBubble({ message, isOutgoing, senderAvatarUrl, co
             {renderMediaShell({
               Icon: Video, label: 'Video', kind: 'video',
               children: (
-                <video controls preload="metadata" style={{ maxWidth: 240, maxHeight: 300, borderRadius: 3, display: 'block' }}>
+                <video controls preload="metadata" style={{ maxWidth: 240, maxHeight: 300, borderRadius: 6, display: 'block' }}>
                   <source src={mediaSrc} type={message.media_mime_type || 'video/mp4'} />
                 </video>
               ),
@@ -542,7 +542,7 @@ export default function MessageBubble({ message, isOutgoing, senderAvatarUrl, co
                 style={{
                   display: 'flex', alignItems: 'center', gap: 10, padding: '8px 6px',
                   textDecoration: 'none', color: C.text, minWidth: 220,
-                  border: '1px solid var(--c-border)', borderRadius: 3, background: 'var(--c-hover)',
+                  border: '1px solid var(--c-border)', borderRadius: 6, background: 'var(--c-hover)',
                 }}
               >
                 <FileText size={28} color={C.purple} />
@@ -627,7 +627,7 @@ export default function MessageBubble({ message, isOutgoing, senderAvatarUrl, co
               ) : (
                 <div style={{
                   display: 'flex', alignItems: 'center', gap: 6, marginBottom: 6,
-                  padding: '6px 8px', borderRadius: 3, background: 'rgba(0,0,0,0.04)',
+                  padding: '6px 8px', borderRadius: 6, background: 'rgba(0,0,0,0.04)',
                   color: C.textSecondary, fontSize: 11, fontFamily: FONT,
                 }}>
                   <HeaderMediaIcon size={14} /> {String(tm.header_type).charAt(0) + String(tm.header_type).slice(1).toLowerCase()} header
@@ -796,7 +796,7 @@ export default function MessageBubble({ message, isOutgoing, senderAvatarUrl, co
                 display: 'flex', flexDirection: 'column', gap: 1,
                 borderLeft: `3px solid ${quotedAccent}`,
                 background: 'rgba(0,0,0,0.05)',
-                borderRadius: 3, padding: '4px 8px', marginBottom: 4,
+                borderRadius: 6, padding: '4px 8px', marginBottom: 4,
                 cursor: 'pointer', maxWidth: '100%', overflow: 'hidden',
               }}
             >
@@ -836,7 +836,7 @@ export default function MessageBubble({ message, isOutgoing, senderAvatarUrl, co
             <div style={{
               position: 'absolute', bottom: -11, [isOutgoing ? 'left' : 'right']: 6,
               display: 'flex', alignItems: 'center', gap: 1,
-              background: 'var(--c-cardBg)', border: `1px solid ${C.border}`, borderRadius: 3,
+              background: 'var(--c-cardBg)', border: `1px solid ${C.border}`, borderRadius: 6,
               padding: '1px 4px', boxShadow: '0 1px 2px rgba(0,0,0,0.12)',
               fontSize: 12, lineHeight: '15px', zIndex: 2, whiteSpace: 'nowrap',
             }}>
@@ -853,7 +853,7 @@ export default function MessageBubble({ message, isOutgoing, senderAvatarUrl, co
           <div onClick={() => setMenu(null)} style={{ position: 'fixed', inset: 0, zIndex: 300 }} />
           <div style={{
             position: 'fixed', left: menu.x, top: menu.y, width: MENU_W,
-            background: 'var(--c-cardBg)', border: `1px solid ${C.border}`, borderRadius: 3,
+            background: 'var(--c-cardBg)', border: `1px solid ${C.border}`, borderRadius: 6,
             boxShadow: C.shadowLg, zIndex: 301, overflow: 'hidden', fontFamily: FONT,
           }}>
             {showReactionBar && (
@@ -885,7 +885,7 @@ export default function MessageBubble({ message, isOutgoing, senderAvatarUrl, co
       {/* Message info modal */}
       {infoOpen && (
         <div onClick={() => setInfoOpen(false)} style={{ position: 'fixed', inset: 0, background: 'rgba(0,0,0,.35)', zIndex: 320, display: 'flex', alignItems: 'center', justifyContent: 'center', padding: 20 }}>
-          <div onClick={e => e.stopPropagation()} style={{ background: 'var(--c-cardBg)', borderRadius: 3, boxShadow: C.shadowLg, width: 'min(380px,100%)', fontFamily: FONT, overflow: 'hidden' }}>
+          <div onClick={e => e.stopPropagation()} style={{ background: 'var(--c-cardBg)', borderRadius: 6, boxShadow: C.shadowLg, width: 'min(380px,100%)', fontFamily: FONT, overflow: 'hidden' }}>
             <div style={{ padding: '14px 16px', borderBottom: `1px solid ${C.border}`, fontWeight: 700, fontSize: 15, color: C.text }}>Message info</div>
             <div style={{ padding: 16, display: 'flex', flexDirection: 'column', gap: 11, fontSize: 13 }}>
               <InfoRow label="Direction" value={isOutgoing ? 'Sent by you' : 'Received'} />
@@ -900,7 +900,7 @@ export default function MessageBubble({ message, isOutgoing, senderAvatarUrl, co
               {starred && <InfoRow label="Starred" value="Yes" />}
             </div>
             <div style={{ padding: '10px 16px', borderTop: `1px solid ${C.border}`, textAlign: 'right' }}>
-              <button onClick={() => setInfoOpen(false)} style={{ border: 'none', background: C.primary, color: '#fff', borderRadius: 3, padding: '7px 16px', cursor: 'pointer', fontFamily: FONT, fontSize: 13, fontWeight: 600 }}>Close</button>
+              <button onClick={() => setInfoOpen(false)} style={{ border: 'none', background: C.primary, color: '#fff', borderRadius: 6, padding: '7px 16px', cursor: 'pointer', fontFamily: FONT, fontSize: 13, fontWeight: 600 }}>Close</button>
             </div>
           </div>
         </div>
@@ -920,7 +920,7 @@ export default function MessageBubble({ message, isOutgoing, senderAvatarUrl, co
           <img
             src={mediaSrc}
             alt="Full size"
-            style={{ maxWidth: '90vw', maxHeight: '90vh', borderRadius: 3 }}
+            style={{ maxWidth: '90vw', maxHeight: '90vh', borderRadius: 6 }}
             onClick={e => e.stopPropagation()}
           />
         </div>

@@ -75,7 +75,7 @@ export default function AiAgentBuilderPage({ user, navigate }) {
       />
 
       {error && (
-        <div style={{ padding: '10px 16px', margin: '12px 24px 0', borderRadius: 3,
+        <div style={{ padding: '10px 16px', margin: '12px 24px 0', borderRadius: 6,
           background: '#FCEBEB', color: '#A32D2D', border: '1px solid #FBC8C8',
           fontSize: 13 }}>
           {error}
@@ -134,7 +134,7 @@ function Header({ editing, onBack, onNew, onImport, importing, agentCount, canEd
             title="Import an agent from a .json export file"
             style={{
               display: 'flex', alignItems: 'center', gap: 8,
-              padding: '9px 14px', borderRadius: 3,
+              padding: '9px 14px', borderRadius: 6,
               border: `1px solid ${C.border}`, background: C.cardBg,
               color: C.text, cursor: importing ? 'wait' : 'pointer',
               fontSize: 13, fontFamily: FONT, fontWeight: 600, opacity: importing ? 0.6 : 1,
@@ -146,7 +146,7 @@ function Header({ editing, onBack, onNew, onImport, importing, agentCount, canEd
             onClick={onNew}
             style={{
               display: 'flex', alignItems: 'center', gap: 8,
-              padding: '9px 14px', borderRadius: 3, border: 'none',
+              padding: '9px 14px', borderRadius: 6, border: 'none',
               background: C.primary, color: '#fff', cursor: 'pointer',
               fontSize: 13, fontFamily: FONT, fontWeight: 700,
             }}
@@ -159,7 +159,7 @@ function Header({ editing, onBack, onNew, onImport, importing, agentCount, canEd
         <button
           onClick={onBack}
           style={{
-            padding: '9px 14px', borderRadius: 3,
+            padding: '9px 14px', borderRadius: 6,
             border: `1px solid ${C.border}`, background: C.cardBg,
             color: C.text, cursor: 'pointer',
             fontSize: 13, fontFamily: FONT, fontWeight: 600,

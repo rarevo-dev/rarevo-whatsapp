@@ -63,7 +63,7 @@ function StatusBadge({ status, size = 'sm' }) {
   return (
     <span style={{
       display: 'inline-flex', alignItems: 'center', gap: 5,
-      padding: isSmall ? '2px 8px' : '4px 12px', borderRadius: 3,
+      padding: isSmall ? '2px 8px' : '4px 12px', borderRadius: 6,
       background: meta.bg, color: meta.color,
       fontSize: isSmall ? 10 : 12, fontWeight: 700, fontFamily: FONT, whiteSpace: 'nowrap',
     }}>
@@ -78,7 +78,7 @@ function MessageStatusBadge({ status }) {
   return (
     <span style={{
       display: 'inline-flex', alignItems: 'center', gap: 4,
-      padding: '1px 7px', borderRadius: 3,
+      padding: '1px 7px', borderRadius: 6,
       background: meta.bg, color: meta.color,
       fontSize: 10, fontWeight: 700, fontFamily: FONT, whiteSpace: 'nowrap',
       border: `1px solid ${meta.color}22`,
@@ -127,7 +127,7 @@ function ApiDataBlock({ title, data, mono = false }) {
   return (
     <div style={{ marginBottom: 14 }}>
       <div style={{ fontSize: 10, fontWeight: 700, color: C.t6, textTransform: 'uppercase', letterSpacing: '.08em', marginBottom: 8 }}>{title}</div>
-      <div style={{ background: C.innerBg, borderRadius: 3, padding: '10px 12px' }}>
+      <div style={{ background: C.innerBg, borderRadius: 6, padding: '10px 12px' }}>
         {typeof data === 'object' && !Array.isArray(data)
           ? Object.entries(data).map(([k, v]) => {
               if (v === null || v === undefined) return null;
@@ -135,7 +135,7 @@ function ApiDataBlock({ title, data, mono = false }) {
                 return (
                   <div key={k} style={{ marginBottom: 6 }}>
                     <div style={{ fontSize: 10, fontWeight: 700, color: C.t4, marginBottom: 2, textTransform: 'capitalize' }}>{k.replace(/_/g, ' ')}</div>
-                    <pre style={{ margin: 0, padding: 6, background: '#fff', borderRadius: 3, border: `1px solid ${C.innerBorder}`, fontSize: 9, fontFamily: MONO, color: C.t3, lineHeight: 1.4, overflow: 'auto', maxHeight: 120 }}>
+                    <pre style={{ margin: 0, padding: 6, background: '#fff', borderRadius: 6, border: `1px solid ${C.innerBorder}`, fontSize: 9, fontFamily: MONO, color: C.t3, lineHeight: 1.4, overflow: 'auto', maxHeight: 120 }}>
                       {JSON.stringify(v, null, 2)}
                     </pre>
                   </div>
@@ -200,7 +200,7 @@ function NodeDetailPanel({ step, onClose }) {
 
         {/* WhatsApp Delivery Status — PROMINENT */}
         {(isTrigger || isMessage) && waStatus && (
-          <div style={{ background: C.greenBg, border: `1px solid ${C.green}33`, borderRadius: 3, padding: '12px 14px', marginBottom: 14 }}>
+          <div style={{ background: C.greenBg, border: `1px solid ${C.green}33`, borderRadius: 6, padding: '12px 14px', marginBottom: 14 }}>
             <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 6 }}>
               <span style={{ fontSize: 10, fontWeight: 700, color: C.green, textTransform: 'uppercase', letterSpacing: '.08em' }}>WhatsApp Status</span>
               <MessageStatusBadge status={waStatus} />
@@ -215,7 +215,7 @@ function NodeDetailPanel({ step, onClose }) {
         )}
 
         {/* Timing */}
-        <div style={{ background: C.innerBg, borderRadius: 3, padding: '10px 12px', marginBottom: 14 }}>
+        <div style={{ background: C.innerBg, borderRadius: 6, padding: '10px 12px', marginBottom: 14 }}>
           <DataRow label="Started" value={formatDateTime(step.started_at)} />
           <DataRow label="Completed" value={formatDateTime(step.completed_at)} />
           <DataRow label="Duration" value={formatDuration(step.started_at, step.completed_at)} />
@@ -235,7 +235,7 @@ function NodeDetailPanel({ step, onClose }) {
         {isMessage && (
           <div style={{ marginBottom: 14 }}>
             <div style={{ fontSize: 10, fontWeight: 700, color: C.t6, textTransform: 'uppercase', letterSpacing: '.08em', marginBottom: 8 }}>Message Details</div>
-            <div style={{ background: C.innerBg, borderRadius: 3, padding: '10px 12px' }}>
+            <div style={{ background: C.innerBg, borderRadius: 6, padding: '10px 12px' }}>
               <DataRow label="Mode" value={output.mode} />
               {output.templateName && <DataRow label="Template" value={output.templateName} />}
               {output.templateCategory && <DataRow label="Category" value={output.templateCategory} />}
@@ -243,7 +243,7 @@ function NodeDetailPanel({ step, onClose }) {
               {output.resolvedBody && (
                 <div style={{ marginTop: 8 }}>
                   <div style={{ fontSize: 11, color: C.t5, fontWeight: 500, marginBottom: 4 }}>Resolved Body</div>
-                  <div style={{ fontSize: 11, color: C.t2, fontFamily: FONT, background: '#fff', borderRadius: 3, padding: 8, border: `1px solid ${C.innerBorder}`, lineHeight: 1.5, whiteSpace: 'pre-wrap' }}>
+                  <div style={{ fontSize: 11, color: C.t2, fontFamily: FONT, background: '#fff', borderRadius: 6, padding: 8, border: `1px solid ${C.innerBorder}`, lineHeight: 1.5, whiteSpace: 'pre-wrap' }}>
                     {output.resolvedBody}
                   </div>
                 </div>
@@ -266,7 +266,7 @@ function NodeDetailPanel({ step, onClose }) {
         {step.node_type === 'condition' && (
           <div style={{ marginBottom: 14 }}>
             <div style={{ fontSize: 10, fontWeight: 700, color: C.t6, textTransform: 'uppercase', letterSpacing: '.08em', marginBottom: 8 }}>Condition Result</div>
-            <div style={{ background: C.innerBg, borderRadius: 3, padding: '10px 12px' }}>
+            <div style={{ background: C.innerBg, borderRadius: 6, padding: '10px 12px' }}>
               <DataRow label="Matched" value={output.matched ? 'Yes' : 'No'} />
               <DataRow label="Match Mode" value={output.matchMode} />
               <DataRow label="Rules Evaluated" value={output.rulesEvaluated} />
@@ -278,7 +278,7 @@ function NodeDetailPanel({ step, onClose }) {
         {step.node_type === 'action' && output.results && (
           <div style={{ marginBottom: 14 }}>
             <div style={{ fontSize: 10, fontWeight: 700, color: C.t6, textTransform: 'uppercase', letterSpacing: '.08em', marginBottom: 8 }}>Actions</div>
-            <div style={{ background: C.innerBg, borderRadius: 3, padding: '10px 12px' }}>
+            <div style={{ background: C.innerBg, borderRadius: 6, padding: '10px 12px' }}>
               {output.results.map((r, i) => (
                 <DataRow key={i} label={r.kind} value={r.value || r.status} />
               ))}
@@ -288,7 +288,7 @@ function NodeDetailPanel({ step, onClose }) {
 
         {/* Error */}
         {step.error_message && (
-          <div style={{ background: C.redBg, border: `1px solid #F4C9C9`, borderRadius: 3, padding: 10, marginBottom: 14 }}>
+          <div style={{ background: C.redBg, border: `1px solid #F4C9C9`, borderRadius: 6, padding: 10, marginBottom: 14 }}>
             <div style={{ fontSize: 11, fontWeight: 700, color: C.red, marginBottom: 4 }}>Error</div>
             <div style={{ fontSize: 11, color: C.red, fontFamily: FONT }}>{step.error_message}</div>
           </div>
@@ -299,7 +299,7 @@ function NodeDetailPanel({ step, onClose }) {
           <details>
             <summary style={{ fontSize: 11, fontWeight: 700, color: C.t5, cursor: 'pointer', fontFamily: FONT }}>Raw Output JSON</summary>
             <pre style={{
-              margin: '8px 0 0', padding: 10, background: C.innerBg, borderRadius: 3,
+              margin: '8px 0 0', padding: 10, background: C.innerBg, borderRadius: 6,
               fontSize: 10, fontFamily: MONO, color: C.t3, lineHeight: 1.5, overflow: 'auto', maxHeight: 200,
             }}>
               {JSON.stringify(output, null, 2)}
@@ -312,7 +312,7 @@ function NodeDetailPanel({ step, onClose }) {
           <details>
             <summary style={{ fontSize: 11, fontWeight: 700, color: C.t5, cursor: 'pointer', fontFamily: FONT }}>Raw Input JSON</summary>
             <pre style={{
-              margin: '8px 0 0', padding: 10, background: C.innerBg, borderRadius: 3,
+              margin: '8px 0 0', padding: 10, background: C.innerBg, borderRadius: 6,
               fontSize: 10, fontFamily: MONO, color: C.t3, lineHeight: 1.5, overflow: 'auto', maxHeight: 200,
             }}>
               {JSON.stringify(input, null, 2)}
@@ -357,7 +357,7 @@ function FilterBar({ filters, onChange, onApply, onReset }) {
                 value={startDate}
                 onChange={e => onChange({ ...filters, startDate: e.target.value })}
                 style={{
-                  width: '100%', padding: '6px 8px', borderRadius: 3,
+                  width: '100%', padding: '6px 8px', borderRadius: 6,
                   border: `1.5px solid ${C.cardBorder}`, fontSize: 11, fontFamily: FONT,
                   background: '#fff', color: C.t2, outline: 'none',
                 }}
@@ -370,7 +370,7 @@ function FilterBar({ filters, onChange, onApply, onReset }) {
                 value={endDate}
                 onChange={e => onChange({ ...filters, endDate: e.target.value })}
                 style={{
-                  width: '100%', padding: '6px 8px', borderRadius: 3,
+                  width: '100%', padding: '6px 8px', borderRadius: 6,
                   border: `1.5px solid ${C.cardBorder}`, fontSize: 11, fontFamily: FONT,
                   background: '#fff', color: C.t2, outline: 'none',
                 }}
@@ -427,7 +427,7 @@ function FilterBar({ filters, onChange, onApply, onReset }) {
             <button
               onClick={onApply}
               style={{
-                flex: 1, padding: '7px 0', borderRadius: 3,
+                flex: 1, padding: '7px 0', borderRadius: 6,
                 background: C.t1, color: '#fff', border: 'none',
                 fontSize: 12, fontWeight: 700, fontFamily: FONT, cursor: 'pointer',
               }}
@@ -437,7 +437,7 @@ function FilterBar({ filters, onChange, onApply, onReset }) {
             <button
               onClick={onReset}
               style={{
-                flex: 1, padding: '7px 0', borderRadius: 3,
+                flex: 1, padding: '7px 0', borderRadius: 6,
                 background: '#fff', color: C.t3, border: `1.5px solid ${C.cardBorder}`,
                 fontSize: 12, fontWeight: 700, fontFamily: FONT, cursor: 'pointer',
               }}
@@ -482,7 +482,7 @@ function ExecutionListItem({ ex, isSelected, onClick, onCancel, cancelling }) {
             title="Stop this execution"
             style={{
               display: 'inline-flex', alignItems: 'center', gap: 4,
-              padding: '2px 8px', borderRadius: 3,
+              padding: '2px 8px', borderRadius: 6,
               border: `1px solid ${C.red}`, background: '#fff', color: C.red,
               cursor: cancelling ? 'wait' : 'pointer', fontSize: 10, fontWeight: 700, fontFamily: FONT,
             }}
@@ -672,7 +672,7 @@ export default function AutomationExecutions({ automation, onBack, hideTopBar, i
           <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
             {selectedExecution && selectedExecution.status === 'failed' && (
               <button onClick={() => handleRetry(selectedExecution.id)} disabled={retrying} title="Run again from the block that failed"
-                style={{ display: 'flex', alignItems: 'center', gap: 6, padding: '6px 12px', borderRadius: 3, border: `1.5px solid ${C.cardBorder}`, background: '#fff',
+                style={{ display: 'flex', alignItems: 'center', gap: 6, padding: '6px 12px', borderRadius: 6, border: `1.5px solid ${C.cardBorder}`, background: '#fff',
                   color: C.t1, cursor: retrying ? 'wait' : 'pointer', fontSize: 12, fontWeight: 700, fontFamily: FONT }}>
                 {retrying ? 'Retrying…' : 'Retry from failed block'}
               </button>
@@ -684,7 +684,7 @@ export default function AutomationExecutions({ automation, onBack, hideTopBar, i
                 title="Stop this execution"
                 style={{
                   display: 'flex', alignItems: 'center', gap: 6,
-                  padding: '6px 12px', borderRadius: 3,
+                  padding: '6px 12px', borderRadius: 6,
                   border: `1.5px solid ${C.red}`, background: '#fff', color: C.red,
                   cursor: cancellingId === selectedExecution.id ? 'wait' : 'pointer',
                   fontSize: 12, fontWeight: 700, fontFamily: FONT,
@@ -700,7 +700,7 @@ export default function AutomationExecutions({ automation, onBack, hideTopBar, i
                 <button
                   onClick={loadExecutions}
                   style={{
-                    width: 30, height: 30, borderRadius: 3,
+                    width: 30, height: 30, borderRadius: 6,
                     border: `1.5px solid ${C.cardBorder}`, background: '#fff',
                     cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center',
                     color: C.t4,
@@ -766,7 +766,7 @@ export default function AutomationExecutions({ automation, onBack, hideTopBar, i
                 onClick={() => setPage(p => Math.max(1, p - 1))}
                 disabled={page <= 1}
                 style={{
-                  padding: '4px 10px', borderRadius: 3, border: `1.5px solid ${C.cardBorder}`,
+                  padding: '4px 10px', borderRadius: 6, border: `1.5px solid ${C.cardBorder}`,
                   background: '#fff', fontSize: 11, fontFamily: FONT, fontWeight: 600,
                   color: page <= 1 ? C.t6 : C.t2, cursor: page <= 1 ? 'not-allowed' : 'pointer',
                 }}
@@ -780,7 +780,7 @@ export default function AutomationExecutions({ automation, onBack, hideTopBar, i
                 onClick={() => setPage(p => Math.min(totalPages, p + 1))}
                 disabled={page >= totalPages}
                 style={{
-                  padding: '4px 10px', borderRadius: 3, border: `1.5px solid ${C.cardBorder}`,
+                  padding: '4px 10px', borderRadius: 6, border: `1.5px solid ${C.cardBorder}`,
                   background: '#fff', fontSize: 11, fontFamily: FONT, fontWeight: 600,
                   color: page >= totalPages ? C.t6 : C.t2, cursor: page >= totalPages ? 'not-allowed' : 'pointer',
                 }}

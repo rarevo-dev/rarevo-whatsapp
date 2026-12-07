@@ -189,7 +189,7 @@ export default function LoginGate({ onLogin }) {
                 style={{
                   width: '100%',
                   padding: '11px 14px',
-                  borderRadius: 3,
+                  borderRadius: 6,
                   border: `1.5px solid ${C.border}`,
                   fontSize: 14,
                   fontFamily: FONT,
@@ -223,7 +223,7 @@ export default function LoginGate({ onLogin }) {
                   style={{
                     width: '100%',
                     padding: '11px 38px 11px 14px',
-                    borderRadius: 3,
+                    borderRadius: 6,
                     border: `1.5px solid ${C.border}`,
                     fontSize: 14,
                     fontFamily: FONT,
@@ -260,7 +260,7 @@ export default function LoginGate({ onLogin }) {
               <div style={{
                 background: C.primaryLight,
                 color: '#A32D2D',
-                borderRadius: 3,
+                borderRadius: 6,
                 padding: '10px 14px',
                 fontSize: 13,
                 marginBottom: 16,
@@ -276,7 +276,7 @@ export default function LoginGate({ onLogin }) {
               style={{
                 width: '100%',
                 padding: '12px',
-                borderRadius: 3,
+                borderRadius: 6,
                 border: 'none',
                 background: C.primary,
                 color: '#fff',

@@ -46,7 +46,7 @@ const INDUSTRIES = ['Retail', 'E-commerce', 'Real estate', 'Education', 'Healthc
 /* ───────────────────────── small UI kit ───────────────────────── */
 
 const btn = (kind = 'ghost', extra = {}) => ({
-  height: 36, padding: '0 14px', borderRadius: 3, fontFamily: FONT, fontSize: 13, fontWeight: 600,
+  height: 36, padding: '0 14px', borderRadius: 6, fontFamily: FONT, fontSize: 13, fontWeight: 600,
   cursor: 'pointer', display: 'inline-flex', alignItems: 'center', justifyContent: 'center', gap: 7,
   border: kind === 'primary' ? 'none' : `1.5px solid ${C.border}`,
   background: kind === 'primary' ? C.primary : kind === 'danger' ? '#DC2626' : C.cardBg,
@@ -54,7 +54,7 @@ const btn = (kind = 'ghost', extra = {}) => ({
 });
 
 const inputStyle = {
-  width: '100%', height: 38, borderRadius: 3, border: `1.5px solid ${C.border}`, padding: '0 11px',
+  width: '100%', height: 38, borderRadius: 6, border: `1.5px solid ${C.border}`, padding: '0 11px',
   fontFamily: FONT, fontSize: 13, background: C.cardBg, color: C.text, boxSizing: 'border-box', outline: 'none',
 };
 
@@ -80,7 +80,7 @@ function Modal({ title, subtitle, onClose, children, footer, width = 560 }) {
       display: 'flex', alignItems: 'center', justifyContent: 'center', padding: 16,
     }}>
       <div role="dialog" aria-modal="true" style={{
-        width: '100%', maxWidth: width, maxHeight: '92vh', background: C.cardBg, borderRadius: 3,
+        width: '100%', maxWidth: width, maxHeight: '92vh', background: C.cardBg, borderRadius: 6,
         boxShadow: C.shadowLg, display: 'flex', flexDirection: 'column', fontFamily: FONT, overflow: 'hidden',
       }}>
         <div style={{ padding: '18px 22px 14px', borderBottom: `1px solid ${C.border}`, display: 'flex', alignItems: 'flex-start', gap: 12 }}>
@@ -100,16 +100,16 @@ function Modal({ title, subtitle, onClose, children, footer, width = 560 }) {
 function Notice({ kind = 'error', children }) {
   const s = kind === 'error' ? { bg: '#FEF2F2', fg: '#B91C1C', bd: '#FECACA' }
     : kind === 'ok' ? { bg: '#ECFDF5', fg: '#047857', bd: '#A7F3D0' } : { bg: '#FFFBEB', fg: '#92400E', bd: '#FDE68A' };
-  return <div style={{ background: s.bg, color: s.fg, border: `1px solid ${s.bd}`, borderRadius: 3, padding: '9px 12px', fontSize: 12.5, marginBottom: 12, lineHeight: 1.45 }}>{children}</div>;
+  return <div style={{ background: s.bg, color: s.fg, border: `1px solid ${s.bd}`, borderRadius: 6, padding: '9px 12px', fontSize: 12.5, marginBottom: 12, lineHeight: 1.45 }}>{children}</div>;
 }
 
 function Avatar({ b, size = 44 }) {
   if (b.logoUrl) {
-    return <img src={b.logoUrl} alt="" style={{ width: size, height: size, borderRadius: 3, objectFit: 'cover', flexShrink: 0 }} onError={e => { e.currentTarget.style.display = 'none'; }} />;
+    return <img src={b.logoUrl} alt="" style={{ width: size, height: size, borderRadius: 6, objectFit: 'cover', flexShrink: 0 }} onError={e => { e.currentTarget.style.display = 'none'; }} />;
   }
   return (
     <div style={{
-      width: size, height: size, borderRadius: 3, background: avatarColor(b.name), color: '#fff', flexShrink: 0,
+      width: size, height: size, borderRadius: 6, background: avatarColor(b.name), color: '#fff', flexShrink: 0,
       display: 'flex', alignItems: 'center', justifyContent: 'center', fontWeight: 800, fontSize: size * 0.36, fontFamily: FONT,
     }}>{initials(b.name)}</div>
   );
@@ -274,7 +274,7 @@ function AddBusinessWizard({ onClose, onCreated, onAddAnother, canPickTeam }) {
           : <button style={btn('primary')} onClick={create} disabled={busy}>{busy ? <Loader2 size={14} className="spin" /> : <Check size={15} />} Create business</button>}
       </>}>
       <div style={{ display: 'flex', gap: 6, marginBottom: 18 }}>
-        {STEPS.map((s, i) => <div key={s} style={{ flex: 1, height: 4, borderRadius: 3, background: i <= step ? C.primary : C.border }} />)}
+        {STEPS.map((s, i) => <div key={s} style={{ flex: 1, height: 4, borderRadius: 6, background: i <= step ? C.primary : C.border }} />)}
       </div>
       {error && <Notice>{error}</Notice>}
 
@@ -331,7 +331,7 @@ function AddBusinessWizard({ onClose, onCreated, onAddAnother, canPickTeam }) {
               <div style={{ fontSize: 12, fontWeight: 600, marginBottom: 6 }}>Start from</div>
               {[{ id: '', name: 'Blank "hi" greeting', description: 'A simple hi → greeting flow you can edit.' }, ...templates].map(t => (
                 <div key={t.id} onClick={() => setTemplateId(String(t.id))} style={{
-                  border: `1.5px solid ${String(templateId) === String(t.id) ? C.primary : C.border}`, borderRadius: 3,
+                  border: `1.5px solid ${String(templateId) === String(t.id) ? C.primary : C.border}`, borderRadius: 6,
                   padding: '9px 12px', marginBottom: 7, cursor: 'pointer', background: String(templateId) === String(t.id) ? C.primaryLight : C.cardBg,
                 }}>
                   <div style={{ fontSize: 13, fontWeight: 700 }}>{t.name}</div>
@@ -350,7 +350,7 @@ function AddBusinessWizard({ onClose, onCreated, onAddAnother, canPickTeam }) {
             <>
               <div style={{ fontSize: 12, fontWeight: 600, marginBottom: 6 }}>Team members who can work on this business</div>
               <div style={{ fontSize: 11.5, color: C.textMuted, marginBottom: 8 }}>Admins always have access to every business.</div>
-              <div style={{ maxHeight: 150, overflowY: 'auto', border: `1px solid ${C.border}`, borderRadius: 3, marginBottom: 16 }}>
+              <div style={{ maxHeight: 150, overflowY: 'auto', border: `1px solid ${C.border}`, borderRadius: 6, marginBottom: 16 }}>
                 {users.length === 0 && <div style={{ padding: 12, fontSize: 12.5, color: C.textMuted }}>No non-admin team members yet (add them in Settings → Users).</div>}
                 {users.map(u => (
                   <label key={u.id} style={{ display: 'flex', alignItems: 'center', gap: 9, padding: '8px 12px', fontSize: 13, cursor: 'pointer', borderBottom: `1px solid ${C.border}` }}>
@@ -362,7 +362,7 @@ function AddBusinessWizard({ onClose, onCreated, onAddAnother, canPickTeam }) {
             </>
           )}
           <div style={{ fontSize: 13, fontWeight: 700, marginBottom: 8 }}>Review</div>
-          <div style={{ border: `1px solid ${C.border}`, borderRadius: 3, padding: '4px 14px', fontSize: 13 }}>
+          <div style={{ border: `1px solid ${C.border}`, borderRadius: 6, padding: '4px 14px', fontSize: 13 }}>
             {[
               ['Business', details.name || '—'],
               ['Industry', details.industry || '—'],
@@ -485,8 +485,8 @@ function ConnectWhatsAppModal({ biz, onClose, onSaved }) {
             <div style={{ marginBottom: 16 }}>
               <div style={{ fontSize: 12, fontWeight: 700, marginBottom: 6 }}>Connected numbers</div>
               {detail.accounts.map(a => (
-                <div key={a.id} style={{ display: 'flex', alignItems: 'center', gap: 10, border: `1px solid ${C.border}`, borderRadius: 3, padding: '8px 12px', marginBottom: 6, fontSize: 13 }}>
-                  <span style={{ width: 8, height: 8, borderRadius: 3, background: (HEALTH[a.healthStatus] || HEALTH.unknown).color }} />
+                <div key={a.id} style={{ display: 'flex', alignItems: 'center', gap: 10, border: `1px solid ${C.border}`, borderRadius: 6, padding: '8px 12px', marginBottom: 6, fontSize: 13 }}>
+                  <span style={{ width: 8, height: 8, borderRadius: 6, background: (HEALTH[a.healthStatus] || HEALTH.unknown).color }} />
                   <div style={{ flex: 1 }}><b>{a.displayPhoneNumber ? `+${a.displayPhoneNumber}` : a.displayName}</b>
                     <div style={{ fontSize: 11.5, color: C.textMuted }}>{a.isDefault ? 'Default · ' : ''}{(HEALTH[a.healthStatus] || HEALTH.unknown).label} · token {a.tokenMasked}</div>
                     {a.lastErrorMessage && ['invalid_token', 'unknown_error'].includes(a.healthStatus) && (
@@ -540,7 +540,7 @@ function TeamAccessModal({ biz, onClose, onSaved }) {
     <Modal title={`Team access · ${biz.name}`} subtitle="Choose which team members can open this business" onClose={onClose}
       footer={<><button style={btn('ghost')} onClick={onClose}>Cancel</button><button style={btn('primary')} onClick={save} disabled={busy}>Save access</button></>}>
       {error && <Notice>{error}</Notice>}
-      <div style={{ border: `1px solid ${C.border}`, borderRadius: 3 }}>
+      <div style={{ border: `1px solid ${C.border}`, borderRadius: 6 }}>
         {users.map(u => (
           <div key={u.id} style={{ display: 'flex', alignItems: 'center', gap: 10, padding: '9px 12px', borderBottom: `1px solid ${C.border}`, fontSize: 13 }}>
             <input type="checkbox" disabled={u.role === 'admin'} checked={u.role === 'admin' || sel[u.id] != null}
@@ -581,7 +581,7 @@ function AutomationModal({ biz, onClose, onSaved, onOpen }) {
       <Field label="Automation name"><input style={inputStyle} value={name} onChange={e => setName(e.target.value)} autoFocus /></Field>
       <div style={{ fontSize: 12, fontWeight: 600, marginBottom: 6 }}>Start from</div>
       {[{ id: '', name: 'Blank greeting', description: 'hi → greeting message' }, ...templates].map(t => (
-        <div key={t.id} onClick={() => setTemplateId(String(t.id))} style={{ border: `1.5px solid ${String(templateId) === String(t.id) ? C.primary : C.border}`, borderRadius: 3, padding: '9px 12px', marginBottom: 7, cursor: 'pointer' }}>
+        <div key={t.id} onClick={() => setTemplateId(String(t.id))} style={{ border: `1.5px solid ${String(templateId) === String(t.id) ? C.primary : C.border}`, borderRadius: 6, padding: '9px 12px', marginBottom: 7, cursor: 'pointer' }}>
           <div style={{ fontSize: 13, fontWeight: 700 }}>{t.name}</div><div style={{ fontSize: 12, color: C.textSecondary }}>{t.description}</div>
         </div>
       ))}
@@ -692,7 +692,7 @@ function CrmModal({ biz, onClose, onChanged }) {
           <CopyBox label="API URL" value={d.apiUrl} />
           <SecretBox label="API key" value={d.apiKey} />
           <SecretBox label="API password" value={d.apiPassword} hint="Enter the API URL, key and password in the CRM's “Connect Rarevo” screen." />
-          <div style={{ background: C.surfaceAlt, border: `1px solid ${C.border}`, borderRadius: 3, padding: '10px 12px', fontSize: 12, color: C.textSecondary, lineHeight: 1.6 }}>
+          <div style={{ background: C.surfaceAlt, border: `1px solid ${C.border}`, borderRadius: 6, padding: '10px 12px', fontSize: 12, color: C.textSecondary, lineHeight: 1.6 }}>
             <b style={{ color: C.text }}>For the CRM developer</b> — send two headers on every GET request:<br />
             <code>Authorization: Bearer &lt;API key&gt;</code> · <code>X-Api-Password: &lt;API password&gt;</code><br />
             <code>GET /contacts</code> (leads, paged) · <code>/contacts/:number</code> · <code>/contacts/:number/messages</code> · <code>/summary</code> · <code>/ping</code>
@@ -719,14 +719,14 @@ function CardMenu({ items, onClose }) {
   }, [onClose]);
   return (
     <div ref={ref} style={{
-      position: 'absolute', top: 38, right: 10, zIndex: 20, width: 214, background: C.cardBg, borderRadius: 3,
+      position: 'absolute', top: 38, right: 10, zIndex: 20, width: 214, background: C.cardBg, borderRadius: 6,
       border: `1px solid ${C.border}`, boxShadow: C.shadowMd, padding: 5, fontFamily: FONT,
     }}>
       {items.filter(Boolean).map((it, i) => it.divider
         ? <div key={i} style={{ height: 1, background: C.border, margin: '4px 0' }} />
         : (
           <div key={it.label} onClick={() => { onClose(); it.onClick(); }} style={{
-            display: 'flex', alignItems: 'center', gap: 9, padding: '8px 10px', borderRadius: 3, fontSize: 13, cursor: 'pointer',
+            display: 'flex', alignItems: 'center', gap: 9, padding: '8px 10px', borderRadius: 6, fontSize: 13, cursor: 'pointer',
             color: it.danger ? '#DC2626' : C.text, fontWeight: 500,
           }} onMouseEnter={e => e.currentTarget.style.background = C.hover} onMouseLeave={e => e.currentTarget.style.background = 'transparent'}>
             <it.Icon size={14} />{it.label}
@@ -738,12 +738,12 @@ function CardMenu({ items, onClose }) {
 
 function ArchivedCard({ b, onAction }) {
   return (
-    <div style={{ border: `1px solid ${C.border}`, borderRadius: 3, background: C.cardBg, padding: 18, opacity: .95 }}>
+    <div style={{ border: `1px solid ${C.border}`, borderRadius: 6, background: C.cardBg, padding: 18, opacity: .95 }}>
       <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
         <Avatar b={b} size={40} />
         <div style={{ flex: 1, minWidth: 0 }}>
           <div style={{ fontWeight: 800, fontSize: 15 }}>{b.name}</div>
-          <span style={{ fontSize: 11, fontWeight: 700, color: '#6B7280', background: '#F3F4F6', padding: '2px 8px', borderRadius: 3 }}>Archived</span>
+          <span style={{ fontSize: 11, fontWeight: 700, color: '#6B7280', background: '#F3F4F6', padding: '2px 8px', borderRadius: 6 }}>Archived</span>
         </div>
       </div>
       <div style={{ fontSize: 12, color: C.textMuted, margin: '12px 0' }}>Hidden from the dashboard. Its data is kept until you delete it permanently.</div>
@@ -795,12 +795,12 @@ function BusinessCard({ b, isAdmin, onOpen, onAction, storage }) {
     isAdmin && { label: 'Delete permanently', Icon: Trash2, danger: true, onClick: () => onAction('deletePermanent', b) },
   ];
   return (
-    <div style={{
-      position: 'relative', background: C.cardBg, border: `1px solid ${C.border}`, borderRadius: 3, padding: 16,
+    <div className="rv-card" style={{
+      position: 'relative', background: C.cardBg, border: `1px solid ${C.border}`, borderRadius: 6, padding: 16,
       boxShadow: C.shadowSm, display: 'flex', flexDirection: 'column', gap: 12, fontFamily: FONT, opacity: b.status === 'paused' ? 0.82 : 1,
     }}>
       <button aria-label="More actions" onClick={() => setMenu(m => !m)} style={{
-        position: 'absolute', top: 10, right: 10, width: 30, height: 30, borderRadius: 3, border: 'none', background: menu ? C.hover : 'transparent', cursor: 'pointer',
+        position: 'absolute', top: 10, right: 10, width: 30, height: 30, borderRadius: 6, border: 'none', background: menu ? C.hover : 'transparent', cursor: 'pointer',
         display: 'flex', alignItems: 'center', justifyContent: 'center', color: C.textSecondary,
       }}><MoreVertical size={17} /></button>
       {menu && <CardMenu items={items} onClose={() => setMenu(false)} />}
@@ -810,18 +810,18 @@ function BusinessCard({ b, isAdmin, onOpen, onAction, storage }) {
         <div style={{ minWidth: 0 }}>
           <div style={{ fontSize: 15, fontWeight: 800, color: C.text, letterSpacing: '-.01em', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{b.name}</div>
           <div style={{ display: 'flex', gap: 6, alignItems: 'center', marginTop: 3 }}>
-            <span style={{ fontSize: 11, fontWeight: 700, background: st.bg, color: st.fg, padding: '2px 8px', borderRadius: 3 }}>{st.label}</span>
+            <span style={{ fontSize: 11, fontWeight: 700, background: st.bg, color: st.fg, padding: '2px 8px', borderRadius: 6 }}>{st.label}</span>
             {b.industry && <span style={{ fontSize: 11.5, color: C.textMuted }}>{b.industry}</span>}
           </div>
         </div>
       </div>
 
       {main ? (
-        <div style={{ display: 'flex', alignItems: 'center', gap: 8, background: C.surfaceAlt, borderRadius: 3, padding: '8px 10px', fontSize: 12.5 }}>
+        <div style={{ display: 'flex', alignItems: 'center', gap: 8, background: C.surfaceAlt, borderRadius: 6, padding: '8px 10px', fontSize: 12.5 }}>
           <Phone size={13} color={C.textSecondary} />
           <b style={{ flex: 1 }}>{main.displayPhoneNumber ? `+${main.displayPhoneNumber}` : main.displayName}{b.accounts.length > 1 ? ` (+${b.accounts.length - 1})` : ''}</b>
           <span title={main.lastErrorMessage || health.label} style={{ display: 'flex', alignItems: 'center', gap: 5, color: C.textSecondary, fontSize: 11.5 }}>
-            <span style={{ width: 8, height: 8, borderRadius: 3, background: health.color }} />{checking ? 'Checking…' : health.label}
+            <span style={{ width: 8, height: 8, borderRadius: 6, background: health.color }} />{checking ? 'Checking…' : health.label}
           </span>
           {main.healthStatus !== 'healthy' && (
             <button onClick={checkNow} disabled={checking} title="Ask Meta now whether this number works"
@@ -829,7 +829,7 @@ function BusinessCard({ b, isAdmin, onOpen, onAction, storage }) {
           )}
         </div>
       ) : (
-        <div style={{ display: 'flex', alignItems: 'center', gap: 8, background: '#FFFBEB', borderRadius: 3, padding: '8px 10px', fontSize: 12.5, color: '#92400E' }}>
+        <div style={{ display: 'flex', alignItems: 'center', gap: 8, background: '#FFFBEB', borderRadius: 6, padding: '8px 10px', fontSize: 12.5, color: '#92400E' }}>
           <AlertTriangle size={13} /><span style={{ flex: 1 }}>WhatsApp not connected</span>
           {isAdmin && <button onClick={() => onAction('whatsapp', b)} style={{ ...btn('ghost', { height: 26, padding: '0 9px', fontSize: 11.5 }) }}>Connect</button>}
         </div>
@@ -852,7 +852,7 @@ function BusinessCard({ b, isAdmin, onOpen, onAction, storage }) {
               <span style={{ flex: 1 }}>Sent today</span>
               <span>{fmt(used)}{lim ? ` / ${fmt(lim)}` : ' · no limit'}{hot ? ' · LIMIT REACHED' : ''}</span>
             </div>
-            {lim && <div style={{ height: 5, background: C.hover, borderRadius: 3, overflow: 'hidden' }}>
+            {lim && <div style={{ height: 5, background: C.hover, borderRadius: 6, overflow: 'hidden' }}>
               <div style={{ width: `${pct}%`, height: '100%', background: hot ? '#DC2626' : warn ? '#D97706' : '#16A34A' }} />
             </div>}
           </div>
@@ -1025,7 +1025,7 @@ export default function BusinessesPage({ user, onOpenBusiness, onNavigate }) {
   };
   const close = () => setModal(null);
   const Stat = ({ label, value, sub, warn }) => (
-    <div style={{ flex: 1, minWidth: 150, background: C.cardBg, border: `1px solid ${warn ? '#FCA5A5' : C.border}`, borderRadius: 3, padding: '12px 15px' }}>
+    <div style={{ flex: 1, minWidth: 150, background: C.cardBg, border: `1px solid ${warn ? '#FCA5A5' : C.border}`, borderRadius: 6, padding: '12px 15px' }}>
       <div style={{ fontSize: 11.5, color: C.textSecondary, fontWeight: 600 }}>{label}</div>
       <div style={{ fontSize: 24, fontWeight: 800, letterSpacing: '-.02em', color: warn ? '#B91C1C' : C.text }}>{value}</div>
       {sub && <div style={{ fontSize: 11, color: C.textMuted }}>{sub}</div>}
@@ -1092,10 +1092,10 @@ export default function BusinessesPage({ user, onOpenBusiness, onNavigate }) {
             : shown.map(b => <BusinessCard key={b.id} b={b} isAdmin={isAdmin} onOpen={onOpenBusiness} onAction={onAction} storage={storageMap[b.id]} />)}
           {isAdmin && page === 1 && !dq && filter === 'all' && (
             <div onClick={() => setModal({ type: 'add', k: Date.now() })} style={{
-              border: `2px dashed ${C.borderDark}`, borderRadius: 3, minHeight: 250, display: 'flex', flexDirection: 'column', gap: 8,
+              border: `2px dashed ${C.borderDark}`, borderRadius: 6, minHeight: 250, display: 'flex', flexDirection: 'column', gap: 8,
               alignItems: 'center', justifyContent: 'center', cursor: 'pointer', color: C.textSecondary, fontWeight: 700, fontSize: 14,
             }}>
-              <div style={{ width: 44, height: 44, borderRadius: 3, background: C.primaryLight, color: C.primary, display: 'flex', alignItems: 'center', justifyContent: 'center' }}><Plus size={22} /></div>
+              <div style={{ width: 44, height: 44, borderRadius: 6, background: C.primaryLight, color: C.primary, display: 'flex', alignItems: 'center', justifyContent: 'center' }}><Plus size={22} /></div>
               Add Business
               <div style={{ fontSize: 12, fontWeight: 500, color: C.textMuted }}>Details · WhatsApp · Automation</div>
             </div>

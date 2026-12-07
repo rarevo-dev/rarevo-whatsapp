@@ -11,14 +11,14 @@ const errMsg = (e) => {
 };
 
 const btn = (kind = 'ghost', extra = {}) => ({
-  height: 36, padding: '0 14px', borderRadius: 3, fontFamily: FONT, fontSize: 13, fontWeight: 600, cursor: 'pointer',
+  height: 36, padding: '0 14px', borderRadius: 6, fontFamily: FONT, fontSize: 13, fontWeight: 600, cursor: 'pointer',
   display: 'inline-flex', alignItems: 'center', justifyContent: 'center', gap: 7,
   border: kind === 'primary' || kind === 'danger' ? 'none' : `1.5px solid ${C.border}`,
   background: kind === 'primary' ? C.primary : kind === 'danger' ? '#DC2626' : C.cardBg,
   color: kind === 'primary' || kind === 'danger' ? '#fff' : C.text, ...extra,
 });
 const input = {
-  width: '100%', height: 38, borderRadius: 3, border: `1.5px solid ${C.border}`, padding: '0 11px', fontFamily: FONT,
+  width: '100%', height: 38, borderRadius: 6, border: `1.5px solid ${C.border}`, padding: '0 11px', fontFamily: FONT,
   fontSize: 13, background: C.cardBg, color: C.text, boxSizing: 'border-box', outline: 'none',
 };
 const Label = ({ children }) => <div style={{ fontSize: 12, fontWeight: 600, marginBottom: 5, color: C.text }}>{children}</div>;
@@ -79,7 +79,7 @@ function MemberModal({ member, businesses, catalog, onClose, onSaved }) {
 
   return (
     <div onMouseDown={e => { if (e.target === e.currentTarget) onClose(); }} style={{ position: 'fixed', inset: 0, background: 'rgba(15,15,16,.55)', zIndex: 1000, display: 'flex', alignItems: 'center', justifyContent: 'center', padding: 16 }}>
-      <div style={{ width: '100%', maxWidth: 620, maxHeight: '92vh', background: C.cardBg, borderRadius: 3, boxShadow: C.shadowLg, display: 'flex', flexDirection: 'column', fontFamily: FONT, overflow: 'hidden' }}>
+      <div style={{ width: '100%', maxWidth: 620, maxHeight: '92vh', background: C.cardBg, borderRadius: 6, boxShadow: C.shadowLg, display: 'flex', flexDirection: 'column', fontFamily: FONT, overflow: 'hidden' }}>
         <div style={{ padding: '16px 22px', borderBottom: `1px solid ${C.border}`, display: 'flex', alignItems: 'center' }}>
           <div style={{ flex: 1 }}>
             <div style={{ fontSize: 17, fontWeight: 800 }}>{editing ? 'Edit team member' : 'Add team member'}</div>
@@ -88,7 +88,7 @@ function MemberModal({ member, businesses, catalog, onClose, onSaved }) {
           <button onClick={onClose} aria-label="Close" style={{ ...btn('ghost'), width: 32, padding: 0, height: 32 }}><X size={16} /></button>
         </div>
         <div style={{ padding: '16px 22px', overflowY: 'auto', flex: 1 }}>
-          {error && <div style={{ background: '#FEF2F2', color: '#B91C1C', border: '1px solid #FECACA', borderRadius: 3, padding: '9px 12px', fontSize: 12.5, marginBottom: 12 }}>{error}</div>}
+          {error && <div style={{ background: '#FEF2F2', color: '#B91C1C', border: '1px solid #FECACA', borderRadius: 6, padding: '9px 12px', fontSize: 12.5, marginBottom: 12 }}>{error}</div>}
           <div style={{ display: 'flex', gap: 12, marginBottom: 12, flexWrap: 'wrap' }}>
             <div style={{ flex: 1, minWidth: 200 }}><Label>Name</Label><input style={input} value={name} onChange={e => setName(e.target.value)} placeholder="Full name" /></div>
             <div style={{ flex: 1, minWidth: 200 }}><Label>Login email (ID)</Label><input style={input} type="email" value={email} onChange={e => setEmail(e.target.value)} placeholder="member@rarevoindia.com" autoComplete="off" /></div>
@@ -112,7 +112,7 @@ function MemberModal({ member, businesses, catalog, onClose, onSaved }) {
             <button style={btn('ghost')} onClick={() => setAssign(prev => Object.fromEntries(businesses.map(b => [b.id, prev[b.id] || { role: defaultRole, grant: [], revoke: [] }])))}>All</button>
             <button style={btn('ghost')} onClick={() => setAssign({})}>None</button>
           </div>
-          <div style={{ border: `1px solid ${C.border}`, borderRadius: 3, maxHeight: 240, overflowY: 'auto' }}>
+          <div style={{ border: `1px solid ${C.border}`, borderRadius: 6, maxHeight: 240, overflowY: 'auto' }}>
             {shown.length === 0 && <div style={{ padding: 14, fontSize: 12.5, color: C.textMuted }}>No businesses found.</div>}
             {shown.map(b => {
               const a = assign[b.id]; const preset = catalog?.roles?.find(r => r.key === a?.role);
@@ -199,25 +199,25 @@ export default function TeamPage({ user, navigate }) {
         <button style={btn('primary', { height: 40, padding: '0 18px' })} onClick={() => setModal({})}><Plus size={16} /> Add member</button>
       </div>
 
-      {error && <div style={{ background: '#FEF2F2', color: '#B91C1C', border: '1px solid #FECACA', borderRadius: 3, padding: '9px 12px', fontSize: 12.5, marginBottom: 12 }}>{error}</div>}
+      {error && <div style={{ background: '#FEF2F2', color: '#B91C1C', border: '1px solid #FECACA', borderRadius: 6, padding: '9px 12px', fontSize: 12.5, marginBottom: 12 }}>{error}</div>}
       {!members && !error && <div style={{ color: C.textMuted, fontSize: 13 }}>Loading…</div>}
       {members && members.length === 0 && (
-        <div style={{ background: C.cardBg, border: `1px dashed ${C.border}`, borderRadius: 3, padding: 40, textAlign: 'center', color: C.textSecondary, fontSize: 14 }}>
+        <div style={{ background: C.cardBg, border: `1px dashed ${C.border}`, borderRadius: 6, padding: 40, textAlign: 'center', color: C.textSecondary, fontSize: 14 }}>
           No team members yet. Click <b>Add member</b> to create the first login.
         </div>
       )}
       <div style={{ display: 'grid', gap: 10 }}>
         {(members || []).map(m => (
-          <div key={m.id} style={{ background: C.cardBg, border: `1px solid ${C.border}`, borderRadius: 3, padding: '14px 16px', display: 'flex', gap: 14, alignItems: 'center', flexWrap: 'wrap', opacity: m.isActive ? 1 : 0.6 }}>
+          <div key={m.id} style={{ background: C.cardBg, border: `1px solid ${C.border}`, borderRadius: 6, padding: '14px 16px', display: 'flex', gap: 14, alignItems: 'center', flexWrap: 'wrap', opacity: m.isActive ? 1 : 0.6 }}>
             <div style={{ flex: 1, minWidth: 240 }}>
               <div style={{ fontWeight: 700, fontSize: 14.5 }}>{m.name} {!m.isActive && <span style={{ fontSize: 11, color: '#B91C1C', fontWeight: 600 }}>· disabled</span>}</div>
               <div style={{ fontSize: 12.5, color: C.textSecondary }}>{m.email}</div>
               <div style={{ fontSize: 11.5, color: C.textMuted, marginTop: 2 }}>{m.lastLoginAt ? `Last login ${relativeTime(m.lastLoginAt)}` : 'Never logged in'}{m.mustChangePassword ? ' · hasn\'t chosen their own password yet' : ''}</div>
             </div>
             <div style={{ flex: 2, minWidth: 240, display: 'flex', flexWrap: 'wrap', gap: 6 }}>
-              {m.assignments.length === 0 && <span style={{ fontSize: 12, color: '#92400E', background: '#FEF3C7', borderRadius: 3, padding: '3px 8px' }}>No business assigned</span>}
+              {m.assignments.length === 0 && <span style={{ fontSize: 12, color: '#92400E', background: '#FEF3C7', borderRadius: 6, padding: '3px 8px' }}>No business assigned</span>}
               {m.assignments.map(a => (
-                <span key={a.businessId} style={{ fontSize: 12, background: C.surfaceAlt, border: `1px solid ${C.border}`, borderRadius: 3, padding: '3px 8px', fontWeight: 600 }}>
+                <span key={a.businessId} style={{ fontSize: 12, background: C.surfaceAlt, border: `1px solid ${C.border}`, borderRadius: 6, padding: '3px 8px', fontWeight: 600 }}>
                   {nameOf(a.businessId)} <span style={{ fontWeight: 500, color: C.textSecondary }}>· {catalog?.roles?.find(r => r.key === a.role)?.label || a.role}{(a.grant.length || a.revoke.length) ? ' (custom)' : ''}</span>
                 </span>
               ))}

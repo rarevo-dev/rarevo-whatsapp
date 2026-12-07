@@ -5,13 +5,13 @@ import { User, MessageCircle, ArrowLeft, Trash2, Tag, Clock } from 'lucide-react
 import { api } from '../api.js';
 import { C, FONT } from '../constants.js';
 
-const card = { background: C.cardBg, border: `1px solid ${C.border}`, borderRadius: 3, boxShadow: C.shadowSm, fontFamily: FONT, padding: '12px 14px' };
-const btn = (k) => ({ height: 32, padding: '0 12px', borderRadius: 3, fontSize: 12.5, fontWeight: 700, cursor: 'pointer', fontFamily: FONT, display: 'inline-flex', alignItems: 'center', gap: 6,
+const card = { background: C.cardBg, border: `1px solid ${C.border}`, borderRadius: 6, boxShadow: C.shadowSm, fontFamily: FONT, padding: '12px 14px' };
+const btn = (k) => ({ height: 32, padding: '0 12px', borderRadius: 6, fontSize: 12.5, fontWeight: 700, cursor: 'pointer', fontFamily: FONT, display: 'inline-flex', alignItems: 'center', gap: 6,
   border: k === 'primary' ? 'none' : `1.5px solid ${C.border}`, background: k === 'primary' ? C.primary : C.cardBg, color: k === 'primary' ? '#fff' : C.text });
 const when = (t) => (t ? new Date(t).toLocaleString([], { day: '2-digit', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' }) : '—');
 const Pill = ({ children, tone = 'neutral' }) => {
   const t = { good: ['#DCFCE7', '#166534'], bad: ['#FEE2E2', '#991B1B'], warn: ['#FEF3C7', '#92400E'], info: ['#DBEAFE', '#1E40AF'], neutral: ['#F1F5F9', '#475569'] }[tone];
-  return <span style={{ background: t[0], color: t[1], fontWeight: 700, fontSize: 11, padding: '2px 7px', borderRadius: 3, whiteSpace: 'nowrap', textTransform: 'capitalize' }}>{children}</span>;
+  return <span style={{ background: t[0], color: t[1], fontWeight: 700, fontSize: 11, padding: '2px 7px', borderRadius: 6, whiteSpace: 'nowrap', textTransform: 'capitalize' }}>{children}</span>;
 };
 const toneOf = (s) => (/won|success|completed|read|delivered|sent|active|applied/i.test(s) ? 'good' : /fail|error|lost|stopped/i.test(s) ? 'bad' : /pending|paused|running|queued|new/i.test(s) ? 'warn' : 'neutral');
 function Section({ title, count, children, empty }) {
@@ -68,7 +68,7 @@ export default function CustomerPage({ phone, user, bizActions = [], navigate })
         </Section>
         <Section title="Notes" count={null}>
           {can('customers.edit') && <div style={{ display: 'flex', gap: 6, marginBottom: 6 }}>
-            <textarea aria-label="New note" rows={2} value={note} onChange={e => setNote(e.target.value)} placeholder="Add a note for your team…" style={{ flex: 1, border: `1.5px solid ${C.border}`, borderRadius: 3, padding: 7, fontFamily: FONT, fontSize: 12.5, resize: 'vertical', background: C.cardBg, color: C.text }} />
+            <textarea aria-label="New note" rows={2} value={note} onChange={e => setNote(e.target.value)} placeholder="Add a note for your team…" style={{ flex: 1, border: `1.5px solid ${C.border}`, borderRadius: 6, padding: 7, fontFamily: FONT, fontSize: 12.5, resize: 'vertical', background: C.cardBg, color: C.text }} />
             <button style={btn('primary')} disabled={!note.trim()} onClick={addNote}>Add</button></div>}
           {!d.notes.length ? <div style={{ fontSize: 12.5, color: C.textMuted }}>No notes yet.</div> : d.notes.map(n => (
             <Row key={n.id} left={<span style={{ whiteSpace: 'pre-wrap' }}>{n.body}</span>} sub={`${n.author || 'Someone'} · ${when(n.created_at)}`}

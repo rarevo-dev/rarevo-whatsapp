@@ -6,10 +6,10 @@ import { ListChecks, Plus, Trash2, X, Play, Square, RefreshCw, UserPlus, Clock, 
 import { api } from '../api.js';
 import { C, FONT } from '../constants.js';
 
-const card = { background: C.cardBg, border: `1px solid ${C.border}`, borderRadius: 3, boxShadow: C.shadowSm, fontFamily: FONT };
-const btn = (k = 'ghost') => ({ height: 34, padding: '0 12px', borderRadius: 3, fontSize: 12.5, fontWeight: 700, cursor: 'pointer', fontFamily: FONT, display: 'inline-flex', alignItems: 'center', gap: 6,
+const card = { background: C.cardBg, border: `1px solid ${C.border}`, borderRadius: 6, boxShadow: C.shadowSm, fontFamily: FONT };
+const btn = (k = 'ghost') => ({ height: 34, padding: '0 12px', borderRadius: 6, fontSize: 12.5, fontWeight: 700, cursor: 'pointer', fontFamily: FONT, display: 'inline-flex', alignItems: 'center', gap: 6,
   border: k === 'primary' ? 'none' : `1.5px solid ${k === 'danger' ? '#FCA5A5' : C.border}`, background: k === 'primary' ? C.primary : C.cardBg, color: k === 'primary' ? '#fff' : k === 'danger' ? '#B91C1C' : C.text });
-const inp = { border: `1.5px solid ${C.border}`, borderRadius: 3, padding: '7px 9px', fontSize: 13, fontFamily: FONT, background: C.cardBg, color: C.text, boxSizing: 'border-box' };
+const inp = { border: `1.5px solid ${C.border}`, borderRadius: 6, padding: '7px 9px', fontSize: 13, fontFamily: FONT, background: C.cardBg, color: C.text, boxSizing: 'border-box' };
 const lbl = { fontSize: 12, fontWeight: 700, color: C.textSecondary, display: 'block', margin: '10px 0 4px' };
 const th = { textAlign: 'left', padding: '8px 10px', position: 'sticky', top: 0, background: C.surfaceAlt, color: C.textSecondary, fontSize: 11.5, zIndex: 1, whiteSpace: 'nowrap' };
 const td = { padding: '7px 10px', verticalAlign: 'top', fontSize: 12.5, color: C.text };
@@ -17,7 +17,7 @@ const STATUSES = ['new', 'contacted', 'qualified', 'proposal', 'won', 'lost'];
 const DAYS = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
 const EN = { active: ['#DBEAFE', '#1E40AF'], completed: ['#DCFCE7', '#166534'], stopped: ['#F1F5F9', '#475569'], failed: ['#FEE2E2', '#991B1B'] };
 const fmt = (t) => (t ? new Date(t).toLocaleString([], { day: '2-digit', month: 'short', hour: '2-digit', minute: '2-digit' }) : '—');
-const Pill = ({ s }) => { const [bg, fg] = EN[s] || EN.stopped; return <span style={{ background: bg, color: fg, fontWeight: 700, fontSize: 11.5, padding: '2px 8px', borderRadius: 3, textTransform: 'capitalize' }}>{s}</span>; };
+const Pill = ({ s }) => { const [bg, fg] = EN[s] || EN.stopped; return <span style={{ background: bg, color: fg, fontWeight: 700, fontSize: 11.5, padding: '2px 8px', borderRadius: 6, textTransform: 'capitalize' }}>{s}</span>; };
 
 const blank = () => ({ name: '', active: true, trigger: 'manual', triggerSources: [], stopOnReply: true, stopOnStatus: ['won', 'lost'],
   workingHours: { enabled: true, start: '09:00', end: '19:00', days: [1, 2, 3, 4, 5, 6] },
@@ -70,7 +70,7 @@ function Editor({ initial, templates, onSaved, onClose }) {
       <label style={lbl}>Steps</label>
       <p style={{ margin: '0 0 6px', fontSize: 11.5, color: C.textMuted }}>The wait counts from the previous step (step 1: from enrolment). Free text only sends while the customer messaged in the last 24 hours; otherwise the approved template is used, so a template is required for messages that may go out later.</p>
       {s.steps.map((st, i) => (
-        <div key={i} style={{ border: `1px solid ${C.border}`, borderRadius: 3, padding: 10, marginBottom: 8, background: C.surfaceAlt }}>
+        <div key={i} style={{ border: `1px solid ${C.border}`, borderRadius: 6, padding: 10, marginBottom: 8, background: C.surfaceAlt }}>
           <div style={{ display: 'flex', gap: 8, alignItems: 'center', flexWrap: 'wrap' }}>
             <b style={{ fontSize: 12.5 }}>Step {i + 1}</b>
             <Clock size={13} color={C.textMuted} /> wait

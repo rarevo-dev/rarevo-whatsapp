@@ -257,7 +257,7 @@ export default function AgentEditor({ agentId, waAccounts, user, navigate, onDon
   return (
     <div style={{ padding: '24px 24px 80px', width: '100%', boxSizing: 'border-box', fontFamily: FONT }}>
       {error && (
-        <div style={{ padding: '10px 14px', borderRadius: 3, marginBottom: 16,
+        <div style={{ padding: '10px 14px', borderRadius: 6, marginBottom: 16,
           background: '#FCEBEB', color: '#A32D2D', border: '1px solid #FBC8C8', fontSize: 13 }}>
           {error}
         </div>
@@ -282,7 +282,7 @@ export default function AgentEditor({ agentId, waAccounts, user, navigate, onDon
             title="Download this agent as a JSON file you can import elsewhere"
             style={{
               display: 'inline-flex', alignItems: 'center', gap: 7,
-              padding: '9px 16px', borderRadius: 3,
+              padding: '9px 16px', borderRadius: 6,
               border: `1px solid ${C.border}`, background: C.cardBg,
               color: C.text, fontSize: 13, fontFamily: FONT, fontWeight: 600, whiteSpace: 'nowrap',
               cursor: exporting ? 'wait' : 'pointer', opacity: exporting ? 0.6 : 1,
@@ -298,7 +298,7 @@ export default function AgentEditor({ agentId, waAccounts, user, navigate, onDon
             title={!form.isActive && !hasModelSelected ? 'Connect & pick an AI model first' : (form.isActive ? 'Deactivate this agent' : 'Activate this agent')}
             style={{
               display: 'inline-flex', alignItems: 'center', gap: 8,
-              padding: '10px 20px', borderRadius: 3,
+              padding: '10px 20px', borderRadius: 6,
               border: form.isActive ? '1.5px solid #1D9E75' : 'none',
               background: form.isActive ? '#E1F5EE' : '#1D9E75',
               color: form.isActive ? '#0F6E56' : '#fff',
@@ -309,7 +309,7 @@ export default function AgentEditor({ agentId, waAccounts, user, navigate, onDon
           >
             {togglingLive
               ? <Loader2 size={14} style={{ animation: 'spin 1s linear infinite' }} />
-              : <span style={{ width: 8, height: 8, borderRadius: 3, background: form.isActive ? '#1D9E75' : '#fff' }} />}
+              : <span style={{ width: 8, height: 8, borderRadius: 6, background: form.isActive ? '#1D9E75' : '#fff' }} />}
             {togglingLive ? 'Saving…' : (form.isActive ? 'Live' : 'Go Live')}
           </button>
           </div>
@@ -361,7 +361,7 @@ export default function AgentEditor({ agentId, waAccounts, user, navigate, onDon
           {advancedOpen ? <ChevronUp size={14} /> : <ChevronDown size={14} />} Advanced settings
         </button>
         {advancedOpen && (
-          <div style={{ marginTop: 10, padding: '16px 20px', background: C.cardBg, borderRadius: 3, border: `1px solid ${C.border}` }}>
+          <div style={{ marginTop: 10, padding: '16px 20px', background: C.cardBg, borderRadius: 6, border: `1px solid ${C.border}` }}>
             <FieldRow>
               <Field label="Context window (messages)" info="How many recent messages from the chat are fed to the model on each turn. Higher = more memory, but costs more per reply.">
                 <input type="number" min={1} max={100}
@@ -501,7 +501,7 @@ export default function AgentEditor({ agentId, waAccounts, user, navigate, onDon
       )}
       {isCreate && (
         <Section title="Tools" subtitle="Save the agent first, then attach tools.">
-          <div style={{ padding: 16, background: C.surfaceAlt, borderRadius: 3, fontSize: 12, color: C.textSecondary }}>
+          <div style={{ padding: 16, background: C.surfaceAlt, borderRadius: 6, fontSize: 12, color: C.textSecondary }}>
             You'll be able to add tools after the initial save.
           </div>
         </Section>
@@ -526,7 +526,7 @@ export default function AgentEditor({ agentId, waAccounts, user, navigate, onDon
         {form.handoffEnabled && (
           <div style={{ marginTop: 14, display: 'flex', flexDirection: 'column', gap: 16 }}>
             <Field label="Hand off to (round-robin)" info="Conversations are assigned one-by-one across the people you pick here. The manual take-over button assigns to whoever clicks it.">
-              <div style={{ display: 'flex', flexDirection: 'column', gap: 6, maxHeight: 200, overflowY: 'auto', border: `1px solid ${C.border}`, borderRadius: 3, padding: 8 }}>
+              <div style={{ display: 'flex', flexDirection: 'column', gap: 6, maxHeight: 200, overflowY: 'auto', border: `1px solid ${C.border}`, borderRadius: 6, padding: 8 }}>
                 {bdaUsers.length === 0 && <div style={{ fontSize: 12, color: C.textMuted }}>No team members found.</div>}
                 {bdaUsers.map(u => {
                   const checked = form.handoffUserIds.map(String).includes(String(u.id));
@@ -632,7 +632,7 @@ export default function AgentEditor({ agentId, waAccounts, user, navigate, onDon
 function NotIntegratedCard({ onGo, saving, canGo }) {
   return (
     <div style={{
-      padding: 18, borderRadius: 3, background: 'var(--c-surfaceAlt)',
+      padding: 18, borderRadius: 6, background: 'var(--c-surfaceAlt)',
       border: `1px dashed ${C.border}`, fontFamily: FONT,
     }}>
       <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 6, color: C.text, fontWeight: 700, fontSize: 13 }}>
@@ -649,7 +649,7 @@ function NotIntegratedCard({ onGo, saving, canGo }) {
         disabled={saving || !canGo}
         style={{
           display: 'inline-flex', alignItems: 'center', gap: 6,
-          padding: '9px 14px', borderRadius: 3, border: 'none',
+          padding: '9px 14px', borderRadius: 6, border: 'none',
           background: C.primary, color: '#fff',
           fontSize: 13, fontFamily: FONT, fontWeight: 700,
           cursor: (saving || !canGo) ? 'not-allowed' : 'pointer',
@@ -664,7 +664,7 @@ function NotIntegratedCard({ onGo, saving, canGo }) {
 }
 
 const inputStyle = {
-  width: '100%', padding: '10px 12px', borderRadius: 3,
+  width: '100%', padding: '10px 12px', borderRadius: 6,
   border: `1px solid ${C.border}`, fontSize: 14, fontFamily: FONT,
   color: C.text, background: C.cardBg, outline: 'none',
   boxSizing: 'border-box',
@@ -672,7 +672,7 @@ const inputStyle = {
 
 function Section({ title, subtitle, children, rightSlot }) {
   return (
-    <div style={{ marginBottom: 28, padding: 20, background: C.cardBg, borderRadius: 3, border: `1px solid ${C.border}` }}>
+    <div style={{ marginBottom: 28, padding: 20, background: C.cardBg, borderRadius: 6, border: `1px solid ${C.border}` }}>
       <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 16, gap: 12 }}>
         <div style={{ display: 'flex', alignItems: 'center' }}>
           <span style={{ fontSize: 14, fontWeight: 700, color: C.text, letterSpacing: '-.01em' }}>{title}</span>
@@ -792,7 +792,7 @@ function Pill({ active, onClick, children }) {
   return (
     <button type="button" onClick={onClick}
       style={{
-        padding: '8px 14px', borderRadius: 3, cursor: 'pointer',
+        padding: '8px 14px', borderRadius: 6, cursor: 'pointer',
         border: `1.5px solid ${active ? C.primary : C.border}`,
         background: active ? '#FEF1F1' : C.cardBg,
         color: active ? C.primary : C.text,
@@ -816,7 +816,7 @@ function ActionBar({ isCreate, saving, onSave, onCancel, onDelete }) {
           style={{
             marginRight: 'auto',
             display: 'flex', alignItems: 'center', gap: 6,
-            padding: '10px 14px', borderRadius: 3,
+            padding: '10px 14px', borderRadius: 6,
             border: '1px solid #FBC8C8', background: '#fff',
             color: C.primary, fontSize: 13, fontFamily: FONT, fontWeight: 600,
             cursor: 'pointer',
@@ -826,7 +826,7 @@ function ActionBar({ isCreate, saving, onSave, onCancel, onDelete }) {
       )}
       <button type="button" onClick={onCancel}
         style={{
-          padding: '10px 14px', borderRadius: 3,
+          padding: '10px 14px', borderRadius: 6,
           border: `1px solid ${C.border}`, background: C.cardBg,
           color: C.text, fontSize: 13, fontFamily: FONT, fontWeight: 600,
           cursor: 'pointer',
@@ -836,7 +836,7 @@ function ActionBar({ isCreate, saving, onSave, onCancel, onDelete }) {
       <button type="button" onClick={onSave} disabled={saving}
         style={{
           display: 'flex', alignItems: 'center', gap: 6,
-          padding: '10px 18px', borderRadius: 3,
+          padding: '10px 18px', borderRadius: 6,
           border: 'none', background: C.primary, color: '#fff',
           fontSize: 13, fontFamily: FONT, fontWeight: 700,
           cursor: saving ? 'wait' : 'pointer', opacity: saving ? 0.7 : 1,

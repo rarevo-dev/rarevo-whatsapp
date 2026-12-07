@@ -8,9 +8,9 @@ import { api } from '../api.js';
 import { C, FONT } from '../constants.js';
 import { fmtBytes, StorageBar, ManageStorageModal, LEVEL } from '../components/StorageBits.jsx';
 
-const card = { background: C.cardBg, border: `1px solid ${C.border}`, borderRadius: 3, padding: 16, boxShadow: C.shadowSm, fontFamily: FONT };
+const card = { background: C.cardBg, border: `1px solid ${C.border}`, borderRadius: 6, padding: 16, boxShadow: C.shadowSm, fontFamily: FONT };
 const h2 = { fontSize: 13, fontWeight: 800, color: C.text, margin: '0 0 10px', textTransform: 'uppercase', letterSpacing: '.04em' };
-const ghost = { height: 34, padding: '0 12px', border: `1.5px solid ${C.border}`, borderRadius: 3, background: C.cardBg, cursor: 'pointer', fontFamily: FONT, fontSize: 12.5, color: C.text, display: 'inline-flex', alignItems: 'center', gap: 6 };
+const ghost = { height: 34, padding: '0 12px', border: `1.5px solid ${C.border}`, borderRadius: 6, background: C.cardBg, cursor: 'pointer', fontFamily: FONT, fontSize: 12.5, color: C.text, display: 'inline-flex', alignItems: 'center', gap: 6 };
 const CAT_LABEL = { excel: 'Excel', csv: 'CSV / TSV', pdf: 'PDF', image: 'Images', video: 'Videos', audio: 'Audio', document: 'Other documents', other: 'Other' };
 const SRC_LABEL = { whatsapp: 'WhatsApp media', media_library: 'Media library', import: 'Imports', export: 'Generated exports', attachment: 'Attachments', other: 'Other' };
 
@@ -36,7 +36,7 @@ function UsageBar({ label, p }) {
   return (
     <div style={{ fontSize: 12.5 }} aria-label={`${label} usage`}>
       <div style={{ display: 'flex', justifyContent: 'space-between', color: C.textSecondary, marginBottom: 4 }}><b style={{ color: C.text }}>{label}</b><span>{p.used.toLocaleString()} / {p.limit.toLocaleString()} ({p.pct}%)</span></div>
-      <div style={{ height: 10, background: C.surfaceAlt, borderRadius: 3 }}><div style={{ width: `${pct}%`, height: 10, background: col, borderRadius: 3 }} /></div>
+      <div style={{ height: 10, background: C.surfaceAlt, borderRadius: 6 }}><div style={{ width: `${pct}%`, height: 10, background: col, borderRadius: 6 }} /></div>
       {pct >= 100 && <div style={{ color: '#B91C1C', marginTop: 4, fontWeight: 700 }}>Limit reached: new messages are blocked until the {label === 'Today' ? 'next day' : 'next month'}.</div>}
     </div>);
 }
@@ -105,7 +105,7 @@ function BusinessStorage() {
           {d.byCategory.map(c => (
             <div key={c.category} style={{ display: 'flex', alignItems: 'center', gap: 8, fontSize: 12.5, padding: '4px 0' }}>
               <span style={{ width: 120, color: C.textSecondary }}>{CAT_LABEL[c.category]}</span>
-              <div style={{ flex: 1, height: 8, background: C.surfaceAlt, borderRadius: 3 }}><div style={{ width: `${(c.bytes / maxCat) * 100}%`, height: 8, background: C.primary, borderRadius: 3 }} /></div>
+              <div style={{ flex: 1, height: 8, background: C.surfaceAlt, borderRadius: 6 }}><div style={{ width: `${(c.bytes / maxCat) * 100}%`, height: 8, background: C.primary, borderRadius: 6 }} /></div>
               <span style={{ width: 120, textAlign: 'right', color: C.text }}>{fmtBytes(c.bytes)} · {c.files}</span>
             </div>
           ))}
@@ -166,7 +166,7 @@ function PlatformStorage({ onOpenBusiness }) {
   if (err) return <div style={{ padding: 24 }}><ErrorBox text={err} onRetry={load} /></div>;
   if (!ov || !cards) return <Loading />;
   const t = ov.totals;
-  const sel = { height: 34, border: `1.5px solid ${C.border}`, borderRadius: 3, padding: '0 8px', fontFamily: FONT, fontSize: 12.5, background: C.cardBg, color: C.text };
+  const sel = { height: 34, border: `1.5px solid ${C.border}`, borderRadius: 6, padding: '0 8px', fontFamily: FONT, fontSize: 12.5, background: C.cardBg, color: C.text };
   return (
     <div style={{ padding: 24, fontFamily: FONT, display: 'flex', flexDirection: 'column', gap: 16 }}>
       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 10, flexWrap: 'wrap' }}>
@@ -223,13 +223,13 @@ function PlatformStorage({ onOpenBusiness }) {
           {cards.cards.map(b => (
             <div key={b.id} data-card={b.id} style={{ ...card, display: 'flex', flexDirection: 'column', gap: 10 }}>
               <div style={{ display: 'flex', gap: 10, alignItems: 'center' }}>
-                {b.logoUrl ? <img src={b.logoUrl} alt="" style={{ width: 38, height: 38, borderRadius: 3, objectFit: 'cover' }} />
-                  : <div style={{ width: 38, height: 38, borderRadius: 3, background: C.primaryLight || '#FEE2E2', color: C.primary, display: 'flex', alignItems: 'center', justifyContent: 'center', fontWeight: 800 }}>{(b.name || '?').slice(0, 1).toUpperCase()}</div>}
+                {b.logoUrl ? <img src={b.logoUrl} alt="" style={{ width: 38, height: 38, borderRadius: 6, objectFit: 'cover' }} />
+                  : <div style={{ width: 38, height: 38, borderRadius: 6, background: C.primaryLight || '#FEE2E2', color: C.primary, display: 'flex', alignItems: 'center', justifyContent: 'center', fontWeight: 800 }}>{(b.name || '?').slice(0, 1).toUpperCase()}</div>}
                 <div style={{ minWidth: 0, flex: 1 }}>
                   <div style={{ fontWeight: 800, fontSize: 14.5, color: C.text, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{b.name}</div>
                   <div style={{ fontSize: 11.5, color: C.textMuted }}>ID {b.id}{b.category ? ` · ${b.category}` : ''} · since {new Date(b.createdAt).toLocaleDateString()}</div>
                 </div>
-                <span style={{ fontSize: 11, fontWeight: 700, padding: '2px 8px', borderRadius: 3, textTransform: 'capitalize',
+                <span style={{ fontSize: 11, fontWeight: 700, padding: '2px 8px', borderRadius: 6, textTransform: 'capitalize',
                   background: b.status === 'active' ? '#DCFCE7' : b.status === 'paused' ? '#FEF3C7' : '#E0E7FF', color: b.status === 'active' ? '#166534' : b.status === 'paused' ? '#92400E' : '#3730A3' }}>{b.status === 'paused' ? 'Suspended' : b.status}</span>
               </div>
               <div style={{ fontSize: 12, color: C.textSecondary }}>

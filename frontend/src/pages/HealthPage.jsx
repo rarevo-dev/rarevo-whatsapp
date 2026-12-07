@@ -141,7 +141,7 @@ function BusinessCard({ b, categories, onOpen }) {
           const v = b.categories?.[c.key] || { open: 0 };
           const Icon = CAT_ICON[c.key];
           const col = v.open ? RED : GREEN;
-          return <span key={c.key} title={c.label} style={{ display: 'inline-flex', alignItems: 'center', gap: 4, padding: '2px 7px', borderRadius: 3, fontSize: 11, fontWeight: 600, background: col.bg, color: col.fg, border: `1px solid ${col.bd}` }}>
+          return <span key={c.key} title={c.label} style={{ display: 'inline-flex', alignItems: 'center', gap: 4, padding: '2px 7px', borderRadius: 6, fontSize: 11, fontWeight: 600, background: col.bg, color: col.fg, border: `1px solid ${col.bd}` }}>
             <Icon size={11} /> {v.open}
           </span>;
         })}
@@ -310,7 +310,7 @@ function Count({ n, label, color }) {
 }
 
 function Pill({ color, children }) {
-  return <span style={{ display: 'inline-flex', alignItems: 'center', gap: 4, padding: '2px 8px', borderRadius: 3, fontSize: 11, fontWeight: 700, background: color.bg, color: color.fg, border: `1px solid ${color.bd}` }}>{children}</span>;
+  return <span style={{ display: 'inline-flex', alignItems: 'center', gap: 4, padding: '2px 8px', borderRadius: 6, fontSize: 11, fontWeight: 700, background: color.bg, color: color.fg, border: `1px solid ${color.bd}` }}>{children}</span>;
 }
 
 function Notice({ color, children }) {

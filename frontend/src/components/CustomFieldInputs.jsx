@@ -28,7 +28,7 @@ export function CustomFieldEditor({ fields, values, onChange }) {
           const val = v[f.id] ?? '';
           const set = (val2) => onChange({ ...v, [f.id]: val2 });
           const inputStyle = {
-            width: '100%', padding: '9px 12px', borderRadius: 3,
+            width: '100%', padding: '9px 12px', borderRadius: 6,
             border: `1px solid ${C.border}`, fontSize: 13, fontFamily: FONT,
             color: C.text, outline: 'none', boxSizing: 'border-box', background: 'var(--c-cardBg)',
           };

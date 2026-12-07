@@ -77,7 +77,7 @@ export default function AiModelsTab() {
 
         {error && (
           <div style={{
-            padding: '10px 14px', borderRadius: 3, marginBottom: 16,
+            padding: '10px 14px', borderRadius: 6, marginBottom: 16,
             background: '#FCEBEB', color: '#A32D2D', border: '1px solid #FBC8C8', fontSize: 13,
           }}>
             {error}
@@ -143,7 +143,7 @@ function AddModelForm({ onCancel, onCreated, onError }) {
 
   return (
     <div style={{
-      padding: 20, borderRadius: 3, background: C.cardBg,
+      padding: 20, borderRadius: 6, background: C.cardBg,
       border: `1px solid ${C.border}`, marginBottom: 20,
     }}>
       <div style={{ fontSize: 14, fontWeight: 700, color: C.text, marginBottom: 16 }}>Add AI model</div>
@@ -157,7 +157,7 @@ function AddModelForm({ onCancel, onCreated, onError }) {
               type="button"
               onClick={() => setProvider(p.value)}
               style={{
-                flex: 1, padding: '10px 14px', borderRadius: 3,
+                flex: 1, padding: '10px 14px', borderRadius: 6,
                 border: provider === p.value ? `1.5px solid ${C.primary}` : `1px solid ${C.border}`,
                 background: provider === p.value ? '#FEF1F1' : C.cardBg,
                 color: provider === p.value ? C.primary : C.text,
@@ -198,7 +198,7 @@ function AddModelForm({ onCancel, onCreated, onError }) {
             style={{
               position: 'absolute', right: 8, top: '50%', transform: 'translateY(-50%)',
               background: 'none', border: 'none', cursor: 'pointer',
-              color: C.textMuted, display: 'flex', padding: 6, borderRadius: 3,
+              color: C.textMuted, display: 'flex', padding: 6, borderRadius: 6,
             }}>
             {showKey ? <EyeOff size={14} /> : <Eye size={14} />}
           </button>
@@ -223,12 +223,12 @@ function ModelRow({ model, onDelete }) {
   return (
     <div style={{
       display: 'flex', alignItems: 'center', justifyContent: 'space-between',
-      padding: '14px 16px', background: C.cardBg, borderRadius: 3,
+      padding: '14px 16px', background: C.cardBg, borderRadius: 6,
       border: `1px solid ${C.border}`, gap: 12,
     }}>
       <div style={{ display: 'flex', alignItems: 'center', gap: 12, minWidth: 0 }}>
         <div style={{
-          width: 34, height: 34, borderRadius: 3, background: '#FEF1F1',
+          width: 34, height: 34, borderRadius: 6, background: '#FEF1F1',
           display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0,
         }}>
           <Bot size={17} color={C.primary} />
@@ -246,7 +246,7 @@ function ModelRow({ model, onDelete }) {
       <button onClick={onDelete} title="Remove"
         style={{
           display: 'flex', alignItems: 'center', gap: 6,
-          padding: '7px 10px', borderRadius: 3,
+          padding: '7px 10px', borderRadius: 6,
           border: '1px solid #FBC8C8', background: '#fff',
           color: C.primary, fontSize: 12, fontFamily: FONT, fontWeight: 600, cursor: 'pointer', flexShrink: 0,
         }}>
@@ -259,11 +259,11 @@ function ModelRow({ model, onDelete }) {
 function EmptyState({ onAdd }) {
   return (
     <div style={{
-      padding: 32, borderRadius: 3, background: 'var(--c-surfaceAlt)',
+      padding: 32, borderRadius: 6, background: 'var(--c-surfaceAlt)',
       border: `1px dashed ${C.border}`, textAlign: 'center',
     }}>
       <div style={{
-        width: 52, height: 52, borderRadius: 3, margin: '0 auto 14px', background: '#FEF1F1',
+        width: 52, height: 52, borderRadius: 6, margin: '0 auto 14px', background: '#FEF1F1',
         display: 'flex', alignItems: 'center', justifyContent: 'center',
       }}>
         <Bot size={26} color={C.primary} />
@@ -289,20 +289,20 @@ function FieldLabel({ children }) {
 }
 
 const inputStyle = {
-  width: '100%', padding: '10px 12px', borderRadius: 3,
+  width: '100%', padding: '10px 12px', borderRadius: 6,
   border: `1px solid ${C.border}`, fontSize: 14, fontFamily: FONT,
   color: C.text, background: C.cardBg, outline: 'none', boxSizing: 'border-box',
 };
 
 const primaryBtn = {
   display: 'inline-flex', alignItems: 'center', gap: 6,
-  padding: '9px 14px', borderRadius: 3, border: 'none',
+  padding: '9px 14px', borderRadius: 6, border: 'none',
   background: C.primary, color: '#fff', fontSize: 13, fontFamily: FONT, fontWeight: 700, cursor: 'pointer',
 };
 
 const ghostBtn = (busy) => ({
   display: 'inline-flex', alignItems: 'center', gap: 6,
-  padding: '9px 12px', borderRadius: 3, border: `1px solid ${C.border}`,
+  padding: '9px 12px', borderRadius: 6, border: `1px solid ${C.border}`,
   background: C.cardBg, color: C.text, fontSize: 12, fontFamily: FONT, fontWeight: 600,
   cursor: busy ? 'wait' : 'pointer', opacity: busy ? 0.6 : 1,
 });

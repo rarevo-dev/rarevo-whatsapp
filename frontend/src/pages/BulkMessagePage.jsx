@@ -31,13 +31,13 @@ function StatusBadge({ status }) {
   return (
     <span style={{
       display: 'inline-flex', alignItems: 'center', gap: 4,
-      padding: '3px 10px', borderRadius: 3,
+      padding: '3px 10px', borderRadius: 6,
       background: c.bg, color: c.color,
       fontSize: 11, fontWeight: 700, fontFamily: FONT,
       border: `1px solid ${c.border}`,
     }}>
       <span style={{
-        width: 6, height: 6, borderRadius: 3,
+        width: 6, height: 6, borderRadius: 6,
         background: c.dot,
         display: 'inline-block',
       }} />
@@ -51,7 +51,7 @@ function ActionBadge({ action }) {
   return (
     <span style={{
       display: 'inline-flex', alignItems: 'center', gap: 4,
-      padding: '2px 8px', borderRadius: 3,
+      padding: '2px 8px', borderRadius: 6,
       background: isTest ? '#fef3c7' : '#dbeafe',
       color: isTest ? '#92400e' : '#1e40af',
       fontSize: 11, fontWeight: 700, fontFamily: FONT,
@@ -73,7 +73,7 @@ function LogStatusBadge({ status }) {
   return (
     <span style={{
       display: 'inline-flex', alignItems: 'center', gap: 4,
-      padding: '2px 8px', borderRadius: 3,
+      padding: '2px 8px', borderRadius: 6,
       background: c.bg, color: c.color,
       fontSize: 11, fontWeight: 600, fontFamily: FONT,
       border: `1px solid ${c.border}`,
@@ -87,7 +87,7 @@ function TagBadge({ tag }) {
   return (
     <span style={{
       display: 'inline-flex', alignItems: 'center', gap: 4,
-      padding: '3px 8px', borderRadius: 3,
+      padding: '3px 8px', borderRadius: 6,
       background: darkenColor(tag.color),
       color: '#fff',
       border: `1px solid ${darkenColor(tag.color)}`,
@@ -104,9 +104,9 @@ function BroadcastMessagePreview({ messageType, body, url, mediaLibraryId, capti
   const resolvedBody = (body || url || caption || '').replace(/\{\{name\}\}/g, 'John Doe').replace(/\{\{contact_number\}\}/g, '+91 98765 43210');
 
   return (
-    <div style={{ width: 278, background: 'linear-gradient(155deg, #D8D8DE 0%, #A6A6AD 30%, #82828A 58%, #BFBFC5 82%, #6E6E76 100%)', borderRadius: 3, padding: 3.5, boxShadow: '0 22px 50px rgba(0,0,0,.28), 0 4px 10px rgba(0,0,0,.10), inset 0 0 0 0.5px rgba(255,255,255,.55), inset 0 -2px 4px rgba(0,0,0,.18)', display: 'flex', flexDirection: 'column' }}>
-      <div style={{ background: '#000', borderRadius: 3, padding: 2, flex: 1, minHeight: 280, display: 'flex', flexDirection: 'column', boxShadow: 'inset 0 0 0 0.5px rgba(255,255,255,.12)' }}>
-        <div style={{ flex: 1, minHeight: 0, position: 'relative', borderRadius: 3, overflow: 'hidden', display: 'flex', flexDirection: 'column', background: '#075E54' }}>
+    <div style={{ width: 278, background: 'linear-gradient(155deg, #D8D8DE 0%, #A6A6AD 30%, #82828A 58%, #BFBFC5 82%, #6E6E76 100%)', borderRadius: 6, padding: 3.5, boxShadow: '0 22px 50px rgba(0,0,0,.28), 0 4px 10px rgba(0,0,0,.10), inset 0 0 0 0.5px rgba(255,255,255,.55), inset 0 -2px 4px rgba(0,0,0,.18)', display: 'flex', flexDirection: 'column' }}>
+      <div style={{ background: '#000', borderRadius: 6, padding: 2, flex: 1, minHeight: 280, display: 'flex', flexDirection: 'column', boxShadow: 'inset 0 0 0 0.5px rgba(255,255,255,.12)' }}>
+        <div style={{ flex: 1, minHeight: 0, position: 'relative', borderRadius: 6, overflow: 'hidden', display: 'flex', flexDirection: 'column', background: '#075E54' }}>
           {/* Chat header */}
           <div style={{ background: '#075E54', paddingTop: 50, paddingBottom: 8, paddingLeft: 12, paddingRight: 12, color: '#fff', fontFamily: "-apple-system, 'SF Pro Display', system-ui, sans-serif", flexShrink: 0, position: 'relative', zIndex: 1 }}>
             <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
@@ -121,7 +121,7 @@ function BroadcastMessagePreview({ messageType, body, url, mediaLibraryId, capti
           {/* Chat body */}
           <div style={{ flex: 1, minHeight: 0, overflowY: 'auto', background: 'var(--c-chatWall)', padding: '10px 7px', backgroundImage: "url(\"data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='80' height='80' viewBox='0 0 80 80'%3E%3Cpath d='M20 20 L25 25 M55 55 L60 60' stroke='%23D9CFC4' stroke-width='1'/%3E%3C/svg%3E\")" }}>
             <div style={{ display: 'flex', justifyContent: 'center', marginBottom: 8 }}>
-              <span style={{ background: '#E1F2FA', color: '#3C6678', fontSize: 9, padding: '2px 9px', borderRadius: 3, fontWeight: 600 }}>TODAY</span>
+              <span style={{ background: '#E1F2FA', color: '#3C6678', fontSize: 9, padding: '2px 9px', borderRadius: 6, fontWeight: 600 }}>TODAY</span>
             </div>
             <div style={{ marginLeft: 'auto', maxWidth: '88%', minWidth: '55%' }}>
               <div style={{ background: '#DCF8C6', borderRadius: '3px 3px 0 3px', padding: '6px 7px 5px 9px', boxShadow: '0 1px 0.5px rgba(11,20,26,.13)', position: 'relative', marginRight: 8 }}>
@@ -134,7 +134,7 @@ function BroadcastMessagePreview({ messageType, body, url, mediaLibraryId, capti
                   <div style={{ margin: '-6px -7px 6px -9px', borderRadius: '3px 3px 0 0', height: 120, position: 'relative', overflow: 'hidden' }}>
                     <video src={api.mediaLibrary.downloadUrl(selectedMedia.id)} style={{ width: '100%', height: '100%', objectFit: 'cover' }} preload="metadata" muted />
                     <div style={{ position: 'absolute', inset: 0, display: 'flex', alignItems: 'center', justifyContent: 'center', background: 'rgba(0,0,0,0.3)' }}>
-                      <div style={{ width: 38, height: 38, borderRadius: 3, background: 'rgba(255,255,255,.15)', border: '1.5px solid rgba(255,255,255,.3)', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+                      <div style={{ width: 38, height: 38, borderRadius: 6, background: 'rgba(255,255,255,.15)', border: '1.5px solid rgba(255,255,255,.3)', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
                         <Play size={16} color="white" fill="white" />
                       </div>
                     </div>
@@ -150,8 +150,8 @@ function BroadcastMessagePreview({ messageType, body, url, mediaLibraryId, capti
                   </div>
                 )}
                 {messageType === 'document' && selectedMedia && (
-                  <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 6, padding: '6px 8px', background: 'rgba(0,0,0,.06)', borderRadius: 3 }}>
-                    <div style={{ width: 34, height: 38, background: 'var(--c-cardBg)', borderRadius: 3, display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0, boxShadow: '0 1px 3px rgba(0,0,0,.15)' }}>
+                  <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 6, padding: '6px 8px', background: 'rgba(0,0,0,.06)', borderRadius: 6 }}>
+                    <div style={{ width: 34, height: 38, background: 'var(--c-cardBg)', borderRadius: 6, display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0, boxShadow: '0 1px 3px rgba(0,0,0,.15)' }}>
                       <FileText size={16} color="#9e9e9e" />
                     </div>
                     <div>
@@ -202,7 +202,7 @@ function KpiCards({ metrics }) {
             key={card.key}
             style={{
               background: C.cardBg,
-              borderRadius: 3,
+              borderRadius: 6,
               border: `1px solid ${C.border}`,
               padding: '20px 24px',
               display: 'flex',
@@ -213,7 +213,7 @@ function KpiCards({ metrics }) {
             <div style={{
               width: 44,
               height: 44,
-              borderRadius: 3,
+              borderRadius: 6,
               background: card.bg,
               display: 'flex',
               alignItems: 'center',
@@ -787,7 +787,7 @@ export default function BulkMessagePage({ onNavigate }) {
               setNewBroadcastFrom(selectedNumber || '');
             }}
             style={{
-              padding: '10px 18px', borderRadius: 3, border: 'none',
+              padding: '10px 18px', borderRadius: 6, border: 'none',
               background: C.primary, color: '#fff', cursor: 'pointer',
               fontSize: 13, fontWeight: 700, fontFamily: FONT,
               display: 'flex', alignItems: 'center', gap: 6,
@@ -807,7 +807,7 @@ export default function BulkMessagePage({ onNavigate }) {
                 key={tab.key}
                 onClick={() => setFilterStatus(tab.key)}
                 style={{
-                  padding: '7px 16px', borderRadius: 3, border: `1.5px solid ${active ? C.primary : C.border}`,
+                  padding: '7px 16px', borderRadius: 6, border: `1.5px solid ${active ? C.primary : C.border}`,
                   background: active ? C.primary : 'var(--c-cardBg)', color: active ? '#fff' : C.textSecondary,
                   cursor: 'pointer', fontSize: 13, fontWeight: 700, fontFamily: FONT,
                 }}
@@ -818,7 +818,7 @@ export default function BulkMessagePage({ onNavigate }) {
                     marginLeft: 6, fontSize: 11, fontWeight: 700,
                     background: active ? 'rgba(255,255,255,.2)' : C.primaryLight,
                     color: active ? '#fff' : C.primary,
-                    padding: '1px 7px', borderRadius: 3,
+                    padding: '1px 7px', borderRadius: 6,
                   }}>
                     {broadcasts.filter(b => b.status === tab.key).length}
                   </span>
@@ -831,7 +831,7 @@ export default function BulkMessagePage({ onNavigate }) {
         </div>
 
         {/* Table */}
-        <div style={{ background: C.cardBg, borderRadius: 3, border: `1px solid ${C.border}`, overflow: 'hidden' }}>
+        <div style={{ background: C.cardBg, borderRadius: 6, border: `1px solid ${C.border}`, overflow: 'hidden' }}>
           <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: 13 }}>
             <thead>
               <tr style={{ background: '#fafaf9', borderBottom: `1px solid ${C.border}` }}>
@@ -900,7 +900,7 @@ export default function BulkMessagePage({ onNavigate }) {
                         onClick={(e) => { e.stopPropagation(); setDeleteModal({ open: true, broadcast: b }); }}
                         style={{
                           border: 'none', background: 'transparent', cursor: 'pointer',
-                          color: C.primary, padding: 4, borderRadius: 3,
+                          color: C.primary, padding: 4, borderRadius: 6,
                         }}
                         title="Delete"
                       >
@@ -932,7 +932,7 @@ export default function BulkMessagePage({ onNavigate }) {
             zIndex: 200, fontFamily: FONT,
           }}>
             <div style={{
-              background: C.cardBg, borderRadius: 3,
+              background: C.cardBg, borderRadius: 6,
               width: 1100, maxHeight: '92vh',
               boxShadow: C.shadowLg, overflowY: 'auto',
               display: 'flex', flexDirection: 'column',
@@ -962,7 +962,7 @@ export default function BulkMessagePage({ onNavigate }) {
                       onChange={e => setNewBroadcastName(e.target.value)}
                       placeholder="e.g. April Fee Reminder"
                       style={{
-                        width: '100%', padding: '10px 12px', borderRadius: 3,
+                        width: '100%', padding: '10px 12px', borderRadius: 6,
                         border: `1.5px solid ${C.border}`, fontSize: 13,
                         fontFamily: FONT, color: C.text, outline: 'none',
                         boxSizing: 'border-box',
@@ -988,7 +988,7 @@ export default function BulkMessagePage({ onNavigate }) {
                           {!linkedAccount.isActive && <span style={{ color: '#E65100', marginLeft: 6 }}>(inactive)</span>}
                         </div>
                       ) : (
-                        <div style={{ marginTop: 6, padding: '8px 10px', background: '#FFF3E0', border: `1px solid #FFB74D`, borderRadius: 3, fontSize: 11, color: '#E65100', fontFamily: FONT }}>
+                        <div style={{ marginTop: 6, padding: '8px 10px', background: '#FFF3E0', border: `1px solid #FFB74D`, borderRadius: 6, fontSize: 11, color: '#E65100', fontFamily: FONT }}>
                           ⚠ This number isn't linked to a WhatsApp Account. Broadcasts can't be sent until you register it in Settings → WhatsApp Accounts.
                         </div>
                       )
@@ -998,12 +998,12 @@ export default function BulkMessagePage({ onNavigate }) {
                   {/* To */}
                   <div>
                     <div style={{ fontSize: 12, fontWeight: 700, color: C.textSecondary, marginBottom: 6, textTransform: 'uppercase', letterSpacing: '0.06em' }}>To ({selectedRecipients.length} selected)</div>
-                    <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6, maxHeight: 100, overflowY: 'auto', padding: '10px 12px', background: 'var(--c-hover)', borderRadius: 3, border: `1.5px solid ${C.border}` }}>
+                    <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6, maxHeight: 100, overflowY: 'auto', padding: '10px 12px', background: 'var(--c-hover)', borderRadius: 6, border: `1.5px solid ${C.border}` }}>
                       {selectedRecipients.length === 0 && (
                         <span style={{ fontSize: 12, color: C.textMuted, fontFamily: FONT }}>Select contacts from the table below</span>
                       )}
                       {selectedRecipients.map(c => (
-                        <span key={c.contact_number} style={{ fontSize: 11, color: C.textSecondary, background: 'var(--c-cardBg)', padding: '3px 10px', borderRadius: 3, border: `1px solid ${C.border}`, fontFamily: FONT, fontWeight: 500 }}>
+                        <span key={c.contact_number} style={{ fontSize: 11, color: C.textSecondary, background: 'var(--c-cardBg)', padding: '3px 10px', borderRadius: 6, border: `1px solid ${C.border}`, fontFamily: FONT, fontWeight: 500 }}>
                           {c.name} (<MaskedNumber number={c.contact_number} prefix="+" />)
                         </span>
                       ))}
@@ -1059,7 +1059,7 @@ export default function BulkMessagePage({ onNavigate }) {
                               const isCustom = customVarMode[v] || (curVal !== '' && !fieldVals.has(curVal));
                               return (
                                 <div key={v} style={{ display: 'flex', alignItems: 'center', gap: 10, flexWrap: 'wrap' }}>
-                                  <span style={{ fontSize: 12, fontWeight: 600, color: C.text, fontFamily: "'DM Mono', monospace", background: 'var(--c-surfaceAlt)', padding: '4px 8px', borderRadius: 3, whiteSpace: 'nowrap' }}>{'{{' + v + '}}'}</span>
+                                  <span style={{ fontSize: 12, fontWeight: 600, color: C.text, fontFamily: "'DM Mono', monospace", background: 'var(--c-surfaceAlt)', padding: '4px 8px', borderRadius: 6, whiteSpace: 'nowrap' }}>{'{{' + v + '}}'}</span>
                                   <span style={{ fontSize: 12, color: C.textMuted }}>→</span>
                                   <div style={{ flex: 1, minWidth: 160 }}>
                                     <SearchableSelect
@@ -1088,7 +1088,7 @@ export default function BulkMessagePage({ onNavigate }) {
                                       onChange={e => setNewBroadcastVariableMapping(prev => ({ ...prev, [v]: e.target.value }))}
                                       placeholder={`Type the value for {{${v}}}`}
                                       style={{
-                                        flexBasis: '100%', padding: '8px 10px', borderRadius: 3,
+                                        flexBasis: '100%', padding: '8px 10px', borderRadius: 6,
                                         border: `1.5px solid ${C.primary}`, fontSize: 12,
                                         fontFamily: FONT, color: C.text, background: 'var(--c-cardBg)', outline: 'none',
                                       }}
@@ -1116,7 +1116,7 @@ export default function BulkMessagePage({ onNavigate }) {
                         placeholder="Type your message here..."
                         rows={4}
                         style={{
-                          width: '100%', padding: '10px 12px', borderRadius: 3,
+                          width: '100%', padding: '10px 12px', borderRadius: 6,
                           border: `1.5px solid ${C.border}`, fontSize: 13,
                           fontFamily: FONT, color: C.text, outline: 'none',
                           boxSizing: 'border-box', resize: 'vertical',
@@ -1136,7 +1136,7 @@ export default function BulkMessagePage({ onNavigate }) {
                         onChange={e => setNewBroadcastTestNumber(e.target.value)}
                         placeholder="Enter test number (e.g. 919342245724)"
                         style={{
-                          flex: 1, padding: '10px 12px', borderRadius: 3,
+                          flex: 1, padding: '10px 12px', borderRadius: 6,
                           border: `1.5px solid ${C.border}`, fontSize: 13,
                           fontFamily: FONT, color: C.text, background: 'var(--c-cardBg)',
                           outline: 'none', boxSizing: 'border-box',
@@ -1154,7 +1154,7 @@ export default function BulkMessagePage({ onNavigate }) {
                           return false;
                         })()}
                         style={{
-                          padding: '10px 16px', borderRadius: 3, border: 'none',
+                          padding: '10px 16px', borderRadius: 6, border: 'none',
                           background: C.primary, color: '#fff',
                           cursor: (() => {
                             if (!newBroadcastTestNumber.trim() || !newBroadcastFrom || selectedRecipients.length === 0 || newBroadcastSendingTest) return 'not-allowed';
@@ -1226,7 +1226,7 @@ export default function BulkMessagePage({ onNavigate }) {
                 <div style={{ display: 'flex', alignItems: 'center', gap: 10, marginBottom: 12, flexWrap: 'wrap' }}>
                   <div style={{
                     display: 'flex', alignItems: 'center', gap: 10,
-                    background: 'var(--c-chatPanel)', borderRadius: 3,
+                    background: 'var(--c-chatPanel)', borderRadius: 6,
                     padding: '8px 12px', flex: 1, minWidth: 200, maxWidth: 360,
                   }}>
                     <Search size={16} color={C.textMuted} />
@@ -1254,7 +1254,7 @@ export default function BulkMessagePage({ onNavigate }) {
                       onClick={() => { setContactSearch(''); setContactFilterTagIds([]); }}
                       style={{
                         display: 'flex', alignItems: 'center', gap: 4,
-                        padding: '8px 12px', borderRadius: 3,
+                        padding: '8px 12px', borderRadius: 6,
                         border: `1px solid ${C.border}`, background: 'var(--c-cardBg)',
                         cursor: 'pointer', fontSize: 12, fontWeight: 600,
                         color: C.textSecondary, fontFamily: FONT,
@@ -1267,7 +1267,7 @@ export default function BulkMessagePage({ onNavigate }) {
                   {selectedRecipients.length > 0 && (
                     <span style={{
                       fontSize: 12, fontWeight: 600, color: C.primary,
-                      background: C.primaryLight, padding: '6px 12px', borderRadius: 3,
+                      background: C.primaryLight, padding: '6px 12px', borderRadius: 6,
                     }}>
                       {selectedRecipients.length} selected
                     </span>
@@ -1275,7 +1275,7 @@ export default function BulkMessagePage({ onNavigate }) {
                 </div>
 
                 {/* Contacts Table */}
-                <div style={{ border: `1px solid ${C.border}`, borderRadius: 3, overflow: 'hidden' }}>
+                <div style={{ border: `1px solid ${C.border}`, borderRadius: 6, overflow: 'hidden' }}>
                   <div style={{ maxHeight: 320, overflowY: 'auto' }}>
                     <table style={{ width: '100%', borderCollapse: 'collapse', fontFamily: FONT, fontSize: 13 }}>
                       <thead style={{ position: 'sticky', top: 0, zIndex: 1 }}>
@@ -1354,7 +1354,7 @@ export default function BulkMessagePage({ onNavigate }) {
                 padding: '16px 24px 20px', borderTop: `1px solid ${C.border}`, flexShrink: 0,
               }}>
                 <button onClick={closeNewBroadcastModal} style={{
-                  padding: '10px 18px', borderRadius: 3, border: `1px solid ${C.border}`,
+                  padding: '10px 18px', borderRadius: 6, border: `1px solid ${C.border}`,
                   background: 'transparent', cursor: 'pointer', fontSize: 13,
                   fontWeight: 600, color: C.textSecondary, fontFamily: FONT,
                 }}>Cancel</button>
@@ -1362,7 +1362,7 @@ export default function BulkMessagePage({ onNavigate }) {
                   onClick={() => handleNewBroadcastSave('DRAFT')}
                   disabled={isBroadcastFormInvalid()}
                   style={{
-                    padding: '10px 18px', borderRadius: 3, border: `1.5px solid ${C.primary}`,
+                    padding: '10px 18px', borderRadius: 6, border: `1.5px solid ${C.primary}`,
                     background: 'var(--c-cardBg)', color: C.primary, cursor: isBroadcastFormInvalid() ? 'not-allowed' : 'pointer',
                     fontSize: 13, fontWeight: 700, fontFamily: FONT,
                     opacity: isBroadcastFormInvalid() ? 0.5 : 1,
@@ -1374,7 +1374,7 @@ export default function BulkMessagePage({ onNavigate }) {
                   onClick={() => handleNewBroadcastSave('SENT')}
                   disabled={isBroadcastFormInvalid()}
                   style={{
-                    padding: '10px 18px', borderRadius: 3, border: 'none',
+                    padding: '10px 18px', borderRadius: 6, border: 'none',
                     background: isBroadcastFormInvalid() ? '#ccc' : C.primary,
                     color: '#fff', cursor: isBroadcastFormInvalid() ? 'not-allowed' : 'pointer',
                     fontSize: 13, fontWeight: 700, fontFamily: FONT,
@@ -1405,7 +1405,7 @@ export default function BulkMessagePage({ onNavigate }) {
           <button
             onClick={() => { setView('list'); setSelectedBroadcast(null); }}
             style={{
-              border: `1px solid ${C.border}`, background: 'var(--c-cardBg)', borderRadius: 3,
+              border: `1px solid ${C.border}`, background: 'var(--c-cardBg)', borderRadius: 6,
               padding: '8px 12px', cursor: 'pointer', display: 'flex', alignItems: 'center', gap: 6,
               color: C.textSecondary, fontSize: 13, fontWeight: 600, fontFamily: FONT,
             }}
@@ -1436,7 +1436,7 @@ export default function BulkMessagePage({ onNavigate }) {
                 alert(`Re-sending to ${r.retried} number(s).${r.skipped ? ` ${r.skipped} skipped (opted out or unreachable).` : ''}`);
               } catch (err) { alert(err.message); } finally { setRetrying(false); }
             }}
-            style={{ padding: '10px 18px', borderRadius: 3, border: '1.5px solid #FCA5A5', background: 'var(--c-cardBg)', color: '#B91C1C', cursor: retrying ? 'wait' : 'pointer', fontSize: 13, fontWeight: 700, fontFamily: FONT, display: 'flex', alignItems: 'center', gap: 6 }}
+            style={{ padding: '10px 18px', borderRadius: 6, border: '1.5px solid #FCA5A5', background: 'var(--c-cardBg)', color: '#B91C1C', cursor: retrying ? 'wait' : 'pointer', fontSize: 13, fontWeight: 700, fontFamily: FONT, display: 'flex', alignItems: 'center', gap: 6 }}
           >
             <RotateCcw size={14} /> {retrying ? 'Retrying…' : `Retry ${metrics.totalFailed} failed`}
           </button>
@@ -1444,7 +1444,7 @@ export default function BulkMessagePage({ onNavigate }) {
         <button
           onClick={() => { setRepeatModal(true); setRepeatTestNumber(b?.test_number || ''); }}
           style={{
-            padding: '10px 18px', borderRadius: 3, border: 'none',
+            padding: '10px 18px', borderRadius: 6, border: 'none',
             background: C.primary, color: '#fff', cursor: 'pointer',
             fontSize: 13, fontWeight: 700, fontFamily: FONT,
             display: 'flex', alignItems: 'center', gap: 6,
@@ -1470,7 +1470,7 @@ export default function BulkMessagePage({ onNavigate }) {
           {/* Info + Preview Grid */}
           <div style={{ display: 'grid', gridTemplateColumns: '1fr 380px', gap: 24, marginBottom: 28 }}>
             {/* Info Card */}
-            <div style={{ background: C.cardBg, borderRadius: 3, border: `1px solid ${C.border}`, padding: 20, display: 'flex', flexDirection: 'column', gap: 16 }}>
+            <div style={{ background: C.cardBg, borderRadius: 6, border: `1px solid ${C.border}`, padding: 20, display: 'flex', flexDirection: 'column', gap: 16 }}>
               <div style={{ fontSize: 14, fontWeight: 700, color: C.text, marginBottom: 4 }}>Broadcast Details</div>
 
               <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '14px 20px' }}>
@@ -1513,7 +1513,7 @@ export default function BulkMessagePage({ onNavigate }) {
           </div>
 
           {/* Activity Log */}
-          <div style={{ background: C.cardBg, borderRadius: 3, border: `1px solid ${C.border}`, overflow: 'hidden' }}>
+          <div style={{ background: C.cardBg, borderRadius: 6, border: `1px solid ${C.border}`, overflow: 'hidden' }}>
             <div style={{ padding: '16px 20px', borderBottom: `1px solid ${C.border}`, display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
               <div style={{ fontSize: 14, fontWeight: 700, color: C.text }}>Activity Log</div>
               <div style={{ fontSize: 12, color: C.textMuted }}>{(b.logs || []).length} entries</div>
@@ -1570,7 +1570,7 @@ export default function BulkMessagePage({ onNavigate }) {
           zIndex: 200, fontFamily: FONT,
         }}>
           <div style={{
-            background: C.cardBg, borderRadius: 3,
+            background: C.cardBg, borderRadius: 6,
             width: 480, maxHeight: '80vh',
             boxShadow: C.shadowLg, overflowY: 'auto',
             display: 'flex', flexDirection: 'column',
@@ -1602,7 +1602,7 @@ export default function BulkMessagePage({ onNavigate }) {
               </div>
               {selectedLog.action === 'BROADCAST' && b?.statusRollup && (
                 <div style={{
-                  background: '#fafaf9', borderRadius: 3, padding: 12, border: `1px solid ${C.border}`,
+                  background: '#fafaf9', borderRadius: 6, padding: 12, border: `1px solid ${C.border}`,
                 }}>
                   <div style={{ fontSize: 11, fontWeight: 700, color: C.textSecondary, marginBottom: 6, textTransform: 'uppercase', letterSpacing: '0.06em' }}>Delivery Summary</div>
                   <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr 1fr 1fr 1fr', gap: 8 }}>
@@ -1633,7 +1633,7 @@ export default function BulkMessagePage({ onNavigate }) {
 
             <div style={{ display: 'flex', justifyContent: 'flex-end', marginTop: 20 }}>
               <button onClick={() => setSelectedLog(null)} style={{
-                padding: '8px 16px', borderRadius: 3, border: `1px solid ${C.border}`,
+                padding: '8px 16px', borderRadius: 6, border: `1px solid ${C.border}`,
                 background: 'transparent', cursor: 'pointer', fontSize: 13,
                 fontWeight: 600, color: C.textSecondary, fontFamily: FONT,
               }}>Close</button>
@@ -1650,7 +1650,7 @@ export default function BulkMessagePage({ onNavigate }) {
           zIndex: 200, fontFamily: FONT,
         }}>
           <div style={{
-            background: C.cardBg, borderRadius: 3,
+            background: C.cardBg, borderRadius: 6,
             width: 820, maxHeight: '90vh',
             boxShadow: C.shadowLg, overflowY: 'auto',
             display: 'flex', flexDirection: 'column',
@@ -1672,7 +1672,7 @@ export default function BulkMessagePage({ onNavigate }) {
               <div style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
                 {/* Readonly summary */}
                 <div style={{
-                  background: '#fafaf9', borderRadius: 3, padding: 12, border: `1px solid ${C.border}`,
+                  background: '#fafaf9', borderRadius: 6, padding: 12, border: `1px solid ${C.border}`,
                   display: 'flex', flexDirection: 'column', gap: 8,
                 }}>
                   <div style={{ fontSize: 11, fontWeight: 700, color: C.textSecondary, textTransform: 'uppercase', letterSpacing: '0.06em' }}>Broadcast Summary</div>
@@ -1697,7 +1697,7 @@ export default function BulkMessagePage({ onNavigate }) {
                       onChange={e => setRepeatTestNumber(e.target.value)}
                       placeholder="+919876543210"
                       style={{
-                        flex: 1, padding: '10px 12px', borderRadius: 3,
+                        flex: 1, padding: '10px 12px', borderRadius: 6,
                         border: `1.5px solid ${C.border}`, fontSize: 13,
                         fontFamily: FONT, color: C.text, outline: 'none',
                       }}
@@ -1706,7 +1706,7 @@ export default function BulkMessagePage({ onNavigate }) {
                       onClick={handleRepeatTest}
                       disabled={!repeatTestNumber.trim() || sendingTest}
                       style={{
-                        padding: '10px 16px', borderRadius: 3, border: 'none',
+                        padding: '10px 16px', borderRadius: 6, border: 'none',
                         background: C.primary, color: '#fff',
                         cursor: (!repeatTestNumber.trim() || sendingTest) ? 'not-allowed' : 'pointer',
                         fontSize: 12, fontWeight: 700, fontFamily: FONT,
@@ -1725,7 +1725,7 @@ export default function BulkMessagePage({ onNavigate }) {
                 {/* Bottom Buttons */}
                 <div style={{ display: 'flex', gap: 10, justifyContent: 'flex-end', paddingTop: 8, borderTop: `1px solid ${C.border}` }}>
                   <button onClick={() => { setRepeatModal(false); setRepeatTestNumber(''); }} style={{
-                    padding: '10px 18px', borderRadius: 3, border: `1px solid ${C.border}`,
+                    padding: '10px 18px', borderRadius: 6, border: `1px solid ${C.border}`,
                     background: 'transparent', cursor: 'pointer', fontSize: 13,
                     fontWeight: 600, color: C.textSecondary, fontFamily: FONT,
                   }}>Cancel</button>
@@ -1733,7 +1733,7 @@ export default function BulkMessagePage({ onNavigate }) {
                     onClick={handleRepeatBroadcast}
                     disabled={repeatSending}
                     style={{
-                      padding: '10px 18px', borderRadius: 3, border: 'none',
+                      padding: '10px 18px', borderRadius: 6, border: 'none',
                       background: repeatSending ? '#ccc' : C.primary,
                       color: '#fff', cursor: repeatSending ? 'not-allowed' : 'pointer',
                       fontSize: 13, fontWeight: 700, fontFamily: FONT,

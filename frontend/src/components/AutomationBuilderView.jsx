@@ -93,7 +93,7 @@ const IC = {
 
 /* ── Primitive components ─────────────────────────────────────────── */
 const Badge = ({ label, bg, color, border, dot, style }) => (
-  <span style={{ fontSize:10, fontWeight:700, padding:"3px 9px", borderRadius:3, background:bg, color, fontFamily:"'DM Sans'", whiteSpace:"nowrap", letterSpacing:".03em", border:border?`1px solid ${border}`:"none", display:"inline-flex", alignItems:"center", gap:5, ...style }}>
+  <span style={{ fontSize:10, fontWeight:700, padding:"3px 9px", borderRadius:6, background:bg, color, fontFamily:"'DM Sans'", whiteSpace:"nowrap", letterSpacing:".03em", border:border?`1px solid ${border}`:"none", display:"inline-flex", alignItems:"center", gap:5, ...style }}>
     {dot && <span style={{ width:5, height:5, borderRadius:"50%", background:color }}/>}
     {label}
   </span>
@@ -123,24 +123,24 @@ const Btn = ({ kind="ghost", icon, children, onClick, style, size="md", title, .
     soft:   { background:C.brandBg, color:C.brandDark, border:"1px solid transparent" },
     danger: { background:"#fff", color:C.redDark, border:`1.5px solid ${C.redBg}` },
   }[kind];
-  return <button onClick={onClick} title={title} style={{ fontFamily:"'DM Sans'", fontSize:fs, fontWeight:600, borderRadius:3, padding:pad, cursor:"pointer", display:"inline-flex", alignItems:"center", gap:7, whiteSpace:"nowrap", transition:"all .14s", lineHeight:1, ...v, ...style }} {...rest}>{icon}{children}</button>;
+  return <button onClick={onClick} title={title} style={{ fontFamily:"'DM Sans'", fontSize:fs, fontWeight:600, borderRadius:6, padding:pad, cursor:"pointer", display:"inline-flex", alignItems:"center", gap:7, whiteSpace:"nowrap", transition:"all .14s", lineHeight:1, ...v, ...style }} {...rest}>{icon}{children}</button>;
 };
 
 const IconBtn = ({ children, onClick, title, danger, style }) => (
-  <button onClick={onClick} title={title} style={{ width:30, height:30, border:"none", background:"transparent", borderRadius:3, cursor:"pointer", color:danger?C.redDark:C.text4, display:"flex", alignItems:"center", justifyContent:"center", ...style }}>{children}</button>
+  <button onClick={onClick} title={title} style={{ width:30, height:30, border:"none", background:"transparent", borderRadius:6, cursor:"pointer", color:danger?C.redDark:C.text4, display:"flex", alignItems:"center", justifyContent:"center", ...style }}>{children}</button>
 );
 
 const Sec = ({ children, style }) => <div style={{ fontSize:10, textTransform:"uppercase", letterSpacing:".1em", color:C.muted, fontWeight:700, ...style }}>{children}</div>;
 
 const Toggle = ({ value, onChange, size="md" }) => {
   const w = size==="sm" ? 32:38, h = size==="sm" ? 18:20, k = h-4;
-  return <div onClick={() => onChange && onChange(!value)} style={{ width:w, height:h, borderRadius: 3, background:value?C.brandBright:"#D5D5D0", position:"relative", cursor:"pointer", transition:"background .2s", flexShrink:0 }}>
+  return <div onClick={() => onChange && onChange(!value)} style={{ width:w, height:h, borderRadius: 6, background:value?C.brandBright:"#D5D5D0", position:"relative", cursor:"pointer", transition:"background .2s", flexShrink:0 }}>
     <div style={{ width:k, height:k, borderRadius:"50%", background:"#fff", position:"absolute", top:2, left:value?w-k-2:2, transition:"left .18s", boxShadow:"0 1px 3px rgba(0,0,0,.2)" }}/>
   </div>;
 };
 
-const Input = ({ style, ...p }) => <input {...p} style={{ width:"100%", padding:"8px 11px", border:`1.5px solid ${C.inputBorder}`, borderRadius:3, fontSize:12, fontFamily:"'DM Sans'", outline:"none", background:"#fff", color:C.text1, ...style }}/>;
-const Textarea = ({ style, ...p }) => <textarea {...p} style={{ width:"100%", padding:"9px 11px", border:`1.5px solid ${C.inputBorder}`, borderRadius:3, fontSize:12, fontFamily:"'DM Sans'", outline:"none", background:"#fff", color:C.text1, lineHeight:1.5, resize:"vertical", ...style }}/>;
+const Input = ({ style, ...p }) => <input {...p} style={{ width:"100%", padding:"8px 11px", border:`1.5px solid ${C.inputBorder}`, borderRadius:6, fontSize:12, fontFamily:"'DM Sans'", outline:"none", background:"#fff", color:C.text1, ...style }}/>;
+const Textarea = ({ style, ...p }) => <textarea {...p} style={{ width:"100%", padding:"9px 11px", border:`1.5px solid ${C.inputBorder}`, borderRadius:6, fontSize:12, fontFamily:"'DM Sans'", outline:"none", background:"#fff", color:C.text1, lineHeight:1.5, resize:"vertical", ...style }}/>;
 
 // Textarea with a Word-like B/I/U toolbar. Wraps selection in WhatsApp
 // markers (`*`, `_`, `~`); with no selection, inserts the markers and parks
@@ -168,7 +168,7 @@ const FormatTextarea = ({ value, onChange, style, ...p }) => {
     <button type="button" title={title}
       onMouseDown={(ev)=>ev.preventDefault()}
       onClick={()=>apply(marker)}
-      style={{ width:26, height:24, border:`1px solid ${C.inputBorder}`, borderRadius:3, background:"#fff", color:C.text1, fontFamily:"'DM Sans'", fontSize:12, cursor:"pointer", display:"inline-flex", alignItems:"center", justifyContent:"center", ...sx }}>
+      style={{ width:26, height:24, border:`1px solid ${C.inputBorder}`, borderRadius:6, background:"#fff", color:C.text1, fontFamily:"'DM Sans'", fontSize:12, cursor:"pointer", display:"inline-flex", alignItems:"center", justifyContent:"center", ...sx }}>
       {label}
     </button>
   );
@@ -196,7 +196,7 @@ const FormatTextarea = ({ value, onChange, style, ...p }) => {
         </span>
       </div>
       <textarea ref={taRef} value={value || ""} onChange={onChange}
-        style={{ width:"100%", padding:"9px 11px", border:`1.5px solid ${C.inputBorder}`, borderRadius:3, fontSize:12, fontFamily:"'DM Sans'", outline:"none", background:"#fff", color:C.text1, lineHeight:1.5, resize:"vertical", ...style }}
+        style={{ width:"100%", padding:"9px 11px", border:`1.5px solid ${C.inputBorder}`, borderRadius:6, fontSize:12, fontFamily:"'DM Sans'", outline:"none", background:"#fff", color:C.text1, lineHeight:1.5, resize:"vertical", ...style }}
         {...p}/>
     </div>
   );
@@ -287,11 +287,11 @@ const VarPickerButton = ({ onInsert, style }) => {
         title="Insert a variable"
         onMouseDown={(e)=>e.preventDefault()}
         onClick={()=>setOpen(o=>!o)}
-        style={{ height:24, padding:"0 8px", border:`1px solid ${C.inputBorder}`, borderRadius:3, background:"#fff", color:C.text1, fontFamily:"'DM Mono'", fontSize:11, cursor:"pointer", display:"inline-flex", alignItems:"center", gap:3, fontWeight:700 }}>
+        style={{ height:24, padding:"0 8px", border:`1px solid ${C.inputBorder}`, borderRadius:6, background:"#fff", color:C.text1, fontFamily:"'DM Mono'", fontSize:11, cursor:"pointer", display:"inline-flex", alignItems:"center", gap:3, fontWeight:700 }}>
         {"{x}"}
       </button>
       {open && (
-        <div style={{ position:"absolute", top:28, right:0, zIndex:50, minWidth:240, maxHeight:320, overflowY:"auto", background:"#fff", border:`1px solid ${C.cardBorder}`, borderRadius:3, boxShadow:C.shadowLg || "0 8px 24px rgba(0,0,0,.12)", fontFamily:"'DM Sans'" }}>
+        <div style={{ position:"absolute", top:28, right:0, zIndex:50, minWidth:240, maxHeight:320, overflowY:"auto", background:"#fff", border:`1px solid ${C.cardBorder}`, borderRadius:6, boxShadow:C.shadowLg || "0 8px 24px rgba(0,0,0,.12)", fontFamily:"'DM Sans'" }}>
           <div style={{ padding:"7px 11px", fontSize:9, fontWeight:700, color:C.text5, textTransform:"uppercase", letterSpacing:".06em", borderBottom:`1px solid ${C.cardBorder}` }}>Built-in</div>
           {BUILTIN_VARS.map(Row)}
           {customVars.length > 0 && (
@@ -333,7 +333,7 @@ const VarInput = ({ value, onChange, style, pickerStyle, ...p }) => {
   return (
     <div style={{ display:"flex", alignItems:"stretch", gap:6 }}>
       <input ref={ref} value={value ?? ""} onChange={onChange}
-        style={{ flex:1, padding:"8px 11px", border:`1.5px solid ${C.inputBorder}`, borderRadius:3, fontSize:12, fontFamily:"'DM Sans'", outline:"none", background:"#fff", color:C.text1, ...style }}
+        style={{ flex:1, padding:"8px 11px", border:`1.5px solid ${C.inputBorder}`, borderRadius:6, fontSize:12, fontFamily:"'DM Sans'", outline:"none", background:"#fff", color:C.text1, ...style }}
         {...p}/>
       <VarPickerButton onInsert={(k)=>_insertVarAtCursor(ref, value, onChange, k)} style={pickerStyle}/>
     </div>
@@ -349,7 +349,7 @@ const VarTextarea = ({ value, onChange, style, ...p }) => {
         <VarPickerButton onInsert={(k)=>_insertVarAtCursor(ref, value, onChange, k)}/>
       </div>
       <textarea ref={ref} value={value ?? ""} onChange={onChange}
-        style={{ width:"100%", padding:"9px 38px 9px 11px", border:`1.5px solid ${C.inputBorder}`, borderRadius:3, fontSize:12, fontFamily:"'DM Sans'", outline:"none", background:"#fff", color:C.text1, lineHeight:1.5, resize:"vertical", ...style }}
+        style={{ width:"100%", padding:"9px 38px 9px 11px", border:`1.5px solid ${C.inputBorder}`, borderRadius:6, fontSize:12, fontFamily:"'DM Sans'", outline:"none", background:"#fff", color:C.text1, lineHeight:1.5, resize:"vertical", ...style }}
         {...p}/>
     </div>
   );
@@ -372,9 +372,9 @@ function CategoryTriggerFields({ node, onUpdateNode }) {
       {err ? <Alert kind="warn">{err}</Alert> : cats === null ? <div style={{ fontSize:12, color:C.muted }}>Loading categories…</div> : cats.length === 0 ? (
         <Alert kind="info">No categories yet. Open <b>Marketing</b> in the sidebar, find a repeated message and press <b>Make a category</b>.</Alert>
       ) : (
-        <div style={{ display:"flex", flexDirection:"column", gap:5, maxHeight:220, overflowY:"auto", border:`1px solid ${C.cardBorder}`, borderRadius:3, padding:6, background:"#fff" }}>
+        <div style={{ display:"flex", flexDirection:"column", gap:5, maxHeight:220, overflowY:"auto", border:`1px solid ${C.cardBorder}`, borderRadius:6, padding:6, background:"#fff" }}>
           {cats.map(c => { const on = ids.includes(String(c.id)); return (
-            <label key={c.id} style={{ display:"flex", alignItems:"center", gap:9, padding:"6px 8px", borderRadius:3, cursor:"pointer", background: on ? C.brandBg : "transparent", opacity: c.active ? 1 : .6 }}>
+            <label key={c.id} style={{ display:"flex", alignItems:"center", gap:9, padding:"6px 8px", borderRadius:6, cursor:"pointer", background: on ? C.brandBg : "transparent", opacity: c.active ? 1 : .6 }}>
               <input type="checkbox" checked={on} onChange={() => toggle(c)} style={{ accentColor: C.brand, cursor:"pointer" }} />
               <span style={{ width:10, height:10, borderRadius:2, background:c.color, flexShrink:0 }} />
               <span style={{ fontSize:12, fontWeight:600, color: on ? C.brandDark : C.text1, flex:1 }}>{c.name}{!c.active ? " (paused)" : ""}</span>
@@ -397,7 +397,7 @@ const Field = ({ label, hint, children, style }) => (
 
 const Pill = ({ active, children, onClick, color=C.brand, bg=C.brandBg, textDark=C.brandDark }) => (
   <button onClick={onClick} style={{
-    fontSize:11, padding:"5px 11px", borderRadius:3,
+    fontSize:11, padding:"5px 11px", borderRadius:6,
     border:active?`1.5px solid ${color}`:`1.5px solid ${C.inputBorder}`,
     background:active?bg:"transparent",
     color:active?textDark:C.text4,
@@ -412,7 +412,7 @@ const Alert = ({ kind, children, style }) => {
     error:{bg:C.redBg,color:C.redDark,border:"#F4C9C9",icon:IC.err(13)},
     ok:{bg:C.brandBg,color:C.brandDark,border:C.brandBright,icon:IC.ok(13)},
   }[kind];
-  return <div style={{ background:m.bg, border:`1px solid ${m.border}`, borderRadius:3, padding:"9px 11px", display:"flex", gap:9, alignItems:"flex-start", margin:"12px 0 4px", ...style }}>
+  return <div style={{ background:m.bg, border:`1px solid ${m.border}`, borderRadius:6, padding:"9px 11px", display:"flex", gap:9, alignItems:"flex-start", margin:"12px 0 4px", ...style }}>
     <span style={{ fontSize:13, fontWeight:700, color:m.color, lineHeight:1, marginTop:1, flexShrink:0 }}>{m.icon}</span>
     <div style={{ fontSize:11, color:m.color, lineHeight:1.55, fontWeight:500 }}>{children}</div>
   </div>;
@@ -588,7 +588,7 @@ const VersionsModal = ({ automationId, onClose, onRestore }) => {
   useEffect(() => { api.automationVersions.list(automationId).then(d => setList(d.versions || [])).catch(e => setErr(e.message)); }, [automationId]);
   return (
     <div style={{ position:"fixed", inset:0, background:"rgba(0,0,0,.35)", zIndex:80, display:"flex", alignItems:"center", justifyContent:"center" }} onClick={onClose}>
-      <div role="dialog" aria-label="Versions" style={{ background:"#fff", borderRadius:3, padding:20, width:460, maxHeight:"80vh", overflowY:"auto", boxShadow:"0 20px 50px rgba(0,0,0,.2)" }} onClick={e=>e.stopPropagation()}>
+      <div role="dialog" aria-label="Versions" style={{ background:"#fff", borderRadius:6, padding:20, width:460, maxHeight:"80vh", overflowY:"auto", boxShadow:"0 20px 50px rgba(0,0,0,.2)" }} onClick={e=>e.stopPropagation()}>
         <div style={{ fontSize:16, fontWeight:700, color:C.text1, marginBottom:4 }}>Versions</div>
         <div style={{ fontSize:11.5, color:C.muted, marginBottom:12 }}>Each save keeps a copy. Restoring makes that copy the current version (your current one stays in the list).</div>
         {err && <div style={{ color:C.red, fontSize:12 }}>{err}</div>}
@@ -751,7 +751,7 @@ const FlowNode = ({ n, selected, onSelect, onStartDrag, onStartConnect, whatsapp
       style={{
         position:"absolute", left:n.x, top:n.y, width:NODE_W, minHeight:h, background:"#fff",
         border: selected ? `2px solid ${SEL}` : `1px solid ${isDisabled ? "#D0D0CA" : C.cardBorder}`,
-        borderRadius:3,
+        borderRadius:6,
         boxShadow: selected ? `0 0 0 3px rgba(0,0,0,.06), 0 10px 28px rgba(0,0,0,.08)` : "0 1px 4px rgba(0,0,0,.05)",
         cursor:"grab", userSelect:"none", fontFamily:"'DM Sans'", overflow:"visible",
         opacity: isDisabled ? 0.55 : 1,
@@ -762,7 +762,7 @@ const FlowNode = ({ n, selected, onSelect, onStartDrag, onStartConnect, whatsapp
         <div style={{
           position:"absolute", top:-9, right:8, zIndex:6,
           background:"#fff", color:"#666", border:`1px solid ${C.cardBorder}`,
-          fontSize:8.5, fontWeight:700, padding:"2px 8px", borderRadius:3,
+          fontSize:8.5, fontWeight:700, padding:"2px 8px", borderRadius:6,
           letterSpacing:".1em", textTransform:"uppercase",
           boxShadow:"0 1px 3px rgba(0,0,0,.08)",
         }}>Disabled</div>
@@ -771,7 +771,7 @@ const FlowNode = ({ n, selected, onSelect, onStartDrag, onStartConnect, whatsapp
 
       {isAction ? (
         <div style={{ padding:"10px 12px 8px", display:"flex", alignItems:"flex-start", gap:9 }}>
-          <div style={{ width:30, height:30, borderRadius:3, background:C.sectionBg, color:C.text3, display:"flex", alignItems:"center", justifyContent:"center", flexShrink:0, border:`1px solid ${C.cardBorder}` }}>{IC.tag(15)}</div>
+          <div style={{ width:30, height:30, borderRadius:6, background:C.sectionBg, color:C.text3, display:"flex", alignItems:"center", justifyContent:"center", flexShrink:0, border:`1px solid ${C.cardBorder}` }}>{IC.tag(15)}</div>
           <div style={{ flex:1, minWidth:0 }}>
             <div style={{ fontSize:9, fontWeight:700, letterSpacing:".1em", textTransform:"uppercase", color:C.muted, marginBottom:2 }}>{t.label}</div>
             <div style={{ fontSize:13, fontWeight:700, color:C.text1, lineHeight:1.25, overflow:"hidden", textOverflow:"ellipsis", whiteSpace:"nowrap" }}>{n.title || "Actions"}</div>
@@ -790,7 +790,7 @@ const FlowNode = ({ n, selected, onSelect, onStartDrag, onStartConnect, whatsapp
         </div>
       ) : (
         <div style={{ padding:"10px 12px 8px", display:"flex", alignItems:"flex-start", gap:9 }}>
-          <div style={{ width:30, height:30, borderRadius:3, background:C.sectionBg, color:C.text3, display:"flex", alignItems:"center", justifyContent:"center", flexShrink:0, border:`1px solid ${C.cardBorder}` }}>{t.icon(15)}</div>
+          <div style={{ width:30, height:30, borderRadius:6, background:C.sectionBg, color:C.text3, display:"flex", alignItems:"center", justifyContent:"center", flexShrink:0, border:`1px solid ${C.cardBorder}` }}>{t.icon(15)}</div>
           <div style={{ flex:1, minWidth:0 }}>
             <div style={{ fontSize:9, fontWeight:700, letterSpacing:".1em", textTransform:"uppercase", color:C.muted, marginBottom:2 }}>{t.label}</div>
             <div style={{ fontSize:13, fontWeight:700, color:C.text1, lineHeight:1.25, overflow:"hidden", textOverflow:"ellipsis", whiteSpace:"nowrap" }}>
@@ -820,10 +820,10 @@ const FlowNode = ({ n, selected, onSelect, onStartDrag, onStartConnect, whatsapp
 
       {isCondition && (
         <div style={{ padding:"0 12px 10px", display:"flex", alignItems:"center", gap:6, flexWrap:"wrap" }}>
-          <span style={{ fontSize:9, fontWeight:700, color:C.text3, background:C.sectionBg, border:`1px solid ${C.innerBorder}`, padding:"2px 7px", borderRadius:3, letterSpacing:".06em" }}>
+          <span style={{ fontSize:9, fontWeight:700, color:C.text3, background:C.sectionBg, border:`1px solid ${C.innerBorder}`, padding:"2px 7px", borderRadius:6, letterSpacing:".06em" }}>
             {n.matchMode === "any" ? "ANY MATCH" : "ALL MATCH"}
           </span>
-          <span style={{ fontSize:9, fontWeight:700, color:C.muted, background:C.sectionBg, border:`1px solid ${C.innerBorder}`, padding:"2px 7px", borderRadius:3 }}>
+          <span style={{ fontSize:9, fontWeight:700, color:C.muted, background:C.sectionBg, border:`1px solid ${C.innerBorder}`, padding:"2px 7px", borderRadius:6 }}>
             {(n.rules || []).length} rule{(n.rules || []).length === 1 ? "" : "s"}
           </span>
         </div>
@@ -897,7 +897,7 @@ const FlowNode = ({ n, selected, onSelect, onStartDrag, onStartConnect, whatsapp
             {...handleEvents}
           >
             {h !== "default" && (
-              <span style={{ position:"absolute", ...labelPos, fontSize:8, fontWeight:700, color:C.muted, whiteSpace:"nowrap", fontFamily:"'DM Mono'", letterSpacing:".06em", maxWidth:72, overflow:"hidden", textOverflow:"ellipsis", textAlign:"center", background:"#fff", padding:"0 3px", borderRadius:3, zIndex:6 }}>
+              <span style={{ position:"absolute", ...labelPos, fontSize:8, fontWeight:700, color:C.muted, whiteSpace:"nowrap", fontFamily:"'DM Mono'", letterSpacing:".06em", maxWidth:72, overflow:"hidden", textOverflow:"ellipsis", textAlign:"center", background:"#fff", padding:"0 3px", borderRadius:6, zIndex:6 }}>
                 {labelText}
               </span>
             )}
@@ -971,8 +971,8 @@ const EdgeDelete = ({ x, y, onClick }) => (
 
 const NodeActions = ({ x, y, onDuplicate, onDelete }) => (
   <div style={{ position:"absolute", left:x, top:y, transform:"translate(-50%,-100%)", zIndex:10, display:"flex", gap:4 }}>
-    <button onClick={(e)=>{e.stopPropagation(); onDuplicate();}} style={{ background:"#fff", border:`1px solid ${C.cardBorder}`, borderRadius:3, width:28, height:28, display:"flex", alignItems:"center", justifyContent:"center", color:C.text3, cursor:"pointer", boxShadow:"0 2px 6px rgba(0,0,0,.08)" }}>{IC.copy(13)}</button>
-    <button onClick={(e)=>{e.stopPropagation(); onDelete();}} style={{ background:"#fff", border:`1px solid ${C.redBg}`, borderRadius:3, width:28, height:28, display:"flex", alignItems:"center", justifyContent:"center", color:C.red, cursor:"pointer", boxShadow:"0 2px 6px rgba(0,0,0,.08)" }}>{IC.trash(13)}</button>
+    <button onClick={(e)=>{e.stopPropagation(); onDuplicate();}} style={{ background:"#fff", border:`1px solid ${C.cardBorder}`, borderRadius:6, width:28, height:28, display:"flex", alignItems:"center", justifyContent:"center", color:C.text3, cursor:"pointer", boxShadow:"0 2px 6px rgba(0,0,0,.08)" }}>{IC.copy(13)}</button>
+    <button onClick={(e)=>{e.stopPropagation(); onDelete();}} style={{ background:"#fff", border:`1px solid ${C.redBg}`, borderRadius:6, width:28, height:28, display:"flex", alignItems:"center", justifyContent:"center", color:C.red, cursor:"pointer", boxShadow:"0 2px 6px rgba(0,0,0,.08)" }}>{IC.trash(13)}</button>
   </div>
 );
 
@@ -1007,7 +1007,7 @@ const NodePicker = ({ x, y, onPick, onClose, mode, groups = [] }) => {
   }, [x, y, activeG, q]);
 
   return (
-    <div ref={pickerRef} onClick={(e) => e.stopPropagation()} style={{ position:"fixed", left:pos.x, top:pos.y, zIndex:70, background:"#fff", border:`1px solid ${C.cardBorder}`, borderRadius:3, padding:6, boxShadow:"0 12px 36px rgba(0,0,0,.14)", width:220, maxHeight:"70vh", overflowY:"auto" }}>
+    <div ref={pickerRef} onClick={(e) => e.stopPropagation()} style={{ position:"fixed", left:pos.x, top:pos.y, zIndex:70, background:"#fff", border:`1px solid ${C.cardBorder}`, borderRadius:6, padding:6, boxShadow:"0 12px 36px rgba(0,0,0,.14)", width:220, maxHeight:"70vh", overflowY:"auto" }}>
       <div style={{ fontSize:9, fontWeight:700, color:C.muted, letterSpacing:".1em", textTransform:"uppercase", padding:"4px 8px 6px" }}>{mode==="append"?"Add next step":"Insert block"}</div>
       <div style={{ padding:"0 8px 6px" }}>
         <Input value={q} onChange={e=>setQ(e.target.value)} placeholder="Search blocks…" style={{ padding:"6px 9px", fontSize:11 }}/>
@@ -1018,20 +1018,20 @@ const NodePicker = ({ x, y, onPick, onClose, mode, groups = [] }) => {
         const isOpen = hasSearch ? true : activeG === g.title;
         return (
           <div key={g.title} style={{ marginBottom:4 }}>
-            <div onClick={()=>setActiveG(prev => prev === g.title ? null : g.title)} style={{ display:"flex", alignItems:"center", gap:6, padding:"5px 8px", cursor:"pointer", borderRadius:3, transition:"background .12s" }} onMouseEnter={e=>e.currentTarget.style.background="#F8F7F2"} onMouseLeave={e=>e.currentTarget.style.background="transparent"}>
-              <span style={{ width:6, height:6, borderRadius:3, background:g.color }}/>
+            <div onClick={()=>setActiveG(prev => prev === g.title ? null : g.title)} style={{ display:"flex", alignItems:"center", gap:6, padding:"5px 8px", cursor:"pointer", borderRadius:6, transition:"background .12s" }} onMouseEnter={e=>e.currentTarget.style.background="#F8F7F2"} onMouseLeave={e=>e.currentTarget.style.background="transparent"}>
+              <span style={{ width:6, height:6, borderRadius:6, background:g.color }}/>
               <span style={{ fontSize:9, color:C.text4, fontWeight:700, letterSpacing:".08em", textTransform:"uppercase", flex:1 }}>{g.title}</span>
-              <span style={{ fontSize:10, fontWeight:600, color:C.muted, background:C.sectionBg, borderRadius:3, padding:"1px 6px", minWidth:18, textAlign:"center" }}>{items.length}</span>
+              <span style={{ fontSize:10, fontWeight:600, color:C.muted, background:C.sectionBg, borderRadius:6, padding:"1px 6px", minWidth:18, textAlign:"center" }}>{items.length}</span>
               <span style={{ color:C.ghost, transform:isOpen?"rotate(180deg)":"rotate(0)", transition:"transform .15s" }}>{IC.cD(10)}</span>
             </div>
             {isOpen && items.map(it => {
               const t = NT[it.type];
               return (
                 <button data-testid="node-picker-item" key={it.name} onClick={()=>onPick(it)} style={{
-                  width:"100%", padding:"7px 9px", background:"transparent", border:"1px solid transparent", borderRadius:3, cursor:"pointer", textAlign:"left",
+                  width:"100%", padding:"7px 9px", background:"transparent", border:"1px solid transparent", borderRadius:6, cursor:"pointer", textAlign:"left",
                   display:"flex", alignItems:"center", gap:8, fontSize:11, fontWeight:600, color:C.text2, fontFamily:"'DM Sans'",
                 }}>
-                  <span style={{ width:22, height:22, borderRadius:3, background:t.bg, color:t.color, display:"flex", alignItems:"center", justifyContent:"center", flexShrink:0 }}>{it.icon(13)}</span>
+                  <span style={{ width:22, height:22, borderRadius:6, background:t.bg, color:t.color, display:"flex", alignItems:"center", justifyContent:"center", flexShrink:0 }}>{it.icon(13)}</span>
                   <span>{it.name}</span>
                 </button>
               );
@@ -1129,7 +1129,7 @@ const BlockLibrary = ({ onAddBlock }) => {
           return (
             <div key={g.title} style={{ marginBottom:8 }}>
               <div onClick={()=>setOpenG({ ...openG, [g.title]: !isOpen })} style={{ display:"flex", alignItems:"center", gap:6, padding:"6px 10px", cursor:"pointer" }}>
-                <span style={{ width:6, height:6, borderRadius:3, background:g.color }}/>
+                <span style={{ width:6, height:6, borderRadius:6, background:g.color }}/>
                 <span style={{ fontSize:10, color:C.text4, fontWeight:700, letterSpacing:".08em", textTransform:"uppercase", flex:1 }}>{g.title}</span>
                 <span style={{ color:C.ghost, transform:isOpen?"rotate(180deg)":"rotate(0)", transition:"transform .15s" }}>{IC.cD(10)}</span>
               </div>
@@ -1140,8 +1140,8 @@ const BlockLibrary = ({ onAddBlock }) => {
                     draggable
                     onDragStart={(e)=>{ e.dataTransfer.setData("blockType", JSON.stringify(it)); }}
                     onClick={(e)=>onAddBlock && onAddBlock(it, e)}
-                    style={{ background:"#fff", border:`1px solid ${C.cardBorder}`, borderRadius:3, padding:"7px 9px", margin:"3px 4px", cursor:"pointer", display:"flex", alignItems:"center", gap:8, transition:"all .12s", width:"calc(100% - 8px)", textAlign:"left", fontFamily:"'DM Sans'" }}>
-                    <div style={{ width:22, height:22, borderRadius:3, background:t.bg, color:t.color, display:"flex", alignItems:"center", justifyContent:"center", flexShrink:0 }}>{it.icon(13)}</div>
+                    style={{ background:"#fff", border:`1px solid ${C.cardBorder}`, borderRadius:6, padding:"7px 9px", margin:"3px 4px", cursor:"pointer", display:"flex", alignItems:"center", gap:8, transition:"all .12s", width:"calc(100% - 8px)", textAlign:"left", fontFamily:"'DM Sans'" }}>
+                    <div style={{ width:22, height:22, borderRadius:6, background:t.bg, color:t.color, display:"flex", alignItems:"center", justifyContent:"center", flexShrink:0 }}>{it.icon(13)}</div>
                     <div style={{ flex:1, minWidth:0 }}>
                       <div style={{ fontSize:11, fontWeight:600, color:C.text2, fontFamily:"'DM Sans'" }}>{it.name}</div>
                       <div style={{ fontSize:9, color:C.text5, marginTop:1, overflow:"hidden", textOverflow:"ellipsis", whiteSpace:"nowrap" }}>{it.desc}</div>
@@ -1173,14 +1173,14 @@ const TemplatePreview = ({ template }) => {
   const hasButtons = buttons.length > 0;
 
   return (
-    <div style={{ marginTop:14, marginBottom:14, background:"#E5DDD5", border:`1px solid ${C.cardBorder}`, borderRadius:3, padding:"12px 10px", overflow:"hidden", position:"relative" }}>
+    <div style={{ marginTop:14, marginBottom:14, background:"#E5DDD5", border:`1px solid ${C.cardBorder}`, borderRadius:6, padding:"12px 10px", overflow:"hidden", position:"relative" }}>
       {/* WhatsApp chat pattern overlay */}
       <div style={{ position:"absolute", inset:0, opacity:0.06, backgroundImage:"url(\"data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='80' height='80' viewBox='0 0 80 80'%3E%3Cpath d='M20 20 L25 25 M55 55 L60 60' stroke='%23000' stroke-width='1'/%3E%3C/svg%3E\")", pointerEvents:"none" }}/>
       <Sec style={{ marginBottom:10, position:"relative", zIndex:1 }}>Template preview</Sec>
       <div style={{ position:"relative", zIndex:1 }}>
         {/* Date pill */}
         <div style={{ display:"flex", justifyContent:"center", marginBottom:8 }}>
-          <span style={{ background:"#E1F2FA", color:"#3C6678", fontSize:9, padding:"2px 9px", borderRadius:3, fontWeight:600 }}>TODAY</span>
+          <span style={{ background:"#E1F2FA", color:"#3C6678", fontSize:9, padding:"2px 9px", borderRadius:6, fontWeight:600 }}>TODAY</span>
         </div>
         {/* Incoming message bubble */}
         <div style={{ display:"flex", justifyContent:"flex-start", marginBottom:4 }}>
@@ -1252,7 +1252,7 @@ const SettingsPanel = ({ node, nodes=[], edges=[], onUpdateNode=()=>{}, onDelete
 
   if (!node) return (
     <aside style={{ width:344, borderLeft:`1px solid ${C.cardBorder}`, background:"#fff", flexShrink:0, padding:24, display:"flex", flexDirection:"column", alignItems:"center", justifyContent:"center", textAlign:"center", color:C.text5 }}>
-      <div style={{ width:56, height:56, borderRadius:3, background:C.sectionBg, display:"flex", alignItems:"center", justifyContent:"center", color:C.muted, marginBottom:14 }}>{IC.flow(24)}</div>
+      <div style={{ width:56, height:56, borderRadius:6, background:C.sectionBg, display:"flex", alignItems:"center", justifyContent:"center", color:C.muted, marginBottom:14 }}>{IC.flow(24)}</div>
       <div style={{ fontSize:14, fontWeight:700, color:C.text2, marginBottom:6 }}>Select a block to edit</div>
       <div style={{ fontSize:12, color:C.text5, lineHeight:1.5 }}>Click any node on the canvas to configure its message body, buttons, conditions, or API behavior.</div>
     </aside>
@@ -1273,7 +1273,7 @@ const SettingsPanel = ({ node, nodes=[], edges=[], onUpdateNode=()=>{}, onDelete
     const templateButtons = tpl?.buttons || null;
 
     const TabBtn = ({ label, active, onClick }) => (
-      <button onClick={onClick} style={{ flex:1, padding:"6px 0", fontSize:11, fontWeight:700, fontFamily:"'DM Sans'", borderRadius:3, border:"none", cursor:"pointer", background: active ? C.brandBg : "transparent", color: active ? C.brandDark : C.muted }}>
+      <button onClick={onClick} style={{ flex:1, padding:"6px 0", fontSize:11, fontWeight:700, fontFamily:"'DM Sans'", borderRadius:6, border:"none", cursor:"pointer", background: active ? C.brandBg : "transparent", color: active ? C.brandDark : C.muted }}>
         {label}
       </button>
     );
@@ -1302,7 +1302,7 @@ const SettingsPanel = ({ node, nodes=[], edges=[], onUpdateNode=()=>{}, onDelete
               />
             </Field>
             {selected && (
-              <div style={{ marginTop:8, borderRadius:3, overflow:'hidden', border:`1px solid ${C.innerBorder}`, background:C.innerBg }}>
+              <div style={{ marginTop:8, borderRadius:6, overflow:'hidden', border:`1px solid ${C.innerBorder}`, background:C.innerBg }}>
                 {dt === 'image' ? (
                   <img src={api.mediaLibrary.downloadUrl(selected.id)} alt="" style={{ width:'100%', height:140, objectFit:'cover' }} />
                 ) : dt === 'video' ? (
@@ -1316,7 +1316,7 @@ const SettingsPanel = ({ node, nodes=[], edges=[], onUpdateNode=()=>{}, onDelete
                   </div>
                 ) : (
                   <div style={{ padding:16, display:'flex', alignItems:'center', gap:12 }}>
-                    <div style={{ width:40, height:40, borderRadius:3, background:C.brandBg, display:'flex', alignItems:'center', justifyContent:'center', color:C.brand }}>
+                    <div style={{ width:40, height:40, borderRadius:6, background:C.brandBg, display:'flex', alignItems:'center', justifyContent:'center', color:C.brand }}>
                       <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/></svg>
                     </div>
                     <div>
@@ -1395,7 +1395,7 @@ const SettingsPanel = ({ node, nodes=[], edges=[], onUpdateNode=()=>{}, onDelete
               <span style={{ fontSize:10, fontFamily:"'DM Mono'", color: atRowCap ? C.red : C.muted }}>{totalRows} / {ROW_CAP} rows</span>
             </div>
             {sectionsArr.map((sec, si) => (
-              <div key={si} style={{ background:C.sectionBg, border:`1px solid ${C.innerBorder}`, borderRadius:3, padding:8, marginBottom:8 }}>
+              <div key={si} style={{ background:C.sectionBg, border:`1px solid ${C.innerBorder}`, borderRadius:6, padding:8, marginBottom:8 }}>
                 <div style={{ display:"flex", gap:6, marginBottom:6 }}>
                   <Input value={sec.title || ""} maxLength={24} onChange={e=>{ const s=[...(dd.sections||[])]; s[si]={...s[si],title:e.target.value}; setDirect({sections:s}); }} placeholder={sectionsArr.length > 1 ? "Section title (required)" : "Section title (optional)"} style={{ flex:1, padding:"6px 9px", fontSize:11 }}/>
                   <IconBtn onClick={()=>setDirect({ sections: (dd.sections||[]).filter((_,j)=>j!==si) })} danger>{IC.trash(12)}</IconBtn>
@@ -1431,7 +1431,7 @@ const SettingsPanel = ({ node, nodes=[], edges=[], onUpdateNode=()=>{}, onDelete
     };
 
     content = (<>
-      <div style={{ display:"flex", gap:4, background:C.sectionBg, borderRadius:3, padding:3, marginBottom:14 }}>
+      <div style={{ display:"flex", gap:4, background:C.sectionBg, borderRadius:6, padding:3, marginBottom:14 }}>
         <TabBtn label="Template" active={mode==="template"} onClick={()=>setMode("template")}/>
         <TabBtn label="Direct" active={mode==="direct"} onClick={()=>setMode("direct")}/>
       </div>
@@ -1454,7 +1454,7 @@ const SettingsPanel = ({ node, nodes=[], edges=[], onUpdateNode=()=>{}, onDelete
       )}
 
       {mode === "template" ? (<>
-        <div style={{ background:C.blueBg, border:`1px solid #90CAF9`, borderRadius:3, padding:"10px 12px", marginBottom:14, display:"flex", alignItems:"flex-start", gap:9 }}>
+        <div style={{ background:C.blueBg, border:`1px solid #90CAF9`, borderRadius:6, padding:"10px 12px", marginBottom:14, display:"flex", alignItems:"flex-start", gap:9 }}>
           <span style={{ color:C.blue, flexShrink:0, paddingTop:1 }}>{IC.tpl(15)}</span>
           <div style={{ flex:1, fontSize:11, color:C.text2, lineHeight:1.5 }}>
             Messages are sent using <strong>Meta-approved templates only</strong>. Reply buttons, if any, are defined by the template. To create or edit a template, use WhatsApp Manager.
@@ -1490,7 +1490,7 @@ const SettingsPanel = ({ node, nodes=[], edges=[], onUpdateNode=()=>{}, onDelete
           <TemplatePreview template={tpl} />
 
           <Field label="Template body" hint="Read-only — edit in WhatsApp Manager.">
-            <div style={{ background:C.sectionBg, border:`1px solid ${C.innerBorder}`, borderRadius:3, padding:"10px 12px", fontSize:12, color:C.text2, lineHeight:1.5, fontFamily:"'DM Sans'", whiteSpace:"pre-wrap" }}>
+            <div style={{ background:C.sectionBg, border:`1px solid ${C.innerBorder}`, borderRadius:6, padding:"10px 12px", fontSize:12, color:C.text2, lineHeight:1.5, fontFamily:"'DM Sans'", whiteSpace:"pre-wrap" }}>
               {tpl.body}
             </div>
           </Field>
@@ -1520,10 +1520,10 @@ const SettingsPanel = ({ node, nodes=[], edges=[], onUpdateNode=()=>{}, onDelete
             <Sec style={{ marginBottom:8, marginTop:18 }}>Reply buttons ({templateButtons.length})</Sec>
             <Alert kind="info" style={{ marginBottom:8 }}>Buttons are defined by the template. The node will sprout one output handle per button — wire each to the next step.</Alert>
             {templateButtons.map((b, i) => (
-              <div key={i} style={{ background:C.sectionBg, border:`1px solid ${C.innerBorder}`, borderRadius:3, padding:"10px 11px", marginBottom:6, display:"flex", alignItems:"center", gap:9 }}>
-                <div style={{ width:22, height:22, borderRadius:3, background:"#fff", border:`1px solid ${C.cardBorder}`, display:"flex", alignItems:"center", justifyContent:"center", fontSize:11, fontFamily:"'DM Mono'", fontWeight:700, color:C.text3, flexShrink:0 }}>{i+1}</div>
+              <div key={i} style={{ background:C.sectionBg, border:`1px solid ${C.innerBorder}`, borderRadius:6, padding:"10px 11px", marginBottom:6, display:"flex", alignItems:"center", gap:9 }}>
+                <div style={{ width:22, height:22, borderRadius:6, background:"#fff", border:`1px solid ${C.cardBorder}`, display:"flex", alignItems:"center", justifyContent:"center", fontSize:11, fontFamily:"'DM Mono'", fontWeight:700, color:C.text3, flexShrink:0 }}>{i+1}</div>
                 <div style={{ flex:1, fontSize:12, fontWeight:600, color:C.text1 }}>{b.text}</div>
-                <span style={{ fontSize:9, fontFamily:"'DM Mono'", fontWeight:700, color:C.brandDark, background:C.brandBg, border:`1px solid ${C.brandBright}`, borderRadius:3, padding:"2px 6px", letterSpacing:".04em" }}>{`btn:${i}`}</span>
+                <span style={{ fontSize:9, fontFamily:"'DM Mono'", fontWeight:700, color:C.brandDark, background:C.brandBg, border:`1px solid ${C.brandBright}`, borderRadius:6, padding:"2px 6px", letterSpacing:".04em" }}>{`btn:${i}`}</span>
               </div>
             ))}
           </>)}
@@ -1546,7 +1546,7 @@ const SettingsPanel = ({ node, nodes=[], edges=[], onUpdateNode=()=>{}, onDelete
           <Alert kind="warn">Pick a template above to configure variables and preview the message.</Alert>
         )}
       </>) : (<>
-        <div style={{ background:"#FFF8E1", border:`1px solid #FFE082`, borderRadius:3, padding:"10px 12px", marginBottom:14, display:"flex", alignItems:"flex-start", gap:9 }}>
+        <div style={{ background:"#FFF8E1", border:`1px solid #FFE082`, borderRadius:6, padding:"10px 12px", marginBottom:14, display:"flex", alignItems:"flex-start", gap:9 }}>
           <span style={{ color:"#7A5C00", flexShrink:0, paddingTop:1 }}>{IC.warn(15)}</span>
           <div style={{ flex:1, fontSize:11, color:"#7A5C00", lineHeight:1.5 }}>
             <strong>Direct messages</strong> are sent via the WhatsApp Cloud API without a template. They only work within the 24-hour conversation window. Outside that window, the message will fail.
@@ -1562,7 +1562,7 @@ const SettingsPanel = ({ node, nodes=[], edges=[], onUpdateNode=()=>{}, onDelete
         {renderDirectFields()}
       </>)}
 
-      <div style={{ marginTop:14, padding:"12px", background:C.sectionBg, borderRadius:3, border:`1px solid ${C.innerBorder}` }}>
+      <div style={{ marginTop:14, padding:"12px", background:C.sectionBg, borderRadius:6, border:`1px solid ${C.innerBorder}` }}>
         <label style={{ display:"flex", alignItems:"flex-start", gap:8, fontSize:12, color:C.text1, cursor:"pointer", lineHeight:1.4 }}>
           <input type="checkbox"
             checked={!!node.waitForReply}
@@ -1651,16 +1651,16 @@ const SettingsPanel = ({ node, nodes=[], edges=[], onUpdateNode=()=>{}, onDelete
       </Alert>
 
       <Sec style={{ marginTop:18, marginBottom:8 }}>Quick presets</Sec>
-      <div style={{ background:C.sectionBg, border:`1px solid ${C.innerBorder}`, borderRadius:3, padding:8, marginBottom:14 }}>
+      <div style={{ background:C.sectionBg, border:`1px solid ${C.innerBorder}`, borderRadius:6, padding:8, marginBottom:14 }}>
         {WA_CONDITION_PRESETS.map(p=>(
           <button key={p.label} onClick={()=>addPresetAsRule(p)} className="picker-item" style={{
             width:"100%", padding:"7px 9px", background:"transparent",
             border:"1px solid transparent", borderTop:"1px solid transparent", cursor:"pointer", textAlign:"left",
-            display:"flex", alignItems:"center", gap:8, borderRadius:3,
+            display:"flex", alignItems:"center", gap:8, borderRadius:6,
             fontSize:11, fontWeight:500, color:C.brand, fontFamily:"'DM Sans'",
             lineHeight:1.3, marginBottom:1,
           }}>
-            <span style={{ width:18, height:18, borderRadius:3, background:"#fff", border:`1.2px solid ${C.cardBorder}`, display:"flex", alignItems:"center", justifyContent:"center", color:C.brand, flexShrink:0 }}>{IC.plus(11)}</span>
+            <span style={{ width:18, height:18, borderRadius:6, background:"#fff", border:`1.2px solid ${C.cardBorder}`, display:"flex", alignItems:"center", justifyContent:"center", color:C.brand, flexShrink:0 }}>{IC.plus(11)}</span>
             <span style={{ flex:1, overflow:"hidden", textOverflow:"ellipsis" }}>{p.label}</span>
           </button>
         ))}
@@ -1668,7 +1668,7 @@ const SettingsPanel = ({ node, nodes=[], edges=[], onUpdateNode=()=>{}, onDelete
 
       <Sec style={{ marginBottom:8 }}>Conditions ({rules.length} {rules.length===1?"rule":"rules"} · {matchMode==="any"?"ANY":"ALL"} match)</Sec>
       {rules.length === 0 && (
-        <div style={{ background:C.redBg, border:`1px solid #F4C9C9`, borderRadius:3, padding:"11px 13px", marginBottom:8, display:"flex", alignItems:"center", gap:9 }}>
+        <div style={{ background:C.redBg, border:`1px solid #F4C9C9`, borderRadius:6, padding:"11px 13px", marginBottom:8, display:"flex", alignItems:"center", gap:9 }}>
           <span style={{ color:C.redDark }}>{IC.err(14)}</span>
           <div style={{ fontSize:11, color:C.redDark, lineHeight:1.45, fontWeight:500 }}>
             No rules defined. Add at least one condition or pick a preset above.
@@ -1684,7 +1684,7 @@ const SettingsPanel = ({ node, nodes=[], edges=[], onUpdateNode=()=>{}, onDelete
         const noValueOp = isTags || r.op==="is empty" || r.op==="is not empty" || r.op==="is true" || r.op==="is false" || r.op==="has tag" || r.op==="not has tag";
         const opValue = opsForRule.includes(r.op) ? r.op : opsForRule[0];
         return (
-          <div key={i} style={{ background:C.sectionBg, border:`1px solid ${C.innerBorder}`, borderRadius:3, padding:11, marginBottom:6 }}>
+          <div key={i} style={{ background:C.sectionBg, border:`1px solid ${C.innerBorder}`, borderRadius:6, padding:11, marginBottom:6 }}>
             <div style={{ display:"flex", alignItems:"center", justifyContent:"space-between", marginBottom:7 }}>
               <span style={{ fontSize:9, fontWeight:700, color:C.muted, letterSpacing:".1em", textTransform:"uppercase" }}>Rule {i+1}</span>
               <div style={{ display:"flex", gap:2 }}>
@@ -1744,7 +1744,7 @@ const SettingsPanel = ({ node, nodes=[], edges=[], onUpdateNode=()=>{}, onDelete
       </div>
 
       <Sec style={{ marginTop:18, marginBottom:8 }}>Test with a sample contact</Sec>
-      <div style={{ background:C.sectionBg, border:`1px solid ${C.innerBorder}`, borderRadius:3, padding:11 }}>
+      <div style={{ background:C.sectionBg, border:`1px solid ${C.innerBorder}`, borderRadius:6, padding:11 }}>
         <Select
           value={testContactIdx}
           onChange={(e)=>{ setTestContactIdx(e.target.value); setTestResult(null); }}
@@ -1777,7 +1777,7 @@ const SettingsPanel = ({ node, nodes=[], edges=[], onUpdateNode=()=>{}, onDelete
           <div style={{ fontSize:10, color:C.muted, marginTop:8, fontStyle:"italic" }}>Add at least one condition above to test.</div>
         )}
         {testResult && (
-          <div style={{ background:"#fff", border:`1px solid ${C.cardBorder}`, borderRadius:3, padding:"8px 10px", marginTop:10 }}>
+          <div style={{ background:"#fff", border:`1px solid ${C.cardBorder}`, borderRadius:6, padding:"8px 10px", marginTop:10 }}>
             {testResult.perRule.map(({ r, pass }, i)=>(
               <div key={i} style={{ display:"flex", alignItems:"center", gap:7, padding:"4px 0", fontSize:10.5, color:C.text3, borderBottom:i===testResult.perRule.length-1?"none":`1px solid ${C.rowDiv}` }}>
                 <span style={{ color: pass ? C.brand : C.red, flexShrink:0 }}>{pass ? IC.ok(11) : IC.err(11)}</span>
@@ -1796,7 +1796,7 @@ const SettingsPanel = ({ node, nodes=[], edges=[], onUpdateNode=()=>{}, onDelete
         <div style={{
           background: matchedSteps.length ? C.brandBg : "#fff",
           border:`1px solid ${matchedSteps.length ? C.brandBright : C.cardBorder}`,
-          borderRadius:3, padding:10,
+          borderRadius:6, padding:10,
           opacity: matchedSteps.length ? 1 : 0.85,
         }}>
           <div style={{ fontSize:9, color:C.brandDark, fontWeight:700, letterSpacing:".08em", textTransform:"uppercase", marginBottom:3 }}>Matched</div>
@@ -1810,7 +1810,7 @@ const SettingsPanel = ({ node, nodes=[], edges=[], onUpdateNode=()=>{}, onDelete
         <div style={{
           background: notMatchedSteps.length ? "#FFF3E0" : "#fff",
           border: `1px solid ${notMatchedSteps.length ? "#FFCC80" : C.cardBorder}`,
-          borderRadius:3, padding:10,
+          borderRadius:6, padding:10,
           opacity: notMatchedSteps.length ? 1 : 0.85,
         }}>
           <div style={{ fontSize:9, color:"#B04E0E", fontWeight:700, letterSpacing:".08em", textTransform:"uppercase", marginBottom:3 }}>Not matched</div>
@@ -1916,7 +1916,7 @@ const SettingsPanel = ({ node, nodes=[], edges=[], onUpdateNode=()=>{}, onDelete
         </div>
       </Field>
       <Field label="Headers">
-        <div style={{ background:C.sectionBg, border:`1px solid ${C.innerBorder}`, borderRadius:3, padding:8 }}>
+        <div style={{ background:C.sectionBg, border:`1px solid ${C.innerBorder}`, borderRadius:6, padding:8 }}>
           {hdrs.map(([k, v], i) => (
             <div key={i} style={{ display:"grid", gridTemplateColumns:"1fr 1.6fr 24px", gap:5, marginBottom:4 }}>
               <Input value={k} onChange={(e)=>setHdrs(hdrs.map((h, j) => j === i ? [e.target.value, h[1]] : h))} placeholder="Header" style={{ padding:"5px 8px", fontSize:10, fontFamily:"'DM Mono'" }}/>
@@ -1931,7 +1931,7 @@ const SettingsPanel = ({ node, nodes=[], edges=[], onUpdateNode=()=>{}, onDelete
         <Field label="Body · JSON" hint="Variables are filled in before sending.">
           <textarea value={node.body || ""} onChange={(e)=>onUpdateNode(node.id, { body: e.target.value })} rows={5}
             placeholder={'{"phone":"{{phone}}","name":"{{name}}"}'}
-            style={{ width:"100%", boxSizing:"border-box", background:"#0E1F1A", color:"#7FE5BB", borderRadius:3, padding:10, fontSize:10.5, lineHeight:1.55, fontFamily:"'DM Mono'", border:"none", resize:"vertical" }}/>
+            style={{ width:"100%", boxSizing:"border-box", background:"#0E1F1A", color:"#7FE5BB", borderRadius:6, padding:10, fontSize:10.5, lineHeight:1.55, fontFamily:"'DM Mono'", border:"none", resize:"vertical" }}/>
         </Field>
       )}
       <Field label="Save response as" hint={`Each top-level JSON field becomes {{${prefix}_field}}. Also {{${prefix}_ok}} and {{${prefix}_http}} (status code).`}>
@@ -1974,7 +1974,7 @@ const SettingsPanel = ({ node, nodes=[], edges=[], onUpdateNode=()=>{}, onDelete
     const previewNames = eligible.map(m => m.name).join(", ") || "Nobody selected";
 
     content = (<>
-      <div style={{ background:C.pinkBg, border:`1px solid #E2A8C0`, borderRadius:3, padding:"11px 13px", marginBottom:14, display:"flex", alignItems:"flex-start", gap:9 }}>
+      <div style={{ background:C.pinkBg, border:`1px solid #E2A8C0`, borderRadius:6, padding:"11px 13px", marginBottom:14, display:"flex", alignItems:"flex-start", gap:9 }}>
         <span style={{ color:C.pink, flexShrink:0, paddingTop:1 }}>{IC.agent(15)}</span>
         <div style={{ flex:1 }}>
           <div style={{ fontSize:12, fontWeight:700, color:C.pink, marginBottom:3 }}>What this block does</div>
@@ -1996,7 +1996,7 @@ const SettingsPanel = ({ node, nodes=[], edges=[], onUpdateNode=()=>{}, onDelete
         {assignMode==="first_accept" ? (eligible.length ? `Offer to these members (${eligible.length} selected)` : "Offer to: whole team (or pick members below)")
           : assignMode==="round-robin" ? `Eligible team members (${eligible.length} selected)` : "Pick the team member"}
       </Sec>
-      <div style={{ background:C.sectionBg, border:`1px solid ${C.innerBorder}`, borderRadius:3, padding:6, marginBottom:14, maxHeight:260, overflowY:"auto" }}>
+      <div style={{ background:C.sectionBg, border:`1px solid ${C.innerBorder}`, borderRadius:6, padding:6, marginBottom:14, maxHeight:260, overflowY:"auto" }}>
         {teamMembers.map(m => {
           const isSel = assigned.includes(m.id);
           const dot = m.avail === "online" ? "#1D9E75" : m.avail === "away" ? "#E5A100" : "#9C9B92";
@@ -2014,7 +2014,7 @@ const SettingsPanel = ({ node, nodes=[], edges=[], onUpdateNode=()=>{}, onDelete
                 width:"100%", padding:"8px 10px",
                 background: isSel ? C.brandBg : "transparent",
                 border: `1px solid ${isSel ? C.brandBright : "transparent"}`,
-                borderRadius:3, cursor:"pointer", textAlign:"left",
+                borderRadius:6, cursor:"pointer", textAlign:"left",
                 display:"flex", alignItems:"center", gap:10, marginBottom:2,
                 fontFamily:"'DM Sans'",
               }}>
@@ -2041,7 +2041,7 @@ const SettingsPanel = ({ node, nodes=[], edges=[], onUpdateNode=()=>{}, onDelete
       </div>
 
       {eligible.length > 0 && (
-        <div style={{ background:C.brandBg, border:`1px solid ${C.brandBright}`, borderRadius:3, padding:"9px 12px", marginBottom:14 }}>
+        <div style={{ background:C.brandBg, border:`1px solid ${C.brandBright}`, borderRadius:6, padding:"9px 12px", marginBottom:14 }}>
           <div style={{ fontSize:10, color:C.brandDark, fontWeight:700, letterSpacing:".06em", textTransform:"uppercase", marginBottom:3 }}>Will assign to</div>
           <div style={{ fontSize:11, color:C.brandDark, fontWeight:600, lineHeight:1.4 }}>{previewNames}</div>
         </div>
@@ -2092,11 +2092,11 @@ const SettingsPanel = ({ node, nodes=[], edges=[], onUpdateNode=()=>{}, onDelete
             <div style={{ display:"flex", alignItems:"center", gap:7 }}>
               <span style={{ fontSize:12, color:C.text3, fontWeight:500 }}>{x.l}</span>
               {x.disabled && (
-                <span style={{ fontSize:8.5, fontWeight:700, padding:"2px 6px", borderRadius:3, background:"#FFF3E0", color:"#B04E0E", letterSpacing:".08em", textTransform:"uppercase", border:"1px solid #FFCC80" }}>Coming soon</span>
+                <span style={{ fontSize:8.5, fontWeight:700, padding:"2px 6px", borderRadius:6, background:"#FFF3E0", color:"#B04E0E", letterSpacing:".08em", textTransform:"uppercase", border:"1px solid #FFCC80" }}>Coming soon</span>
               )}
             </div>
             {x.disabled
-              ? <div style={{ width:32, height:18, borderRadius: 3, background:"#E3E1D8", position:"relative", flexShrink:0, cursor:"not-allowed" }}>
+              ? <div style={{ width:32, height:18, borderRadius: 6, background:"#E3E1D8", position:"relative", flexShrink:0, cursor:"not-allowed" }}>
                   <div style={{ width:14, height:14, borderRadius:"50%", background:"#fff", position:"absolute", top:2, left:2, boxShadow:"0 1px 3px rgba(0,0,0,.2)" }}/>
                 </div>
               : <Toggle value={!!notify[x.key]} onChange={(v)=>setNotify(x.key, v)} size="sm"/>}
@@ -2235,7 +2235,7 @@ const SettingsPanel = ({ node, nodes=[], edges=[], onUpdateNode=()=>{}, onDelete
           </div>
         </Field>
         <Field label="Example preview">
-          <div style={{ background:C.sectionBg, border:`1px solid ${C.innerBorder}`, borderRadius:3, padding:11 }}>
+          <div style={{ background:C.sectionBg, border:`1px solid ${C.innerBorder}`, borderRadius:6, padding:11 }}>
             <div style={{ fontSize:10, color:C.muted, fontWeight:700, letterSpacing:".08em", textTransform:"uppercase", marginBottom:6 }}>When user sends</div>
             <div style={{ background:"#DCF8C6", borderRadius:"3px 0 3px 3px", padding:"5px 9px", fontSize:11, color:C.text1, alignSelf:"flex-end", marginBottom:6, display:"inline-block", fontFamily:"'DM Mono'", fontWeight:600 }}>{(keyword || "").trim() || "price"}</div>
             <div style={{ fontSize:10, color:C.muted, fontWeight:700, letterSpacing:".08em", textTransform:"uppercase", marginBottom:6 }}>Bot starts</div>
@@ -2286,7 +2286,7 @@ const SettingsPanel = ({ node, nodes=[], edges=[], onUpdateNode=()=>{}, onDelete
           <Input value={prefilledMsg} onChange={(e)=>onUpdateNode(node.id, { prefilledMsg: e.target.value })}/>
         </Field>
         <Field label="Generated wa.me URL">
-          <div style={{ background:C.sectionBg, border:`1px solid ${C.innerBorder}`, borderRadius:3, padding:"9px 11px", fontSize:10, color:C.text3, fontFamily:"'DM Mono'", wordBreak:"break-all", lineHeight:1.5 }}>
+          <div style={{ background:C.sectionBg, border:`1px solid ${C.innerBorder}`, borderRadius:6, padding:"9px 11px", fontSize:10, color:C.text3, fontFamily:"'DM Mono'", wordBreak:"break-all", lineHeight:1.5 }}>
             {generatedUrl}
           </div>
           <div style={{ fontSize:10, color:C.muted, marginTop:5, fontWeight:500 }}>Copy this URL into your website CTA, ads, or email signature.</div>
@@ -2330,9 +2330,9 @@ const SettingsPanel = ({ node, nodes=[], edges=[], onUpdateNode=()=>{}, onDelete
           <Input value={prefilledMsg} onChange={(e)=>onUpdateNode(node.id, { prefilledMsg: e.target.value })}/>
         </Field>
         <Field label="QR code preview">
-          <div style={{ background:C.sectionBg, border:`1px solid ${C.innerBorder}`, borderRadius:3, padding:14, textAlign:"center" }}>
-            <div style={{ width:104, height:104, margin:"0 auto 8px", background:"#fff", border:`1px solid ${C.cardBorder}`, borderRadius:3, padding:6, display:"flex", alignItems:"center", justifyContent:"center" }}>
-              <div style={{ width:"100%", height:"100%", backgroundImage:`radial-gradient(circle at 18% 18%, #111 0, #111 8%, transparent 8%), radial-gradient(circle at 82% 18%, #111 0, #111 8%, transparent 8%), radial-gradient(circle at 18% 82%, #111 0, #111 8%, transparent 8%), linear-gradient(45deg, transparent 0 45%, #111 45% 55%, transparent 55%), linear-gradient(135deg, transparent 0 30%, #111 30% 40%, transparent 40% 60%, #111 60% 70%, transparent 70%)`, backgroundSize:"100% 100%", borderRadius:3 }}/>
+          <div style={{ background:C.sectionBg, border:`1px solid ${C.innerBorder}`, borderRadius:6, padding:14, textAlign:"center" }}>
+            <div style={{ width:104, height:104, margin:"0 auto 8px", background:"#fff", border:`1px solid ${C.cardBorder}`, borderRadius:6, padding:6, display:"flex", alignItems:"center", justifyContent:"center" }}>
+              <div style={{ width:"100%", height:"100%", backgroundImage:`radial-gradient(circle at 18% 18%, #111 0, #111 8%, transparent 8%), radial-gradient(circle at 82% 18%, #111 0, #111 8%, transparent 8%), radial-gradient(circle at 18% 82%, #111 0, #111 8%, transparent 8%), linear-gradient(45deg, transparent 0 45%, #111 45% 55%, transparent 55%), linear-gradient(135deg, transparent 0 30%, #111 30% 40%, transparent 40% 60%, #111 60% 70%, transparent 70%)`, backgroundSize:"100% 100%", borderRadius:6 }}/>
             </div>
             <div style={{ fontSize:9, fontFamily:"'DM Mono'", fontWeight:700, color:C.text3 }}>{qrLabel}</div>
             <Btn kind="ghost" size="sm" icon={IC.copy(11)} style={{ marginTop:8 }}>Download SVG</Btn>
@@ -2345,7 +2345,7 @@ const SettingsPanel = ({ node, nodes=[], edges=[], onUpdateNode=()=>{}, onDelete
       const onlyFirstEver = node.onlyFirstEver !== undefined ? node.onlyFirstEver : true;
       kindFields = (<>
         <Field label="Trigger condition">
-          <div style={{ background:C.sectionBg, border:`1px solid ${C.innerBorder}`, borderRadius:3, padding:"10px 12px", fontSize:11, color:C.text3, lineHeight:1.5 }}>
+          <div style={{ background:C.sectionBg, border:`1px solid ${C.innerBorder}`, borderRadius:6, padding:"10px 12px", fontSize:11, color:C.text3, lineHeight:1.5 }}>
             <strong style={{ color:C.text2 }}>Fires when:</strong> An unknown WhatsApp number messages this business number for the very first time.
           </div>
         </Field>
@@ -2468,7 +2468,7 @@ const SettingsPanel = ({ node, nodes=[], edges=[], onUpdateNode=()=>{}, onDelete
             onChange={(e)=>onUpdateNode(node.id, { samplePayload: e.target.value })}
             style={{ fontFamily:"'DM Mono'", fontSize:11 }}
           />
-          <div style={{ fontSize:10, color:C.text5, marginTop:5, fontWeight:500 }}>Each top-level field becomes a variable downstream — e.g. <code style={{ background:C.sectionBg, padding:"1px 4px", borderRadius:3, fontFamily:"'DM Mono'", fontWeight:600 }}>{`{{contact_name}}`}</code></div>
+          <div style={{ fontSize:10, color:C.text5, marginTop:5, fontWeight:500 }}>Each top-level field becomes a variable downstream — e.g. <code style={{ background:C.sectionBg, padding:"1px 4px", borderRadius:6, fontFamily:"'DM Mono'", fontWeight:600 }}>{`{{contact_name}}`}</code></div>
         </Field>
         <Alert kind="info">Test the webhook in the simulator with a sample payload, or POST to the URL above from cURL/Postman.</Alert>
       </>);
@@ -2520,13 +2520,13 @@ const SettingsPanel = ({ node, nodes=[], edges=[], onUpdateNode=()=>{}, onDelete
     }
 
     content = (<>
-      <div style={{ background:ex.bg, border:`1px solid ${ex.border}`, borderRadius:3, padding:"11px 13px", marginBottom:14, display:"flex", alignItems:"flex-start", gap:9 }}>
+      <div style={{ background:ex.bg, border:`1px solid ${ex.border}`, borderRadius:6, padding:"11px 13px", marginBottom:14, display:"flex", alignItems:"flex-start", gap:9 }}>
         <span style={{ color:ex.color, flexShrink:0, paddingTop:1 }}>{ex.icon(15)}</span>
         <div style={{ flex:1 }}>
           <div style={{ display:"flex", alignItems:"center", gap:6, marginBottom:3, flexWrap:"wrap" }}>
             <div style={{ fontSize:12, fontWeight:700, color:ex.color }}>{ex.title}</div>
             <span style={{
-              fontSize:8.5, fontWeight:700, padding:"2px 6px", borderRadius:3,
+              fontSize:8.5, fontWeight:700, padding:"2px 6px", borderRadius:6,
               letterSpacing:".08em", textTransform:"uppercase",
               background: ex.source === "wa" ? "#1F8451" : "#7A5C00",
               color:"#fff",
@@ -2576,17 +2576,17 @@ const SettingsPanel = ({ node, nodes=[], edges=[], onUpdateNode=()=>{}, onDelete
               : `${selected.length} account${selected.length === 1 ? '' : 's'} selected — trigger only fires for inbound messages on these.`}
           >
             {all.length === 0 ? (
-              <div style={{ background:C.sectionBg, border:`1px dashed ${C.cardBorder}`, borderRadius:3, padding:"10px 12px", fontSize:11, color:C.muted, fontStyle:"italic" }}>
+              <div style={{ background:C.sectionBg, border:`1px dashed ${C.cardBorder}`, borderRadius:6, padding:"10px 12px", fontSize:11, color:C.muted, fontStyle:"italic" }}>
                 No WhatsApp accounts configured. Add one in Admin Settings → WhatsApp Accounts.
               </div>
             ) : (
-              <div style={{ display:"flex", flexDirection:"column", gap:5, maxHeight:200, overflowY:"auto", border:`1px solid ${C.cardBorder}`, borderRadius:3, padding:6, background:"#fff" }}>
+              <div style={{ display:"flex", flexDirection:"column", gap:5, maxHeight:200, overflowY:"auto", border:`1px solid ${C.cardBorder}`, borderRadius:6, padding:6, background:"#fff" }}>
                 {all.map(acc => {
                   const phone = acc.displayPhoneNumber;
                   const checked = selected.includes(phone);
                   return (
                     <label key={acc.id}
-                      style={{ display:"flex", alignItems:"center", gap:9, padding:"6px 8px", borderRadius:3, cursor:"pointer", background: checked ? C.brandBg : "transparent" }}
+                      style={{ display:"flex", alignItems:"center", gap:9, padding:"6px 8px", borderRadius:6, cursor:"pointer", background: checked ? C.brandBg : "transparent" }}
                       onMouseEnter={(e)=>{ if (!checked) e.currentTarget.style.background = C.sectionBg; }}
                       onMouseLeave={(e)=>{ if (!checked) e.currentTarget.style.background = "transparent"; }}>
                       <input
@@ -2599,7 +2599,7 @@ const SettingsPanel = ({ node, nodes=[], edges=[], onUpdateNode=()=>{}, onDelete
                         {acc.displayName}
                       </span>
                       {acc.isDefault && (
-                        <span style={{ fontSize:9, fontWeight:700, padding:"1px 5px", borderRadius:3, background:C.sectionBg, color:C.muted, letterSpacing:".04em", textTransform:"uppercase" }}>default</span>
+                        <span style={{ fontSize:9, fontWeight:700, padding:"1px 5px", borderRadius:6, background:C.sectionBg, color:C.muted, letterSpacing:".04em", textTransform:"uppercase" }}>default</span>
                       )}
                     </label>
                   );
@@ -2654,7 +2654,7 @@ const SettingsPanel = ({ node, nodes=[], edges=[], onUpdateNode=()=>{}, onDelete
     const fallbackTemplateId = node.fallbackTemplateId || "";
     const goalOk    = !!(aiGoal && aiGoal.trim());
     content = (<>
-      <div style={{ background:"#FFF3E0", border:"1px solid #FFCC80", borderRadius:3, padding:"11px 13px", marginBottom:14, display:"flex", alignItems:"flex-start", gap:9 }}>
+      <div style={{ background:"#FFF3E0", border:"1px solid #FFCC80", borderRadius:6, padding:"11px 13px", marginBottom:14, display:"flex", alignItems:"flex-start", gap:9 }}>
         <span style={{ color:"#B04E0E", flexShrink:0, paddingTop:1 }}>{IC.warn(15)}</span>
         <div style={{ flex:1 }}>
           <div style={{ fontSize:12, fontWeight:700, color:"#B04E0E", marginBottom:3 }}>Meta AI policy · January 2026</div>
@@ -2742,7 +2742,7 @@ const SettingsPanel = ({ node, nodes=[], edges=[], onUpdateNode=()=>{}, onDelete
       <div style={{ fontSize:14, fontWeight:600, color:C.text1, marginBottom:14, fontFamily:"'DM Sans'" }}>Perform following actions:</div>
 
       {actions.length === 0 && (
-        <div style={{ background:C.sectionBg, border:`1px dashed ${C.cardBorder}`, borderRadius:3, padding:"18px 14px", textAlign:"center", fontSize:12, color:C.muted, fontStyle:"italic", marginBottom:12 }}>
+        <div style={{ background:C.sectionBg, border:`1px dashed ${C.cardBorder}`, borderRadius:6, padding:"18px 14px", textAlign:"center", fontSize:12, color:C.muted, fontStyle:"italic", marginBottom:12 }}>
           No actions yet. Click "+ Action" below to add one.
         </div>
       )}
@@ -2782,7 +2782,7 @@ const SettingsPanel = ({ node, nodes=[], edges=[], onUpdateNode=()=>{}, onDelete
                           border:`1px solid ${assignMode===opt.v ? C.brand : C.cardBorder}`,
                           background: assignMode===opt.v ? C.brandBg : "#fff",
                           color: assignMode===opt.v ? C.brandDark : C.text3,
-                          borderRadius:3, cursor:"pointer",
+                          borderRadius:6, cursor:"pointer",
                         }}>
                         {opt.label}
                       </button>
@@ -2817,7 +2817,7 @@ const SettingsPanel = ({ node, nodes=[], edges=[], onUpdateNode=()=>{}, onDelete
                               border:`1px solid ${roleFilter===opt.v ? C.brand : C.cardBorder}`,
                               background: roleFilter===opt.v ? C.brandBg : "#fff",
                               color: roleFilter===opt.v ? C.brandDark : C.text3,
-                              borderRadius:3, cursor:"pointer",
+                              borderRadius:6, cursor:"pointer",
                             }}>
                             {opt.label}
                           </button>
@@ -2898,7 +2898,7 @@ const SettingsPanel = ({ node, nodes=[], edges=[], onUpdateNode=()=>{}, onDelete
                   />
                   {curField && (
                     <div style={{ display:"flex", alignItems:"center", gap:6, marginTop:5 }}>
-                      <span style={{ fontSize:9, fontWeight:700, padding:"2px 6px", borderRadius:3, background: isNumeric ? "#FFF8E1" : isEmail ? C.blueBg : isPhone ? C.purpleBg : isDate ? C.tealBg : C.sectionBg, color: isNumeric ? "#7A5C00" : isEmail ? C.blue : isPhone ? C.purpleDark : isDate ? C.teal : C.text4, fontFamily:"'DM Mono'", letterSpacing:".04em", textTransform:"uppercase" }}>
+                      <span style={{ fontSize:9, fontWeight:700, padding:"2px 6px", borderRadius:6, background: isNumeric ? "#FFF8E1" : isEmail ? C.blueBg : isPhone ? C.purpleBg : isDate ? C.tealBg : C.sectionBg, color: isNumeric ? "#7A5C00" : isEmail ? C.blue : isPhone ? C.purpleDark : isDate ? C.teal : C.text4, fontFamily:"'DM Mono'", letterSpacing:".04em", textTransform:"uppercase" }}>
                         {isNumeric ? "Number" : isEmail ? "Email" : isPhone ? "Phone +91" : isDate ? "Date" : "Text"}
                       </span>
                       {!valueValid && <span style={{ fontSize:10, color:C.red, fontWeight:600 }}>{valueHint}</span>}
@@ -2941,7 +2941,7 @@ const SettingsPanel = ({ node, nodes=[], edges=[], onUpdateNode=()=>{}, onDelete
             ) : (kind.valueType === "sequence" || kind.valueType === "sequenceAny") ? (
               <SequencePicker value={a.value || ""} allowAll={kind.valueType === "sequenceAny"} onChange={(v)=>updateAction(i, { value: v })}/>
             ) : kind.valueType === "none" ? (
-              <div style={{ padding:"8px 11px", border:`1.5px dashed ${C.inputBorder}`, borderRadius:3, fontSize:11, color:C.muted, background:C.sectionBg, fontFamily:"'DM Sans'", fontStyle:"italic" }}>
+              <div style={{ padding:"8px 11px", border:`1.5px dashed ${C.inputBorder}`, borderRadius:6, fontSize:11, color:C.muted, background:C.sectionBg, fontFamily:"'DM Sans'", fontStyle:"italic" }}>
                 No options to configure — this action runs as-is.
               </div>
             ) : (
@@ -2956,7 +2956,7 @@ const SettingsPanel = ({ node, nodes=[], edges=[], onUpdateNode=()=>{}, onDelete
           padding:"13px 16px", listStyle:"none",
           background:"transparent",
           border:`2px dashed #E5A100`,
-          borderRadius:3, cursor:"pointer",
+          borderRadius:6, cursor:"pointer",
           color:"#C8881F", fontSize:14, fontWeight:600,
           fontFamily:"'DM Sans'",
           display:"flex", alignItems:"center", justifyContent:"center", gap:7,
@@ -2964,11 +2964,11 @@ const SettingsPanel = ({ node, nodes=[], edges=[], onUpdateNode=()=>{}, onDelete
           <span style={{ display:"flex" }}>{IC.plus(13)}</span>
           Action
         </summary>
-        <div style={{ background:"#fff", border:`1px solid ${C.cardBorder}`, borderRadius:3, padding:6, marginTop:6, boxShadow:"0 6px 18px rgba(0,0,0,.08)", maxHeight:240, overflowY:"auto" }}>
+        <div style={{ background:"#fff", border:`1px solid ${C.cardBorder}`, borderRadius:6, padding:6, marginTop:6, boxShadow:"0 6px 18px rgba(0,0,0,.08)", maxHeight:240, overflowY:"auto" }}>
           {ACTION_KINDS.map(k => (
             <button key={k.kind} onClick={()=>addAction(k.kind)} className="picker-item" style={{
               width:"100%", padding:"8px 10px", background:"transparent",
-              border:"1px solid transparent", borderRadius:3, cursor:"pointer", textAlign:"left",
+              border:"1px solid transparent", borderRadius:6, cursor:"pointer", textAlign:"left",
               display:"flex", alignItems:"center", gap:9, marginBottom:1,
               fontSize:12, fontWeight:500, color:C.text2, fontFamily:"'DM Sans'",
             }}>
@@ -3002,7 +3002,7 @@ const SettingsPanel = ({ node, nodes=[], edges=[], onUpdateNode=()=>{}, onDelete
             <span style={{ position:"absolute", left:9, top:"50%", transform:"translateY(-50%)", color:C.muted, pointerEvents:"none" }}>{IC.search(12)}</span>
             <Input value={subflowSearch} onChange={e=>setSubflowSearch(e.target.value)} placeholder="Search automations…" style={{ paddingLeft:28, fontSize:12 }}/>
           </div>
-          <div style={{ border:`1.5px solid ${C.inputBorder}`, borderRadius:3, background:"#fff", maxHeight:220, overflowY:"auto" }}>
+          <div style={{ border:`1.5px solid ${C.inputBorder}`, borderRadius:6, background:"#fff", maxHeight:220, overflowY:"auto" }}>
             {active.length === 0 && paused.length === 0 && (
               <div style={{ padding:"10px 11px", fontSize:11, color:C.muted, textAlign:"center" }}>No automations found</div>
             )}
@@ -3049,7 +3049,7 @@ const SettingsPanel = ({ node, nodes=[], edges=[], onUpdateNode=()=>{}, onDelete
       </Field>
 
       {wf && (
-        <div style={{ background:C.sectionBg, border:`1px solid ${C.innerBorder}`, borderRadius:3, padding:"11px 13px", marginBottom:14 }}>
+        <div style={{ background:C.sectionBg, border:`1px solid ${C.innerBorder}`, borderRadius:6, padding:"11px 13px", marginBottom:14 }}>
           <div style={{ fontSize:13, fontWeight:700, color:C.text1, marginBottom:6 }}>{wf.name}</div>
           <div style={{ display:"flex", gap:8, alignItems:"center", flexWrap:"wrap" }}>
             <Badge label={wf.status} bg={wf.status==="active"||wf.status==="Active"?C.brandBg:"#FFF3E0"} color={wf.status==="active"||wf.status==="Active"?C.brandDark:"#B04E0E"} dot/>
@@ -3067,7 +3067,7 @@ const SettingsPanel = ({ node, nodes=[], edges=[], onUpdateNode=()=>{}, onDelete
       </Field>
 
       <Field label="Pass variables to sub-flow">
-        <div style={{ background:C.sectionBg, border:`1px solid ${C.innerBorder}`, borderRadius:3, padding:9 }}>
+        <div style={{ background:C.sectionBg, border:`1px solid ${C.innerBorder}`, borderRadius:6, padding:9 }}>
           <div style={{ display:"grid", gridTemplateColumns:"1fr 1fr", gap:6, alignItems:"center", marginBottom:5 }}>
             <span style={{ fontSize:9, fontWeight:700, color:C.muted, letterSpacing:".08em", textTransform:"uppercase" }}>Sub-flow var</span>
             <span style={{ fontSize:9, fontWeight:700, color:C.muted, letterSpacing:".08em", textTransform:"uppercase" }}>From this flow</span>
@@ -3119,7 +3119,7 @@ const SettingsPanel = ({ node, nodes=[], edges=[], onUpdateNode=()=>{}, onDelete
       }}>
         <div style={{ display:"flex", alignItems:"center", gap:9, marginBottom: isActionHeader ? 0 : 10 }}>
           <div style={{
-            width:32, height:32, borderRadius:3,
+            width:32, height:32, borderRadius:6,
             background: isActionHeader ? "#FFFFFF80" : t.bg,
             color: isActionHeader ? "#C8881F" : t.color,
             display:"flex", alignItems:"center", justifyContent:"center",
@@ -3144,7 +3144,7 @@ const SettingsPanel = ({ node, nodes=[], edges=[], onUpdateNode=()=>{}, onDelete
                     color: isActionHeader ? "#7A5C00" : C.text1,
                     fontFamily:"'DM Sans'", flex:1, minWidth:0,
                     border:`1px solid ${C.brandBright}`,
-                    borderRadius:3,
+                    borderRadius:6,
                     outline:"none", background:"#fff",
                     padding:"2px 6px",
                     margin:"-2px -6px",
@@ -3223,7 +3223,7 @@ const BuilderToolbar = ({ automationName, status, onBack, onSave, isDirty, savin
       <div style={{ flex:1 }}/>
 
       {/* Center tabs */}
-      <div style={{ display:"flex", gap:4, background:C.innerBg, borderRadius:3, padding:4 }}>
+      <div style={{ display:"flex", gap:4, background:C.innerBg, borderRadius:6, padding:4 }}>
         {tabs.map(tab => {
           const isActive = activeTab === tab.key;
           return (
@@ -3232,7 +3232,7 @@ const BuilderToolbar = ({ automationName, status, onBack, onSave, isDirty, savin
               onClick={() => onTabChange && onTabChange(tab.key)}
               style={{
                 padding: '6px 18px',
-                borderRadius: 3,
+                borderRadius: 6,
                 border: 'none',
                 fontSize: 12,
                 fontWeight: 700,
@@ -3563,7 +3563,7 @@ const PhonePreview = ({ onClose, nodes = [], edges = [], templates = [], teamMem
         <div style={{
           width: 278, flex: 1, minHeight: 0, maxHeight: 600,
           background: "linear-gradient(155deg, #D8D8DE 0%, #A6A6AD 30%, #82828A 58%, #BFBFC5 82%, #6E6E76 100%)",
-          borderRadius: 3, padding: 3.5,
+          borderRadius: 6, padding: 3.5,
           boxShadow: "0 22px 50px rgba(0,0,0,.28), 0 4px 10px rgba(0,0,0,.10), inset 0 0 0 0.5px rgba(255,255,255,.55), inset 0 -2px 4px rgba(0,0,0,.18)",
           position: "relative", display: "flex", flexDirection: "column",
         }}>
@@ -3573,8 +3573,8 @@ const PhonePreview = ({ onClose, nodes = [], edges = [], templates = [], teamMem
           <div style={{ position:"absolute", right:0, top:130, width:3, height:64, background:"linear-gradient(270deg,#4A4A50,#6B6B72)", borderRadius:"0 3px 3px 0" }}/>
           <div style={{ position:"absolute", right:0, top:208, width:3, height:38, background:"linear-gradient(270deg,#4A4A50,#6B6B72)", borderRadius:"0 3px 3px 0" }}/>
 
-          <div style={{ background: "#000", borderRadius: 3, padding: 2, flex: 1, minHeight: 0, display: "flex", flexDirection: "column", boxShadow: "inset 0 0 0 0.5px rgba(255,255,255,.12)" }}>
-            <div style={{ flex: 1, minHeight: 0, position: "relative", borderRadius: 3, overflow: "hidden", display: "flex", flexDirection: "column", background: "#075E54" }}>
+          <div style={{ background: "#000", borderRadius: 6, padding: 2, flex: 1, minHeight: 0, display: "flex", flexDirection: "column", boxShadow: "inset 0 0 0 0.5px rgba(255,255,255,.12)" }}>
+            <div style={{ flex: 1, minHeight: 0, position: "relative", borderRadius: 6, overflow: "hidden", display: "flex", flexDirection: "column", background: "#075E54" }}>
               <div style={{ position:"absolute", top:0, left:0, right:0, height:46, padding:"14px 28px 0", display:"flex", justifyContent:"space-between", alignItems:"flex-start", color:"#fff", zIndex:5, fontFamily:"-apple-system, 'SF Pro Display', system-ui, sans-serif", fontWeight:600, fontSize:14, letterSpacing:"-.01em", pointerEvents:"none" }}>
                 <span style={{ minWidth:48, textAlign:"left" }}>{now()}</span>
                 <div style={{ display:"flex", alignItems:"center", gap:5 }}>
@@ -3597,7 +3597,7 @@ const PhonePreview = ({ onClose, nodes = [], edges = [], templates = [], teamMem
                 </div>
               </div>
 
-              <div style={{ position:"absolute", top:11, left:"50%", transform:"translateX(-50%)", width:108, height:32, background:"#000", borderRadius:3, zIndex:6, boxShadow:"inset 0 0 0 0.5px rgba(255,255,255,.08), 0 0 0 0.5px #000" }}>
+              <div style={{ position:"absolute", top:11, left:"50%", transform:"translateX(-50%)", width:108, height:32, background:"#000", borderRadius:6, zIndex:6, boxShadow:"inset 0 0 0 0.5px rgba(255,255,255,.08), 0 0 0 0.5px #000" }}>
                 <div style={{ position:"absolute", top:11, right:14, width:9, height:9, borderRadius:"50%", background:"#1a1a1d", boxShadow:"inset 0 0 0 1px #050505, inset 0 0 4px rgba(80,120,200,.3)" }}/>
               </div>
 
@@ -3621,13 +3621,13 @@ const PhonePreview = ({ onClose, nodes = [], edges = [], templates = [], teamMem
 
               <div ref={chatRef} style={{ flex:1, minHeight:0, overflowY:"auto", background:"#E5DDD5", padding:"10px 7px", backgroundImage:"url(\"data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='80' height='80' viewBox='0 0 80 80'%3E%3Cpath d='M20 20 L25 25 M55 55 L60 60' stroke='%23D9CFC4' stroke-width='1'/%3E%3C/svg%3E\")" }}>
                 <div style={{ display:"flex", justifyContent:"center", marginBottom:8 }}>
-                  <span style={{ background:"#E1F2FA", color:"#3C6678", fontSize:9, padding:"2px 9px", borderRadius:3, fontWeight:600 }}>TODAY</span>
+                  <span style={{ background:"#E1F2FA", color:"#3C6678", fontSize:9, padding:"2px 9px", borderRadius:6, fontWeight:600 }}>TODAY</span>
                 </div>
                 {conv.map((m, i) => {
                   if (m.from === "system") {
                     return (
                       <div key={i} style={{ display:"flex", justifyContent:"center", margin:"6px 0" }}>
-                        <div style={{ background:"#FFF8E1", border:"1px solid #FFE082", color:"#7A5C00", fontSize:9, padding:"3px 9px", borderRadius:3, fontWeight:600, maxWidth:"90%", textAlign:"center", lineHeight:1.4 }}>{m.text}</div>
+                        <div style={{ background:"#FFF8E1", border:"1px solid #FFE082", color:"#7A5C00", fontSize:9, padding:"3px 9px", borderRadius:6, fontWeight:600, maxWidth:"90%", textAlign:"center", lineHeight:1.4 }}>{m.text}</div>
                       </div>
                     );
                   }
@@ -3660,17 +3660,17 @@ const PhonePreview = ({ onClose, nodes = [], edges = [], templates = [], teamMem
                 })}
                 {ended && (
                   <div style={{ display:"flex", justifyContent:"center", marginTop:10 }}>
-                    <span style={{ background:"#E1F5EE", color:C.brandDark, fontSize:9, padding:"3px 10px", borderRadius:3, fontWeight:700, letterSpacing:".06em", textTransform:"uppercase" }}>End of flow</span>
+                    <span style={{ background:"#E1F5EE", color:C.brandDark, fontSize:9, padding:"3px 10px", borderRadius:6, fontWeight:700, letterSpacing:".06em", textTransform:"uppercase" }}>End of flow</span>
                   </div>
                 )}
               </div>
 
               <div style={{ background:"#F0F0F0", padding:"7px 9px 22px", display:"flex", alignItems:"center", gap:6, flexShrink:0, position:"relative" }}>
-                <div style={{ flex:1, background:"#fff", borderRadius:3, padding:"6px 12px", fontSize:10, color:"#999", border:"1px solid #E5E5E0" }}>
+                <div style={{ flex:1, background:"#fff", borderRadius:6, padding:"6px 12px", fontSize:10, color:"#999", border:"1px solid #E5E5E0" }}>
                   {waiting ? "↑ Tap a reply button above" : ended ? "Conversation ended — tap Restart" : "Message"}
                 </div>
                 <div style={{ width:28, height:28, background:"#25D366", borderRadius:"50%", display:"flex", alignItems:"center", justifyContent:"center", color:"#fff", flexShrink:0, boxShadow:"0 1px 2px rgba(0,0,0,.15)" }}>{IC.send(13)}</div>
-                <div style={{ position:"absolute", bottom:6, left:"50%", transform:"translateX(-50%)", width:110, height:4, background:"#111", borderRadius:3, opacity:.85 }}/>
+                <div style={{ position:"absolute", bottom:6, left:"50%", transform:"translateX(-50%)", width:110, height:4, background:"#111", borderRadius:6, opacity:.85 }}/>
               </div>
             </div>
           </div>
@@ -3785,7 +3785,7 @@ const Canvas = ({
         )}
       </div>
 
-      <div style={{ position:"absolute", top:14, left:"50%", transform:"translateX(-50%)", background:"#fff", border:`1px solid ${C.cardBorder}`, borderRadius:3, padding:"6px 14px", display:"flex", alignItems:"center", gap:10, boxShadow:"0 2px 8px rgba(0,0,0,.05)", fontSize:11, color:C.text3, fontWeight:500, fontFamily:"'DM Sans'", whiteSpace:"nowrap" }}>
+      <div style={{ position:"absolute", top:14, left:"50%", transform:"translateX(-50%)", background:"#fff", border:`1px solid ${C.cardBorder}`, borderRadius:6, padding:"6px 14px", display:"flex", alignItems:"center", gap:10, boxShadow:"0 2px 8px rgba(0,0,0,.05)", fontSize:11, color:C.text3, fontWeight:500, fontFamily:"'DM Sans'", whiteSpace:"nowrap" }}>
         <span>Tap a step to edit</span>
         <span style={{ width:1, height:12, background:C.cardBorder }}/>
         <span style={{ display:"inline-flex", alignItems:"center", gap:5 }}>
@@ -3797,8 +3797,8 @@ const Canvas = ({
       </div>
 
       <div style={{ position:"absolute", bottom:14, left:14, display:"flex", gap:6 }}>
-        <button onClick={()=>setTransform({ x:30, y:30, scale:0.7 })} style={{ background:"#fff", border:`1px solid ${C.cardBorder}`, borderRadius:3, padding:"6px 10px", display:"flex", alignItems:"center", gap:6, fontSize:11, fontFamily:"'DM Mono'", fontWeight:700, color:C.text2, cursor:"pointer", boxShadow:"0 2px 8px rgba(0,0,0,.04)" }}>{IC.fit(13)} Fit</button>
-        <button onClick={onAutoLayout} style={{ background:"#fff", border:`1px solid ${C.cardBorder}`, borderRadius:3, padding:"6px 10px", display:"flex", alignItems:"center", gap:6, fontSize:11, fontFamily:"'DM Mono'", fontWeight:700, color:C.text2, cursor:"pointer", boxShadow:"0 2px 8px rgba(0,0,0,.04)" }}>{IC.flow(13)} Auto layout</button>
+        <button onClick={()=>setTransform({ x:30, y:30, scale:0.7 })} style={{ background:"#fff", border:`1px solid ${C.cardBorder}`, borderRadius:6, padding:"6px 10px", display:"flex", alignItems:"center", gap:6, fontSize:11, fontFamily:"'DM Mono'", fontWeight:700, color:C.text2, cursor:"pointer", boxShadow:"0 2px 8px rgba(0,0,0,.04)" }}>{IC.fit(13)} Fit</button>
+        <button onClick={onAutoLayout} style={{ background:"#fff", border:`1px solid ${C.cardBorder}`, borderRadius:6, padding:"6px 10px", display:"flex", alignItems:"center", gap:6, fontSize:11, fontFamily:"'DM Mono'", fontWeight:700, color:C.text2, cursor:"pointer", boxShadow:"0 2px 8px rgba(0,0,0,.04)" }}>{IC.flow(13)} Auto layout</button>
       </div>
 
       <MiniMap nodes={nodes} transform={transform}/>
@@ -3810,9 +3810,9 @@ const MiniMap = ({ nodes, transform }) => {
   const mw = 164, mh = 100;
   if (!nodes || !nodes.length) {
     return (
-      <div style={{ position:"absolute", bottom:14, right:14, width:mw+16, background:"#fff", border:`1px solid ${C.cardBorder}`, borderRadius:3, padding:8, boxShadow:"0 4px 14px rgba(0,0,0,.05)" }}>
+      <div style={{ position:"absolute", bottom:14, right:14, width:mw+16, background:"#fff", border:`1px solid ${C.cardBorder}`, borderRadius:6, padding:8, boxShadow:"0 4px 14px rgba(0,0,0,.05)" }}>
         <div style={{ fontSize:8, fontWeight:700, color:C.muted, letterSpacing:".1em", textTransform:"uppercase", marginBottom:5 }}>Mini-map</div>
-        <div style={{ width:mw, height:mh, background:C.sectionBg, borderRadius:3 }}/>
+        <div style={{ width:mw, height:mh, background:C.sectionBg, borderRadius:6 }}/>
       </div>
     );
   }
@@ -3826,9 +3826,9 @@ const MiniMap = ({ nodes, transform }) => {
   const offX = (mw - w * s) / 2;
   const offY = (mh - h * s) / 2;
   return (
-    <div style={{ position:"absolute", bottom:14, right:14, width:mw+16, background:"#fff", border:`1px solid ${C.cardBorder}`, borderRadius:3, padding:8, boxShadow:"0 4px 14px rgba(0,0,0,.05)" }}>
+    <div style={{ position:"absolute", bottom:14, right:14, width:mw+16, background:"#fff", border:`1px solid ${C.cardBorder}`, borderRadius:6, padding:8, boxShadow:"0 4px 14px rgba(0,0,0,.05)" }}>
       <div style={{ fontSize:8, fontWeight:700, color:C.muted, letterSpacing:".1em", textTransform:"uppercase", marginBottom:5 }}>Mini-map</div>
-      <div style={{ position:"relative", width:mw, height:mh, background:C.sectionBg, borderRadius:3, overflow:"hidden" }}>
+      <div style={{ position:"relative", width:mw, height:mh, background:C.sectionBg, borderRadius:6, overflow:"hidden" }}>
         {nodes.map(n=>{
           const t = NT[n.type];
           return <div key={n.id} style={{
@@ -4563,7 +4563,7 @@ const AutomationBuilderView = ({ automation, onBack, onSave, onToggleStatus, act
 
       {confirmOpen && (
         <div style={{ position:"fixed", inset:0, background:"rgba(0,0,0,.35)", zIndex:80, display:"flex", alignItems:"center", justifyContent:"center" }} onClick={closeConfirm}>
-          <div style={{ background:"#fff", borderRadius:3, padding:"24px", width:360, boxShadow:"0 20px 50px rgba(0,0,0,.2)" }} onClick={e=>e.stopPropagation()}>
+          <div style={{ background:"#fff", borderRadius:6, padding:"24px", width:360, boxShadow:"0 20px 50px rgba(0,0,0,.2)" }} onClick={e=>e.stopPropagation()}>
             <div style={{ fontSize:16, fontWeight:700, color:C.text1, marginBottom:8 }}>Delete this block?</div>
             <div style={{ fontSize:13, color:C.text3, lineHeight:1.5, marginBottom:20 }}>
               "{selectedNode?.title || selectedNode?.sub || "this block"}" will be removed and any connected links will be deleted. This can not be undone.
@@ -4578,7 +4578,7 @@ const AutomationBuilderView = ({ automation, onBack, onSave, onToggleStatus, act
 
       {backConfirmOpen && (
         <div style={{ position:"fixed", inset:0, background:"rgba(0,0,0,.35)", zIndex:80, display:"flex", alignItems:"center", justifyContent:"center" }} onClick={()=>setBackConfirmOpen(false)}>
-          <div style={{ background:"#fff", borderRadius:3, padding:"24px", width:400, boxShadow:"0 20px 50px rgba(0,0,0,.2)" }} onClick={e=>e.stopPropagation()}>
+          <div style={{ background:"#fff", borderRadius:6, padding:"24px", width:400, boxShadow:"0 20px 50px rgba(0,0,0,.2)" }} onClick={e=>e.stopPropagation()}>
             <div style={{ fontSize:16, fontWeight:700, color:C.text1, marginBottom:8 }}>Unsaved changes</div>
             <div style={{ fontSize:13, color:C.text3, lineHeight:1.5, marginBottom:20 }}>
               You have unsaved changes to this automation. Save them, or go back without saving (this discards your edits and keeps the last saved version)?

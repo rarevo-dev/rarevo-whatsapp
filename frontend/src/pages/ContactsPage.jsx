@@ -15,7 +15,7 @@ function TagBadge({ tag, onRemove }) {
   return (
     <span style={{
       display: 'inline-flex', alignItems: 'center', gap: 4,
-      padding: '3px 8px', borderRadius: 3,
+      padding: '3px 8px', borderRadius: 6,
       background: darkenColor(tag.color),
       color: '#fff',
       border: `1px solid ${darkenColor(tag.color)}`,
@@ -472,7 +472,7 @@ export default function ContactsPage({ user, onNavigate }) {
         <div style={{ display: 'flex', alignItems: 'center', gap: 10, marginTop: 16, flexWrap: 'wrap' }}>
           <div style={{
             display: 'flex', alignItems: 'center', gap: 10,
-            background: 'var(--c-chatPanel)', borderRadius: 3,
+            background: 'var(--c-chatPanel)', borderRadius: 6,
             padding: '8px 12px', flex: 1, minWidth: 200, maxWidth: 400,
           }}>
             <Search size={16} color={C.textMuted} />
@@ -500,7 +500,7 @@ export default function ContactsPage({ user, onNavigate }) {
             disabled={!selectedNumber}
             style={{
               display: 'inline-flex', alignItems: 'center', gap: 6,
-              padding: '8px 14px', borderRadius: 3,
+              padding: '8px 14px', borderRadius: 6,
               border: `1px solid ${C.border}`, background: C.cardBg,
               cursor: selectedNumber ? 'pointer' : 'not-allowed',
               fontSize: 13, fontWeight: 700, color: C.text, fontFamily: FONT,
@@ -518,7 +518,7 @@ export default function ContactsPage({ user, onNavigate }) {
               disabled={!selectedNumber}
               title={filterTagIds.length === 1 ? 'Download the selected list' : 'Download all contacts of this number'}
               style={{
-                display: 'inline-flex', alignItems: 'center', gap: 6, padding: '8px 14px', borderRadius: 3,
+                display: 'inline-flex', alignItems: 'center', gap: 6, padding: '8px 14px', borderRadius: 6,
                 border: `1px solid ${C.border}`, background: C.cardBg, cursor: selectedNumber ? 'pointer' : 'not-allowed',
                 fontSize: 13, fontWeight: 700, color: C.text, fontFamily: FONT, opacity: selectedNumber ? 1 : 0.5,
               }}
@@ -526,7 +526,7 @@ export default function ContactsPage({ user, onNavigate }) {
               <Download size={15} /> Download{filterTagIds.length === 1 ? ` "${(tags.find(t => t.id === filterTagIds[0]) || {}).name || 'list'}"` : ''}
             </button>
             {downloadOpen && selectedNumber && (
-              <div style={{ position: 'absolute', top: '100%', left: 0, marginTop: 4, zIndex: 20, background: C.cardBg, border: `1px solid ${C.border}`, borderRadius: 3, boxShadow: '0 8px 24px rgba(0,0,0,.08)', minWidth: 190 }}>
+              <div style={{ position: 'absolute', top: '100%', left: 0, marginTop: 4, zIndex: 20, background: C.cardBg, border: `1px solid ${C.border}`, borderRadius: 6, boxShadow: '0 8px 24px rgba(0,0,0,.08)', minWidth: 190 }}>
                 {[['xlsx', 'Excel (.xlsx)'], ['csv', 'CSV (.csv)']].map(([f, l]) => (
                   <a key={f} href={api.contactsExportUrl(selectedNumber, filterTagIds.length === 1 ? filterTagIds[0] : '', f)}
                     onClick={() => setDownloadOpen(false)}
@@ -548,7 +548,7 @@ export default function ContactsPage({ user, onNavigate }) {
             }}
             style={{
               display: 'flex', alignItems: 'center', gap: 4,
-              padding: '8px 14px', borderRadius: 3,
+              padding: '8px 14px', borderRadius: 6,
               border: 'none',
               background: selectedContacts.size > 0 ? C.primary : '#ccc',
               cursor: selectedContacts.size > 0 ? 'pointer' : 'not-allowed',
@@ -564,7 +564,7 @@ export default function ContactsPage({ user, onNavigate }) {
                 onClick={() => setBulkDeleteOpen(true)}
                 style={{
                   display: 'inline-flex', alignItems: 'center', gap: 6,
-                  padding: '8px 14px', borderRadius: 3,
+                  padding: '8px 14px', borderRadius: 6,
                   border: `1.5px solid ${C.primary}`, background: C.primaryLight,
                   cursor: 'pointer', fontSize: 13, fontWeight: 700,
                   color: C.primary, fontFamily: FONT,
@@ -578,7 +578,7 @@ export default function ContactsPage({ user, onNavigate }) {
                 onClick={clearSelection}
                 style={{
                   display: 'flex', alignItems: 'center', gap: 4,
-                  padding: '8px 12px', borderRadius: 3,
+                  padding: '8px 12px', borderRadius: 6,
                   border: `1px solid ${C.border}`, background: 'var(--c-cardBg)',
                   cursor: 'pointer', fontSize: 12, fontWeight: 600,
                   color: C.textSecondary, fontFamily: FONT,
@@ -593,7 +593,7 @@ export default function ContactsPage({ user, onNavigate }) {
               onClick={() => { setSearch(''); setFilterTagIds([]); }}
               style={{
                 display: 'flex', alignItems: 'center', gap: 4,
-                padding: '8px 12px', borderRadius: 3,
+                padding: '8px 12px', borderRadius: 6,
                 border: `1px solid ${C.border}`, background: 'var(--c-cardBg)',
                 cursor: 'pointer', fontSize: 12, fontWeight: 600,
                 color: C.textSecondary, fontFamily: FONT,
@@ -627,7 +627,7 @@ export default function ContactsPage({ user, onNavigate }) {
         )}
 
         {filtered.length > 0 && (
-          <div style={{ border: `1px solid ${C.border}`, borderRadius: 3, overflow: 'hidden' }}>
+          <div style={{ border: `1px solid ${C.border}`, borderRadius: 6, overflow: 'hidden' }}>
             <table style={{ width: '100%', borderCollapse: 'collapse', fontFamily: FONT, fontSize: 13 }}>
               <thead>
                 <tr style={{ background: 'var(--c-hover)' }}>
@@ -725,7 +725,7 @@ export default function ContactsPage({ user, onNavigate }) {
         >
           <div
             onClick={e => e.stopPropagation()}
-            style={{ background: C.cardBg, borderRadius: 3, boxShadow: C.shadowLg, width: '100%', maxWidth: 520, maxHeight: '90vh', overflowY: 'auto', fontFamily: FONT }}
+            style={{ background: C.cardBg, borderRadius: 6, boxShadow: C.shadowLg, width: '100%', maxWidth: 520, maxHeight: '90vh', overflowY: 'auto', fontFamily: FONT }}
           >
             <style>{`@keyframes spin{to{transform:rotate(360deg)}}`}</style>
             {/* Header */}
@@ -759,14 +759,14 @@ export default function ContactsPage({ user, onNavigate }) {
                       { label: 'Updated', value: importResult.updated, color: C.purple },
                       { label: 'Skipped', value: importResult.skipped?.length || 0, color: importResult.skipped?.length ? C.primary : C.textMuted },
                     ].map(s => (
-                      <div key={s.label} style={{ flex: 1, border: `1px solid ${C.border}`, borderRadius: 3, padding: '12px 14px', textAlign: 'center' }}>
+                      <div key={s.label} style={{ flex: 1, border: `1px solid ${C.border}`, borderRadius: 6, padding: '12px 14px', textAlign: 'center' }}>
                         <div style={{ fontSize: 24, fontWeight: 700, color: s.color, fontFamily: "'DM Mono', monospace" }}>{s.value}</div>
                         <div style={{ fontSize: 11, color: C.textMuted, textTransform: 'uppercase', letterSpacing: '0.04em', marginTop: 2 }}>{s.label}</div>
                       </div>
                     ))}
                   </div>
                   {importResult.skipped?.length > 0 && (
-                    <div style={{ background: '#FFF8E6', border: '1px solid #F0E0B0', borderRadius: 3, padding: '10px 14px', maxHeight: 160, overflowY: 'auto' }}>
+                    <div style={{ background: '#FFF8E6', border: '1px solid #F0E0B0', borderRadius: 6, padding: '10px 14px', maxHeight: 160, overflowY: 'auto' }}>
                       <div style={{ display: 'flex', alignItems: 'center', gap: 6, fontSize: 12, fontWeight: 700, color: '#8A6D00', marginBottom: 6 }}>
                         <AlertTriangle size={14} /> Skipped rows
                       </div>
@@ -786,7 +786,7 @@ export default function ContactsPage({ user, onNavigate }) {
                     download
                     style={{
                       display: 'inline-flex', alignItems: 'center', gap: 8,
-                      padding: '9px 14px', borderRadius: 3, marginBottom: 16,
+                      padding: '9px 14px', borderRadius: 6, marginBottom: 16,
                       border: `1px solid ${C.border}`, background: 'var(--c-chatPanel)',
                       cursor: 'pointer', fontSize: 13, fontWeight: 600, color: C.text,
                       textDecoration: 'none',
@@ -800,7 +800,7 @@ export default function ContactsPage({ user, onNavigate }) {
                     onDrop={e => { e.preventDefault(); pickImportFile([...(e.dataTransfer?.files || [])][0]); }}
                     style={{
                       display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', gap: 8,
-                      border: `2px dashed ${importFile ? C.green : C.border}`, borderRadius: 3,
+                      border: `2px dashed ${importFile ? C.green : C.border}`, borderRadius: 6,
                       padding: '28px 20px', cursor: 'pointer', textAlign: 'center',
                       background: importFile ? 'rgba(15,110,86,0.05)' : 'transparent',
                     }}
@@ -828,14 +828,14 @@ export default function ContactsPage({ user, onNavigate }) {
                   <div style={{ marginTop: 12 }}>
                     <div style={{ fontSize: 12, fontWeight: 700, color: C.textSecondary, marginBottom: 4 }}>Save into list (optional)</div>
                     <input value={importList} onChange={e => setImportList(e.target.value)} placeholder="e.g. Diwali leads"
-                      style={{ width: '100%', boxSizing: 'border-box', border: `1px solid ${C.border}`, borderRadius: 3, padding: '8px 10px', fontSize: 13, fontFamily: FONT }} />
+                      style={{ width: '100%', boxSizing: 'border-box', border: `1px solid ${C.border}`, borderRadius: 6, padding: '8px 10px', fontSize: 13, fontFamily: FONT }} />
                     <div style={{ fontSize: 11, color: C.textMuted, marginTop: 3 }}>Every imported number gets this list tag, so you can send a bulk message to the whole list later.</div>
                   </div>
                 </>
               )}
 
               {importError && (
-                <div style={{ marginTop: 14, background: '#FCEBEB', color: '#A32D2D', borderRadius: 3, padding: '10px 14px', fontSize: 13 }}>
+                <div style={{ marginTop: 14, background: '#FCEBEB', color: '#A32D2D', borderRadius: 6, padding: '10px 14px', fontSize: 13 }}>
                   {importError}
                 </div>
               )}
@@ -846,7 +846,7 @@ export default function ContactsPage({ user, onNavigate }) {
               {importResult ? (
                 <button
                   onClick={closeImport}
-                  style={{ padding: '9px 20px', borderRadius: 3, border: 'none', background: C.primary, color: '#fff', cursor: 'pointer', fontSize: 13, fontWeight: 700, fontFamily: FONT }}
+                  style={{ padding: '9px 20px', borderRadius: 6, border: 'none', background: C.primary, color: '#fff', cursor: 'pointer', fontSize: 13, fontWeight: 700, fontFamily: FONT }}
                 >
                   Done
                 </button>
@@ -854,7 +854,7 @@ export default function ContactsPage({ user, onNavigate }) {
                 <>
                   <button
                     onClick={closeImport}
-                    style={{ padding: '9px 18px', borderRadius: 3, border: `1px solid ${C.border}`, background: C.cardBg, color: C.textSecondary, cursor: 'pointer', fontSize: 13, fontWeight: 600, fontFamily: FONT }}
+                    style={{ padding: '9px 18px', borderRadius: 6, border: `1px solid ${C.border}`, background: C.cardBg, color: C.textSecondary, cursor: 'pointer', fontSize: 13, fontWeight: 600, fontFamily: FONT }}
                   >
                     Cancel
                   </button>
@@ -863,7 +863,7 @@ export default function ContactsPage({ user, onNavigate }) {
                     disabled={!importFile || importing}
                     style={{
                       display: 'inline-flex', alignItems: 'center', gap: 6,
-                      padding: '9px 20px', borderRadius: 3, border: 'none',
+                      padding: '9px 20px', borderRadius: 6, border: 'none',
                       background: (!importFile || importing) ? '#ccc' : C.primary, color: '#fff',
                       cursor: (!importFile || importing) ? 'not-allowed' : 'pointer',
                       fontSize: 13, fontWeight: 700, fontFamily: FONT,
@@ -886,7 +886,7 @@ export default function ContactsPage({ user, onNavigate }) {
           zIndex: 200, fontFamily: FONT,
         }}>
           <div style={{
-            background: C.cardBg, borderRadius: 3,
+            background: C.cardBg, borderRadius: 6,
             width: 900, maxHeight: '90vh',
             boxShadow: C.shadowLg, overflowY: 'auto',
             display: 'flex', flexDirection: 'column',
@@ -916,7 +916,7 @@ export default function ContactsPage({ user, onNavigate }) {
                     onChange={e => setBroadcastName(e.target.value)}
                     placeholder="e.g. April Fee Reminder"
                     style={{
-                      width: '100%', padding: '10px 12px', borderRadius: 3,
+                      width: '100%', padding: '10px 12px', borderRadius: 6,
                       border: `1.5px solid ${C.border}`, fontSize: 13,
                       fontFamily: FONT, color: C.text, outline: 'none',
                       boxSizing: 'border-box',
@@ -939,9 +939,9 @@ export default function ContactsPage({ user, onNavigate }) {
                 {/* To */}
                 <div>
                   <div style={{ fontSize: 12, fontWeight: 700, color: C.textSecondary, marginBottom: 6, textTransform: 'uppercase', letterSpacing: '0.06em' }}>To ({selectedRecipients.length} selected)</div>
-                  <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6, maxHeight: 100, overflowY: 'auto', padding: '10px 12px', background: 'var(--c-hover)', borderRadius: 3, border: `1.5px solid ${C.border}` }}>
+                  <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6, maxHeight: 100, overflowY: 'auto', padding: '10px 12px', background: 'var(--c-hover)', borderRadius: 6, border: `1.5px solid ${C.border}` }}>
                     {selectedRecipients.map(c => (
-                      <span key={c.contact_number} style={{ fontSize: 11, color: C.textSecondary, background: 'var(--c-cardBg)', padding: '3px 10px', borderRadius: 3, border: `1px solid ${C.border}`, fontFamily: FONT, fontWeight: 500 }}>
+                      <span key={c.contact_number} style={{ fontSize: 11, color: C.textSecondary, background: 'var(--c-cardBg)', padding: '3px 10px', borderRadius: 6, border: `1px solid ${C.border}`, fontFamily: FONT, fontWeight: 500 }}>
                         {c.name} (<MaskedNumber number={c.contact_number} prefix="+" />)
                       </span>
                     ))}
@@ -1013,7 +1013,7 @@ export default function ContactsPage({ user, onNavigate }) {
                           <img
                             src={api.mediaLibrary.downloadUrl(Number(broadcastMediaLibraryId))}
                             alt=""
-                            style={{ marginTop: 8, width: '100%', maxHeight: 140, objectFit: 'cover', borderRadius: 3, border: `1px solid ${C.border}`, display: 'block' }}
+                            style={{ marginTop: 8, width: '100%', maxHeight: 140, objectFit: 'cover', borderRadius: 6, border: `1px solid ${C.border}`, display: 'block' }}
                           />
                         )}
                       </div>
@@ -1025,7 +1025,7 @@ export default function ContactsPage({ user, onNavigate }) {
                         <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
                           {templateVars.map(v => (
                             <div key={v} style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
-                              <span style={{ fontSize: 12, fontWeight: 600, color: C.text, fontFamily: "'DM Mono', monospace", background: 'var(--c-hover)', padding: '4px 8px', borderRadius: 3, whiteSpace: 'nowrap' }}>{'{{' + v + '}}'}</span>
+                              <span style={{ fontSize: 12, fontWeight: 600, color: C.text, fontFamily: "'DM Mono', monospace", background: 'var(--c-hover)', padding: '4px 8px', borderRadius: 6, whiteSpace: 'nowrap' }}>{'{{' + v + '}}'}</span>
                               <span style={{ fontSize: 12, color: C.textMuted }}>→</span>
                               <SearchableSelect
                                 value={broadcastVariableMapping[v] || ''}
@@ -1034,7 +1034,7 @@ export default function ContactsPage({ user, onNavigate }) {
                                 placeholder="Select contact field..."
                                 searchPlaceholder="Search fields..."
                                 style={{ flex: 1 }}
-                                triggerStyle={{ padding: '8px 28px 8px 10px', borderRadius: 3, fontSize: 12 }}
+                                triggerStyle={{ padding: '8px 28px 8px 10px', borderRadius: 6, fontSize: 12 }}
                               />
                             </div>
                           ))}
@@ -1057,7 +1057,7 @@ export default function ContactsPage({ user, onNavigate }) {
                       placeholder="Type your message here..."
                       rows={4}
                       style={{
-                        width: '100%', padding: '10px 12px', borderRadius: 3,
+                        width: '100%', padding: '10px 12px', borderRadius: 6,
                         border: `1.5px solid ${C.border}`, fontSize: 13,
                         fontFamily: FONT, color: C.text, outline: 'none',
                         boxSizing: 'border-box', resize: 'vertical',
@@ -1079,7 +1079,7 @@ export default function ContactsPage({ user, onNavigate }) {
                       onChange={e => setBroadcastUrl(e.target.value)}
                       placeholder="https://example.com"
                       style={{
-                        width: '100%', padding: '10px 12px', borderRadius: 3,
+                        width: '100%', padding: '10px 12px', borderRadius: 6,
                         border: `1.5px solid ${C.border}`, fontSize: 13,
                         fontFamily: FONT, color: C.text, outline: 'none',
                         boxSizing: 'border-box',
@@ -1112,7 +1112,7 @@ export default function ContactsPage({ user, onNavigate }) {
                     </div>
 
                     {broadcastMediaLibraryId && (
-                      <div style={{ borderRadius: 3, overflow: 'hidden', border: `1px solid ${C.border}`, background: 'var(--c-hover)' }}>
+                      <div style={{ borderRadius: 6, overflow: 'hidden', border: `1px solid ${C.border}`, background: 'var(--c-hover)' }}>
                         {broadcastMessageType === 'image' ? (
                           <img
                             src={api.mediaLibrary.downloadUrl(Number(broadcastMediaLibraryId))}
@@ -1135,7 +1135,7 @@ export default function ContactsPage({ user, onNavigate }) {
                           </div>
                         ) : (
                           <div style={{ padding: 16, display: 'flex', alignItems: 'center', gap: 12 }}>
-                            <div style={{ width: 40, height: 40, borderRadius: 3, background: '#E1F5EE', display: 'flex', alignItems: 'center', justifyContent: 'center', color: '#0F6E56' }}>
+                            <div style={{ width: 40, height: 40, borderRadius: 6, background: '#E1F5EE', display: 'flex', alignItems: 'center', justifyContent: 'center', color: '#0F6E56' }}>
                               {broadcastMessageType === 'audio' ? <Music size={20} /> : <FileText size={20} />}
                             </div>
                             <div>
@@ -1160,7 +1160,7 @@ export default function ContactsPage({ user, onNavigate }) {
                           onChange={e => setBroadcastCaption(e.target.value)}
                           placeholder="Optional caption..."
                           style={{
-                            width: '100%', padding: '10px 12px', borderRadius: 3,
+                            width: '100%', padding: '10px 12px', borderRadius: 6,
                             border: `1.5px solid ${C.border}`, fontSize: 13,
                             fontFamily: FONT, color: C.text, outline: 'none',
                             boxSizing: 'border-box',
@@ -1182,7 +1182,7 @@ export default function ContactsPage({ user, onNavigate }) {
                       onChange={e => setTestNumber(e.target.value)}
                       placeholder="Enter test number (e.g. 919342245724)"
                       style={{
-                        flex: 1, padding: '10px 12px', borderRadius: 3,
+                        flex: 1, padding: '10px 12px', borderRadius: 6,
                         border: `1.5px solid ${C.border}`, fontSize: 13,
                         fontFamily: FONT, color: C.text, background: 'var(--c-cardBg)',
                         outline: 'none', boxSizing: 'border-box',
@@ -1228,7 +1228,7 @@ export default function ContactsPage({ user, onNavigate }) {
                       }}
                       disabled={!testNumber.trim() || !broadcastFrom || selectedRecipients.length === 0 || sendingTest || (broadcastMessageType === 'template' && !selectedTemplate) || (broadcastMessageType === 'text' && !broadcastBody.trim()) || (broadcastMessageType === 'link' && !broadcastUrl.trim()) || (['image','video','audio','document'].includes(broadcastMessageType) && !broadcastMediaLibraryId) || (headerMediaType && !broadcastMediaLibraryId)}
                       style={{
-                        padding: '10px 16px', borderRadius: 3, border: 'none',
+                        padding: '10px 16px', borderRadius: 6, border: 'none',
                         background: C.primary, color: '#fff',
                         cursor: (!testNumber.trim() || !selectedTemplate || !broadcastFrom || sendingTest) ? 'not-allowed' : 'pointer',
                         fontSize: 12, fontWeight: 700, fontFamily: FONT,
@@ -1248,7 +1248,7 @@ export default function ContactsPage({ user, onNavigate }) {
                 {/* Bottom Buttons */}
                 <div style={{ display: 'flex', gap: 10, justifyContent: 'flex-end', paddingTop: 8, borderTop: `1px solid ${C.border}` }}>
                   <button onClick={() => { setBroadcastModal(false); setBroadcastMessage(''); setBroadcastTemplateId(''); setBroadcastName(''); setTestNumber(''); setBroadcastVariableMapping({}); setBroadcastMessageType('template'); setBroadcastBody(''); setBroadcastUrl(''); setBroadcastMediaLibraryId(''); setBroadcastMediaItems([]); setBroadcastCaption(''); setBroadcastMediaLoading(false); }} style={{
-                    padding: '10px 18px', borderRadius: 3, border: `1px solid ${C.border}`,
+                    padding: '10px 18px', borderRadius: 6, border: `1px solid ${C.border}`,
                     background: 'transparent', cursor: 'pointer', fontSize: 13,
                     fontWeight: 600, color: C.textSecondary, fontFamily: FONT,
                   }}>Cancel</button>
@@ -1298,7 +1298,7 @@ export default function ContactsPage({ user, onNavigate }) {
                     }}
                     disabled={isBroadcastFormInvalid()}
                     style={{
-                      padding: '10px 18px', borderRadius: 3, border: `1.5px solid ${C.primary}`,
+                      padding: '10px 18px', borderRadius: 6, border: `1.5px solid ${C.primary}`,
                       background: 'var(--c-cardBg)', color: C.primary, cursor: isBroadcastFormInvalid() ? 'not-allowed' : 'pointer',
                       fontSize: 13, fontWeight: 700, fontFamily: FONT,
                       opacity: isBroadcastFormInvalid() ? 0.5 : 1,
@@ -1354,7 +1354,7 @@ export default function ContactsPage({ user, onNavigate }) {
                     }}
                     disabled={isBroadcastFormInvalid()}
                     style={{
-                      padding: '10px 18px', borderRadius: 3, border: 'none',
+                      padding: '10px 18px', borderRadius: 6, border: 'none',
                       background: isBroadcastFormInvalid() ? '#ccc' : C.primary,
                       color: '#fff', cursor: isBroadcastFormInvalid() ? 'not-allowed' : 'pointer',
                       fontSize: 13, fontWeight: 700, fontFamily: FONT,
@@ -1397,7 +1397,7 @@ export default function ContactsPage({ user, onNavigate }) {
           zIndex: 200, fontFamily: FONT,
         }}>
           <div style={{
-            background: C.cardBg, borderRadius: 3,
+            background: C.cardBg, borderRadius: 6,
             padding: '24px 24px 20px', width: 480, maxHeight: '85vh',
             boxShadow: C.shadowLg, overflowY: 'auto',
           }}>
@@ -1418,7 +1418,7 @@ export default function ContactsPage({ user, onNavigate }) {
                   onChange={e => setDetailName(e.target.value)}
                   placeholder="Contact name"
                   style={{
-                    width: '100%', padding: '8px 12px', borderRadius: 3,
+                    width: '100%', padding: '8px 12px', borderRadius: 6,
                     border: `1px solid ${C.border}`, fontSize: 14, fontFamily: FONT,
                     color: C.text, outline: 'none', background: 'var(--c-cardBg)', boxSizing: 'border-box',
                   }}
@@ -1438,7 +1438,7 @@ export default function ContactsPage({ user, onNavigate }) {
                     placeholder="e.g. 919342245724"
                     inputMode="numeric"
                     style={{
-                      width: '100%', padding: '8px 12px', borderRadius: 3,
+                      width: '100%', padding: '8px 12px', borderRadius: 6,
                       border: `1px solid ${C.border}`, fontSize: 14, fontFamily: MONO,
                       color: C.text, outline: 'none', background: 'var(--c-cardBg)', boxSizing: 'border-box',
                     }}
@@ -1517,7 +1517,7 @@ export default function ContactsPage({ user, onNavigate }) {
                                   key={tag.id}
                                   onClick={() => toggleTag(tag)}
                                   style={{
-                                    padding: '4px 10px', borderRadius: 3,
+                                    padding: '4px 10px', borderRadius: 6,
                                     border: `1.5px solid ${isSelected ? tag.color : C.border}`,
                                     background: isSelected ? tag.color : 'var(--c-cardBg)',
                                     color: isSelected ? '#fff' : C.textSecondary,
@@ -1552,16 +1552,16 @@ export default function ContactsPage({ user, onNavigate }) {
               {detailMode === 'view' ? (
                 <>
                   {onNavigate && detailContact?.contact_number && <button onClick={() => { const n = detailContact.contact_number; setDetailContact(null); onNavigate(`customer/${n}`); }} style={{
-                    padding: '8px 16px', borderRadius: 3, border: `1px solid ${C.border}`, background: 'transparent', cursor: 'pointer', fontSize: 13,
+                    padding: '8px 16px', borderRadius: 6, border: `1px solid ${C.border}`, background: 'transparent', cursor: 'pointer', fontSize: 13,
                     fontWeight: 700, color: C.primary, fontFamily: FONT, marginRight: 'auto',
                   }}>Open full profile</button>}
                   <button onClick={() => setDetailContact(null)} style={{
-                    padding: '8px 16px', borderRadius: 3, border: `1px solid ${C.border}`,
+                    padding: '8px 16px', borderRadius: 6, border: `1px solid ${C.border}`,
                     background: 'transparent', cursor: 'pointer', fontSize: 13,
                     fontWeight: 600, color: C.textSecondary, fontFamily: FONT,
                   }}>Close</button>
                   <button onClick={() => setDetailMode('edit')} style={{
-                    padding: '8px 16px', borderRadius: 3, border: 'none',
+                    padding: '8px 16px', borderRadius: 6, border: 'none',
                     background: C.primary, color: '#fff', cursor: 'pointer',
                     fontSize: 13, fontWeight: 600, fontFamily: FONT,
                   }}>
@@ -1571,12 +1571,12 @@ export default function ContactsPage({ user, onNavigate }) {
               ) : (
                 <>
                   <button onClick={() => setDetailContact(null)} style={{
-                    padding: '8px 16px', borderRadius: 3, border: `1px solid ${C.border}`,
+                    padding: '8px 16px', borderRadius: 6, border: `1px solid ${C.border}`,
                     background: 'transparent', cursor: 'pointer', fontSize: 13,
                     fontWeight: 600, color: C.textSecondary, fontFamily: FONT,
                   }}>Cancel</button>
                   <button onClick={saveDetail} disabled={savingDetail} style={{
-                    padding: '8px 16px', borderRadius: 3, border: 'none',
+                    padding: '8px 16px', borderRadius: 6, border: 'none',
                     background: C.primary, color: '#fff', cursor: savingDetail ? 'not-allowed' : 'pointer',
                     fontSize: 13, fontWeight: 600, fontFamily: FONT,
                     opacity: savingDetail ? 0.6 : 1, display: 'flex', alignItems: 'center', gap: 6,

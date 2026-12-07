@@ -4,10 +4,10 @@ import { Inbox, Upload, Globe, Plus, Search, RefreshCw, X, Copy, Download, Check
 import { api } from '../api.js';
 import { C, FONT } from '../constants.js';
 
-const card = { background: C.cardBg, border: `1px solid ${C.border}`, borderRadius: 3, boxShadow: C.shadowSm, fontFamily: FONT };
-const btn = (k = 'ghost') => ({ height: 34, padding: '0 12px', borderRadius: 3, fontSize: 12.5, fontWeight: 700, cursor: 'pointer', fontFamily: FONT, display: 'inline-flex', alignItems: 'center', gap: 6,
+const card = { background: C.cardBg, border: `1px solid ${C.border}`, borderRadius: 6, boxShadow: C.shadowSm, fontFamily: FONT };
+const btn = (k = 'ghost') => ({ height: 34, padding: '0 12px', borderRadius: 6, fontSize: 12.5, fontWeight: 700, cursor: 'pointer', fontFamily: FONT, display: 'inline-flex', alignItems: 'center', gap: 6,
   border: k === 'primary' ? 'none' : `1.5px solid ${k === 'danger' ? '#FCA5A5' : C.border}`, background: k === 'primary' ? C.primary : C.cardBg, color: k === 'primary' ? '#fff' : k === 'danger' ? '#B91C1C' : C.text });
-const inp = { border: `1.5px solid ${C.border}`, borderRadius: 3, padding: '7px 9px', fontSize: 13, fontFamily: FONT, background: C.cardBg, color: C.text, boxSizing: 'border-box' };
+const inp = { border: `1.5px solid ${C.border}`, borderRadius: 6, padding: '7px 9px', fontSize: 13, fontFamily: FONT, background: C.cardBg, color: C.text, boxSizing: 'border-box' };
 const lbl = { fontSize: 12, fontWeight: 700, color: C.textSecondary, display: 'block', margin: '10px 0 4px' };
 const th = { textAlign: 'left', padding: '8px 10px', position: 'sticky', top: 0, background: C.surfaceAlt, color: C.textSecondary, fontSize: 11.5, zIndex: 1, whiteSpace: 'nowrap' };
 const td = { padding: '7px 10px', verticalAlign: 'top' };
@@ -26,7 +26,7 @@ function Modal({ title, onClose, children, width = 560 }) {
       </div>
     </div>);
 }
-const Pill = ({ s }) => { const [bg, fg] = STATUS[s] || STATUS.new; return <span style={{ background: bg, color: fg, fontWeight: 700, fontSize: 11.5, padding: '2px 8px', borderRadius: 3, textTransform: 'capitalize' }}>{s}</span>; };
+const Pill = ({ s }) => { const [bg, fg] = STATUS[s] || STATUS.new; return <span style={{ background: bg, color: fg, fontWeight: 700, fontSize: 11.5, padding: '2px 8px', borderRadius: 6, textTransform: 'capitalize' }}>{s}</span>; };
 
 // ── Leads list ────────────────────────────────────────────────────────────
 function LeadsList({ meta, canEdit, canAssign, onImport, onOpenCustomer }) {
@@ -116,10 +116,10 @@ function ImportWizard({ onClose, onDone }) {
   const steps = ['Upload', 'Map columns', 'Check', 'Done'];
   return (
     <Modal title="Import leads from Excel / CSV" onClose={onClose} width={980}>
-      <div style={{ display: 'flex', gap: 6, margin: '6px 0 12px' }}>{steps.map((s, i) => <span key={s} style={{ fontSize: 12, fontWeight: 700, padding: '4px 10px', borderRadius: 3, background: step === i + 1 ? C.primary : C.surfaceAlt, color: step === i + 1 ? '#fff' : C.textSecondary }}>{i + 1}. {s}</span>)}</div>
-      {err && <div role="alert" style={{ color: '#991B1B', background: '#FEF2F2', padding: '8px 10px', borderRadius: 3, fontSize: 13, marginBottom: 10 }}>{err}</div>}
+      <div style={{ display: 'flex', gap: 6, margin: '6px 0 12px' }}>{steps.map((s, i) => <span key={s} style={{ fontSize: 12, fontWeight: 700, padding: '4px 10px', borderRadius: 6, background: step === i + 1 ? C.primary : C.surfaceAlt, color: step === i + 1 ? '#fff' : C.textSecondary }}>{i + 1}. {s}</span>)}</div>
+      {err && <div role="alert" style={{ color: '#991B1B', background: '#FEF2F2', padding: '8px 10px', borderRadius: 6, fontSize: 13, marginBottom: 10 }}>{err}</div>}
       {step === 1 && (
-        <div style={{ border: `2px dashed ${C.border}`, borderRadius: 3, padding: 30, textAlign: 'center' }}>
+        <div style={{ border: `2px dashed ${C.border}`, borderRadius: 6, padding: 30, textAlign: 'center' }}>
           <Upload size={28} color={C.textMuted} />
           <p style={{ fontSize: 13.5, color: C.text }}>Choose a <b>.xlsx</b>, <b>.csv</b>, <b>.tsv</b> or <b>.txt</b> file. The first row must be the column names.</p>
           <input aria-label="Choose file" type="file" accept=".xlsx,.csv,.tsv,.txt,.xls" disabled={busy} onChange={e => e.target.files[0] && upload(e.target.files[0])} />
@@ -130,7 +130,7 @@ function ImportWizard({ onClose, onDone }) {
         <div style={{ fontSize: 13, color: C.textSecondary }}><b style={{ color: C.text }}>{up.import.filename}</b> · {up.import.rows} rows. Columns were matched automatically; check them.</div>
         <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(280px, 1fr))', gap: 8, margin: '10px 0' }}>
           {up.headers.map(h => (
-            <label key={h} style={{ display: 'flex', flexDirection: 'column', gap: 3, fontSize: 12, border: `1px solid ${C.border}`, borderRadius: 3, padding: 8 }}>
+            <label key={h} style={{ display: 'flex', flexDirection: 'column', gap: 3, fontSize: 12, border: `1px solid ${C.border}`, borderRadius: 6, padding: 8 }}>
               <span><b>{h}</b> <span style={{ color: C.textMuted }}>e.g. {String(up.preview[0]?.[h] ?? '').slice(0, 30)}</span></span>
               <select aria-label={`Map ${h}`} style={inp} value={mapping[h] || ''} onChange={e => setMapping({ ...mapping, [h]: e.target.value })}>
                 <option value="">— Don't import —</option>
@@ -139,7 +139,7 @@ function ImportWizard({ onClose, onDone }) {
               </select>
             </label>))}
         </div>
-        <div style={{ display: 'flex', gap: 14, flexWrap: 'wrap', fontSize: 12.5, background: C.surfaceAlt, padding: 10, borderRadius: 3 }}>
+        <div style={{ display: 'flex', gap: 14, flexWrap: 'wrap', fontSize: 12.5, background: C.surfaceAlt, padding: 10, borderRadius: 6 }}>
           <label>Duplicates (same phone): <select aria-label="Duplicates" style={inp} value={opt.duplicates} onChange={e => setOpt({ ...opt, duplicates: e.target.value })}>
             <option value="skip">Skip them</option><option value="update">Update existing with file values</option><option value="merge">Merge (fill empty fields, add notes/tags)</option><option value="separate">Import as separate leads</option></select></label>
           {opt.duplicates === 'separate' && <label><input type="checkbox" checked={opt.allowSeparate} onChange={e => setOpt({ ...opt, allowSeparate: e.target.checked })} /> Yes, create duplicate leads</label>}
@@ -148,7 +148,7 @@ function ImportWizard({ onClose, onDone }) {
           <label>Source if empty <input aria-label="Default source" style={{ ...inp, width: 140 }} value={opt.defaultSource} placeholder="e.g. Trade fair" onChange={e => setOpt({ ...opt, defaultSource: e.target.value })} /></label>
         </div>
         <h4 style={{ fontSize: 13, margin: '12px 0 6px' }}>Preview (first rows)</h4>
-        <div style={{ maxHeight: 220, overflow: 'auto', border: `1px solid ${C.border}`, borderRadius: 3 }}>
+        <div style={{ maxHeight: 220, overflow: 'auto', border: `1px solid ${C.border}`, borderRadius: 6 }}>
           <table style={{ borderCollapse: 'collapse', fontSize: 12, minWidth: '100%' }}><thead><tr>{up.headers.map(h => <th key={h} style={th}>{h}</th>)}</tr></thead>
             <tbody>{up.preview.map((r, i) => <tr key={i} style={{ borderTop: `1px solid ${C.border}` }}>{up.headers.map(h => <td key={h} style={{ ...td, whiteSpace: 'nowrap' }}>{String(r[h] ?? '')}</td>)}</tr>)}</tbody></table>
         </div>
@@ -161,10 +161,10 @@ function ImportWizard({ onClose, onDone }) {
         </div>
         <h4 style={{ fontSize: 13, margin: '12px 0 6px' }}>Rows that need attention</h4>
         {check.problems.length === 0 ? <div style={{ fontSize: 12.5, color: '#166534' }}><CheckCircle2 size={14} /> Every row is valid.</div> : (
-          <div style={{ maxHeight: 300, overflow: 'auto', border: `1px solid ${C.border}`, borderRadius: 3 }}>
+          <div style={{ maxHeight: 300, overflow: 'auto', border: `1px solid ${C.border}`, borderRadius: 6 }}>
             <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: 12 }}><thead><tr>{['Row', 'Result', 'Name', 'Phone', 'Why'].map(h => <th key={h} style={th}>{h}</th>)}</tr></thead>
               <tbody>{check.problems.map(p => { const [t, fg, bg] = ACTION[p.action]; return (
-                <tr key={p.row} style={{ borderTop: `1px solid ${C.border}` }}><td style={td}>{p.row}</td><td style={td}><span style={{ background: bg, color: fg, fontWeight: 700, padding: '1px 6px', borderRadius: 3 }}>{t}</span></td>
+                <tr key={p.row} style={{ borderTop: `1px solid ${C.border}` }}><td style={td}>{p.row}</td><td style={td}><span style={{ background: bg, color: fg, fontWeight: 700, padding: '1px 6px', borderRadius: 6 }}>{t}</span></td>
                   <td style={td}>{p.name || ''}</td><td style={td}>{p.phone || ''}</td><td style={{ ...td, color: C.textSecondary }}>{[...p.reasons, ...p.warnings].join('; ')}</td></tr>); })}</tbody></table>
           </div>)}
         <div style={{ display: 'flex', justifyContent: 'flex-end', gap: 8, marginTop: 12 }}>
@@ -266,10 +266,10 @@ document.getElementById('rarevo-lead').addEventListener('submit', async (e) => {
       </div>
       {show && (<div style={{ marginTop: 10 }}>
         <div style={{ fontSize: 12, fontWeight: 700 }}>1. Paste on your website (the site must be in "Allowed websites"):</div>
-        <pre data-embed style={{ background: '#0F172A', color: '#E2E8F0', padding: 10, borderRadius: 3, fontSize: 11.5, overflow: 'auto', maxHeight: 260 }}>{html}</pre>
+        <pre data-embed style={{ background: '#0F172A', color: '#E2E8F0', padding: 10, borderRadius: 6, fontSize: 11.5, overflow: 'auto', maxHeight: 260 }}>{html}</pre>
         <button style={btn()} onClick={() => navigator.clipboard?.writeText(html)}><Copy size={12} /> Copy HTML</button>
         <div style={{ fontSize: 12, fontWeight: 700, marginTop: 10 }}>2. Or post from your server / Zapier / Make with the secret key:</div>
-        <pre style={{ background: '#0F172A', color: '#E2E8F0', padding: 10, borderRadius: 3, fontSize: 11.5, overflow: 'auto' }}>{curl}</pre>
+        <pre style={{ background: '#0F172A', color: '#E2E8F0', padding: 10, borderRadius: 6, fontSize: 11.5, overflow: 'auto' }}>{curl}</pre>
       </div>)}
     </div>);
 }

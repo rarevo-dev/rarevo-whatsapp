@@ -25,7 +25,7 @@ function BusinessSwitcher({ business, onSelect, onAll }) {
   return (
     <div ref={ref} style={{ position: 'relative', marginLeft: 14 }}>
       <button onClick={() => setOpen(o => !o)} style={{
-        height: 36, borderRadius: 3, padding: '0 12px', background: C.headerSurface, border: `1.5px solid ${C.headerBorder}`,
+        height: 36, borderRadius: 6, padding: '0 12px', background: C.headerSurface, border: `1.5px solid ${C.headerBorder}`,
         cursor: 'pointer', display: 'flex', alignItems: 'center', gap: 8, color: C.headerText, fontFamily: FONT, fontSize: 13, fontWeight: 700,
         maxWidth: 280,
       }}>
@@ -36,18 +36,18 @@ function BusinessSwitcher({ business, onSelect, onAll }) {
       {open && (
         <div style={{
           position: 'absolute', top: 42, left: 0, width: 280, maxHeight: 360, overflowY: 'auto', background: C.cardBg, color: C.text,
-          border: `1px solid ${C.border}`, borderRadius: 3, boxShadow: C.shadowMd, padding: 5, zIndex: 300, fontFamily: FONT,
+          border: `1px solid ${C.border}`, borderRadius: 6, boxShadow: C.shadowMd, padding: 5, zIndex: 300, fontFamily: FONT,
         }}>
-          <div onClick={() => { setOpen(false); onAll(); }} style={{ padding: '9px 10px', borderRadius: 3, fontSize: 13, fontWeight: 700, cursor: 'pointer' }}>
+          <div onClick={() => { setOpen(false); onAll(); }} style={{ padding: '9px 10px', borderRadius: 6, fontSize: 13, fontWeight: 700, cursor: 'pointer' }}>
             ← All businesses
           </div>
           <input value={sq} onChange={e => setSq(e.target.value)} placeholder="Search stores…" autoFocus
-            style={{ width: '100%', boxSizing: 'border-box', height: 32, margin: '4px 0', padding: '0 9px', border: `1px solid ${C.border}`, borderRadius: 3, fontFamily: FONT, fontSize: 12.5, outline: 'none' }} />
+            style={{ width: '100%', boxSizing: 'border-box', height: 32, margin: '4px 0', padding: '0 9px', border: `1px solid ${C.border}`, borderRadius: 6, fontFamily: FONT, fontSize: 12.5, outline: 'none' }} />
           <div style={{ height: 1, background: C.border, margin: '3px 0' }} />
           {list.length === 0 && <div style={{ padding: '8px 10px', fontSize: 12.5, color: C.textMuted }}>No matches</div>}
           {list.map(b => (
             <div key={b.id} onClick={() => { setOpen(false); onSelect(b.id); }} style={{
-              padding: '8px 10px', borderRadius: 3, fontSize: 13, cursor: 'pointer', display: 'flex', alignItems: 'center', gap: 8,
+              padding: '8px 10px', borderRadius: 6, fontSize: 13, cursor: 'pointer', display: 'flex', alignItems: 'center', gap: 8,
               background: business?.id === b.id ? C.hover : 'transparent',
             }}>
               <span style={{ flex: 1, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis', fontWeight: 600 }}>{b.name}</span>
@@ -157,7 +157,7 @@ export default function Topbar({ user, onLogout, onNavigate, business, onSelectB
               background: C.primary,
               color: '#fff',
               padding: '2px 7px',
-              borderRadius: 3,
+              borderRadius: 6,
               lineHeight: 1.2,
               display: 'inline-block',
             }}>WhatsApp</span>
@@ -168,7 +168,7 @@ export default function Topbar({ user, onLogout, onNavigate, business, onSelectB
       {onAllBusinesses ? <BusinessSwitcher business={business} onSelect={onSelectBusiness} onAll={onAllBusinesses} /> : business && (
         // Single-business user: show which business they're in, nothing to switch to.
         <div style={{
-          marginLeft: 14, height: 36, borderRadius: 3, padding: '0 12px', background: C.headerSurface, border: `1.5px solid ${C.headerBorder}`,
+          marginLeft: 14, height: 36, borderRadius: 6, padding: '0 12px', background: C.headerSurface, border: `1.5px solid ${C.headerBorder}`,
           display: 'flex', alignItems: 'center', gap: 8, color: C.headerText, fontFamily: FONT, fontSize: 13, fontWeight: 700, maxWidth: 280,
         }}>
           <Building2 size={15} />
@@ -187,7 +187,7 @@ export default function Topbar({ user, onLogout, onNavigate, business, onSelectB
           style={{
             width: 36,
             height: 36,
-            borderRadius: 3,
+            borderRadius: 6,
             background: C.headerSurface,
             border: `1.5px solid ${C.headerBorder}`,
             cursor: 'pointer',
@@ -207,7 +207,7 @@ export default function Topbar({ user, onLogout, onNavigate, business, onSelectB
             style={{
               width: 36,
               height: 36,
-              borderRadius: 3,
+              borderRadius: 6,
               background: 'linear-gradient(135deg, #534AB7, #7B72E0)',
               border: userOpen ? '2px solid #fff' : `1.5px solid ${C.headerBorder}`,
               cursor: 'pointer',
@@ -233,7 +233,7 @@ export default function Topbar({ user, onLogout, onNavigate, business, onSelectB
               right: 0,
               background: C.cardBg,
               border: `1px solid ${C.border}`,
-              borderRadius: 3,
+              borderRadius: 6,
               boxShadow: C.shadowMd,
               padding: 6,
               minWidth: 180,
@@ -255,7 +255,7 @@ export default function Topbar({ user, onLogout, onNavigate, business, onSelectB
                   alignItems: 'center',
                   gap: 8,
                   padding: '8px 12px',
-                  borderRadius: 3,
+                  borderRadius: 6,
                   background: 'transparent',
                   border: 'none',
                   cursor: 'pointer',
@@ -273,7 +273,7 @@ export default function Topbar({ user, onLogout, onNavigate, business, onSelectB
                 <button
                   onClick={() => { setUserOpen(false); onChangePassword(); }}
                   style={{
-                    width: '100%', display: 'flex', alignItems: 'center', gap: 8, padding: '8px 12px', borderRadius: 3,
+                    width: '100%', display: 'flex', alignItems: 'center', gap: 8, padding: '8px 12px', borderRadius: 6,
                     background: 'transparent', border: 'none', cursor: 'pointer', color: C.text, fontSize: 13, fontWeight: 600,
                     fontFamily: FONT, marginBottom: 4,
                   }}
@@ -290,7 +290,7 @@ export default function Topbar({ user, onLogout, onNavigate, business, onSelectB
                   alignItems: 'center',
                   gap: 8,
                   padding: '8px 12px',
-                  borderRadius: 3,
+                  borderRadius: 6,
                   background: 'transparent',
                   border: 'none',
                   cursor: 'pointer',

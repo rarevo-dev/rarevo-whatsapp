@@ -54,7 +54,7 @@ export default function AgentToolsList({ agentId, tools, onChange }) {
   return (
     <div style={{ fontFamily: FONT }}>
       {error && (
-        <div style={{ display: 'flex', gap: 8, alignItems: 'center', padding: '8px 12px', borderRadius: 3,
+        <div style={{ display: 'flex', gap: 8, alignItems: 'center', padding: '8px 12px', borderRadius: 6,
           background: '#FCEBEB', color: '#A32D2D', border: '1px solid #FBC8C8', fontSize: 12, marginBottom: 12 }}>
           <AlertCircle size={13} /> {error}
         </div>
@@ -62,7 +62,7 @@ export default function AgentToolsList({ agentId, tools, onChange }) {
 
       <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
         {tools.length === 0 && !adding && (
-          <div style={{ padding: 16, background: C.surfaceAlt, borderRadius: 3,
+          <div style={{ padding: 16, background: C.surfaceAlt, borderRadius: 6,
             border: `1px dashed ${C.border}`, textAlign: 'center', fontSize: 12, color: C.textSecondary }}>
             No tools attached. Add a tool to let the agent do more during a chat.
           </div>
@@ -86,7 +86,7 @@ export default function AgentToolsList({ agentId, tools, onChange }) {
             onClick={() => setMenuOpen(o => !o)}
             style={{
               display: 'flex', alignItems: 'center', gap: 8,
-              padding: '9px 14px', borderRadius: 3,
+              padding: '9px 14px', borderRadius: 6,
               border: `1px dashed ${C.border}`, background: C.cardBg,
               color: C.text, fontSize: 13, fontFamily: FONT, fontWeight: 600,
               cursor: 'pointer',
@@ -98,7 +98,7 @@ export default function AgentToolsList({ agentId, tools, onChange }) {
               <div onClick={() => setMenuOpen(false)} style={{ position: 'fixed', inset: 0, zIndex: 40 }} />
               <div style={{
                 position: 'absolute', top: 'calc(100% + 6px)', left: 0, zIndex: 50,
-                background: C.cardBg, border: `1px solid ${C.border}`, borderRadius: 3,
+                background: C.cardBg, border: `1px solid ${C.border}`, borderRadius: 6,
                 boxShadow: C.shadowLg, padding: 6, minWidth: 240,
               }}>
                 {TOOL_TYPES.map(t => {
@@ -106,10 +106,10 @@ export default function AgentToolsList({ agentId, tools, onChange }) {
                   return (
                     <div key={t.type}
                       onClick={() => { setMenuOpen(false); setAdding(t.type); }}
-                      style={{ display: 'flex', alignItems: 'center', gap: 10, padding: '9px 10px', borderRadius: 3, cursor: 'pointer' }}
+                      style={{ display: 'flex', alignItems: 'center', gap: 10, padding: '9px 10px', borderRadius: 6, cursor: 'pointer' }}
                       onMouseEnter={e => e.currentTarget.style.background = '#F5F5F0'}
                       onMouseLeave={e => e.currentTarget.style.background = 'transparent'}>
-                      <div style={{ width: 30, height: 30, borderRadius: 3, background: t.iconBg, display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}>
+                      <div style={{ width: 30, height: 30, borderRadius: 6, background: t.iconBg, display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}>
                         <Icon size={15} color={t.iconColor} />
                       </div>
                       <div>
@@ -158,11 +158,11 @@ function ToolRow({ tool, busy, onToggle, onEdit, onRemove }) {
   return (
     <div style={{
       display: 'flex', alignItems: 'center', gap: 14,
-      padding: '12px 14px', background: C.cardBg, borderRadius: 3,
+      padding: '12px 14px', background: C.cardBg, borderRadius: 6,
       border: `1px solid ${C.border}`, opacity: tool.isEnabled ? 1 : 0.55,
     }}>
       <div style={{
-        width: 32, height: 32, borderRadius: 3, background: meta.iconBg,
+        width: 32, height: 32, borderRadius: 6, background: meta.iconBg,
         display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0,
       }}>
         <Icon size={16} color={meta.iconColor} />
@@ -193,7 +193,7 @@ function ToolRow({ tool, busy, onToggle, onEdit, onRemove }) {
 
 const iconBtn = {
   background: 'transparent', border: `1px solid ${C.border}`,
-  borderRadius: 3, cursor: 'pointer', padding: '6px',
+  borderRadius: 6, cursor: 'pointer', padding: '6px',
   color: C.textSecondary, display: 'flex', alignItems: 'center',
   fontFamily: FONT,
 };

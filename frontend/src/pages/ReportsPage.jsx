@@ -6,9 +6,9 @@ import { api } from '../api.js';
 import ExportsPanel from '../components/ExportsPanel.jsx';
 import { C, FONT } from '../constants.js';
 
-const card = { background: C.cardBg, border: `1px solid ${C.border}`, borderRadius: 3, boxShadow: C.shadowSm, fontFamily: FONT };
-const inp = { border: `1.5px solid ${C.border}`, borderRadius: 3, padding: '7px 9px', fontSize: 13, fontFamily: FONT, background: C.cardBg, color: C.text, boxSizing: 'border-box' };
-const btn = (k = 'ghost') => ({ height: 34, padding: '0 12px', borderRadius: 3, fontSize: 12.5, fontWeight: 700, cursor: 'pointer', fontFamily: FONT, display: 'inline-flex', alignItems: 'center', gap: 6, textDecoration: 'none',
+const card = { background: C.cardBg, border: `1px solid ${C.border}`, borderRadius: 6, boxShadow: C.shadowSm, fontFamily: FONT };
+const inp = { border: `1.5px solid ${C.border}`, borderRadius: 6, padding: '7px 9px', fontSize: 13, fontFamily: FONT, background: C.cardBg, color: C.text, boxSizing: 'border-box' };
+const btn = (k = 'ghost') => ({ height: 34, padding: '0 12px', borderRadius: 6, fontSize: 12.5, fontWeight: 700, cursor: 'pointer', fontFamily: FONT, display: 'inline-flex', alignItems: 'center', gap: 6, textDecoration: 'none',
   border: k === 'primary' ? 'none' : `1.5px solid ${C.border}`, background: k === 'primary' ? C.primary : C.cardBg, color: k === 'primary' ? '#fff' : C.text });
 const th = { textAlign: 'left', padding: '7px 10px', position: 'sticky', top: 0, background: C.surfaceAlt, color: C.textSecondary, fontSize: 11.5, whiteSpace: 'nowrap', zIndex: 1 };
 const td = { padding: '6px 10px', fontSize: 12.5, color: C.text, borderTop: `1px solid ${C.border}`, whiteSpace: 'nowrap' };
@@ -74,7 +74,7 @@ function Section({ title, id, exportHref, children }) {
 }
 function Table({ cols, rows, empty = 'No data in this period.' }) {
   return (
-    <div style={{ maxHeight: 360, overflow: 'auto', border: `1px solid ${C.border}`, borderRadius: 3 }}>
+    <div style={{ maxHeight: 360, overflow: 'auto', border: `1px solid ${C.border}`, borderRadius: 6 }}>
       <table style={{ width: '100%', borderCollapse: 'collapse' }}>
         <thead><tr>{cols.map(c => <th key={c[0]} style={{ ...th, textAlign: c[2] === 'r' ? 'right' : 'left' }}>{c[1]}</th>)}</tr></thead>
         <tbody>{rows.length ? rows.map((r, i) => <tr key={r.id ?? i}>{cols.map(c => <td key={c[0]} style={{ ...td, textAlign: c[2] === 'r' ? 'right' : 'left' }}>{c[3] ? c[3](r[c[0]], r) : r[c[0]]}</td>)}</tr>)
