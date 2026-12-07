@@ -116,6 +116,33 @@ export default function App() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [page, user, bizActions]);
 
+  // Business users (not platform admins): how many businesses they belong to.
+  // With exactly one, they go straight into it and never see "All businesses".
+  const isPlatformAdmin = user?.role === 'admin';
+  const [myBiz, setMyBiz] = useState(null); // { total, items } for members
+  useEffect(() => {
+    if (!user || isPlatformAdmin) { setMyBiz(null); return; }
+    let cancelled = false;
+    api.businesses.list({ pageSize: 2, slim: true })
+      .then(r => { if (!cancelled) setMyBiz({ total: Number(r.total) || 0, items: r.items || [] }); })
+      .catch(() => { if (!cancelled) setMyBiz({ total: 0, items: [] }); });
+    return () => { cancelled = true; };
+  }, [user, isPlatformAdmin]);
+  const singleBusiness = !isPlatformAdmin && myBiz?.total === 1;
+  useEffect(() => {
+    if (!singleBusiness) return;
+    const only = myBiz.items[0];
+    if (only && Number(businessId) !== Number(only.id)) openBusiness(only.id, 'home');
+    else if (page === 'businesses') navigate('home');
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [singleBusiness, businessId, page]);
+  // Platform-level screens are for the platform admin only.
+  useEffect(() => {
+    if (!user || isPlatformAdmin) return;
+    if (page === 'storage' || page === 'platform-reports' || page === 'team' || platformSettings) navigate(businessId ? 'home' : 'businesses');
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [page, user, isPlatformAdmin, platformSettings]);
+
   useEffect(() => {
     // Collapse main sidebar by default on automation builder page
     if (page === 'chatbot-builder') {
@@ -214,7 +241,7 @@ export default function App() {
         user={user} onLogout={handleLogout} onNavigate={setPage}
         business={businessId ? business : null}
         onSelectBusiness={(id) => openBusiness(id, page === 'businesses' ? 'home' : page)}
-        onAllBusinesses={allBusinesses}
+        onAllBusinesses={singleBusiness ? null : allBusinesses}
         onChangePassword={() => setPwOpen(true)}
         onOpenLink={(bid, link) => (bid ? openBusiness(bid, link) : navigate(link))}
       />
@@ -230,7 +257,7 @@ export default function App() {
             user={user}
             business={business}
             bizActions={bizActions}
-            onAllBusinesses={allBusinesses}
+            onAllBusinesses={singleBusiness ? null : allBusinesses}
           />
         )}
         <div style={{ flex: 1, overflow: 'auto', background: C.pageBg, display: 'flex', flexDirection: 'column' }}>

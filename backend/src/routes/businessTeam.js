@@ -117,6 +117,32 @@ async function assertKeepsAnAdmin(req, target, { newRole, newActive, removing })
   if (c.n === 0 && !isSuper(req)) throw bad(409, 'This is the only active Business Admin. Make someone else Business Admin first.');
 }
 
+// ── Team size limit (businesses.max_team_members, set by the platform admin) ──
+// Seats used = active members of this business (platform admins excluded) + pending invites.
+async function seatInfo(businessId, db = pool) {
+  const { rows: [r] } = await runAsPlatform(() => db.query(
+    `SELECT b.max_team_members AS lim,
+            (SELECT COUNT(*)::int FROM coexistence.business_members m JOIN coexistence.forgecrm_users u ON u.id = m.user_id
+              WHERE m.business_id = b.id AND m.is_active AND u.role <> 'admin') AS members,
+            (SELECT COUNT(*)::int FROM coexistence.business_invites i
+              WHERE i.business_id = b.id AND i.accepted_at IS NULL AND i.revoked_at IS NULL AND i.expires_at > NOW()) AS invites
+       FROM coexistence.businesses b WHERE b.id = $1`, [businessId]));
+  if (!r) return { limit: null, used: 0, members: 0, invites: 0, available: null };
+  const used = r.members + r.invites;
+  return { limit: r.lim, used, members: r.members, invites: r.invites, available: r.lim == null ? null : Math.max(0, r.lim - used) };
+}
+
+async function assertSeatAvailable(businessId, { excludeInvite = false } = {}) {
+  const s = await seatInfo(businessId);
+  if (s.limit == null) return;
+  const used = excludeInvite ? s.used - 1 : s.used;
+  if (used >= s.limit) {
+    throw bad(409, `Team limit reached: this business can have at most ${s.limit} team member${s.limit === 1 ? '' : 's'} ` +
+      `(${s.members} active${s.invites ? ` + ${s.invites} pending invite${s.invites === 1 ? '' : 's'}` : ''}). ` +
+      'Deactivate or remove someone, cancel an invite, or ask the platform admin to raise the limit.');
+  }
+}
+
 function noSelf(req, target, what) {
   if (Number(req.user.id) === Number(target.id) && !isSuper(req)) throw bad(403, `You cannot ${what} yourself. Ask another Business Admin.`);
 }
@@ -133,7 +159,7 @@ const wrap = (fn) => async (req, res) => {
 
 // ── List / create ─────────────────────────────────────────────────────────
 router.get('/business-team', requireAction(['team.view', 'team.manage']), wrap(async (req, res) => {
-  res.json({ members: await loadMembers(req.business.id), catalog: P.permissionCatalog() });
+  res.json({ members: await loadMembers(req.business.id), catalog: P.permissionCatalog(), seats: await seatInfo(req.business.id) });
 }));
 
 router.post('/business-team', requireAction('team.manage'), wrap(async (req, res) => {
@@ -145,6 +171,7 @@ router.post('/business-team', requireAction('team.manage'), wrap(async (req, res
   const spec = roleSpec(b, P.DEFAULT_BUSINESS_ROLE);
   let password = b.password ? String(b.password) : null;
   if (password) { const pb = passwordProblem(password, { email }); if (pb) throw bad(400, pb); }
+  await assertSeatAvailable(req.business.id);
 
   const result = await runAsPlatform(async () => {
     const client = await pool.connect();
@@ -216,6 +243,7 @@ router.put('/business-team/:userId', requireAction('team.manage'), wrap(async (r
 router.post('/business-team/:userId/status', requireAction('team.manage'), wrap(async (req, res) => {
   const t = await targetMember(req);
   const active = !!(req.body && req.body.active);
+  if (active && !t.is_active) await assertSeatAvailable(req.business.id);
   if (!active) { noSelf(req, t, 'deactivate'); await assertKeepsAnAdmin(req, t, { newActive: false }); }
   await runAsPlatform(() => pool.query(
     `UPDATE coexistence.business_members SET is_active = $3, updated_at = NOW() WHERE business_id = $1 AND user_id = $2`, [req.business.id, t.id, active]));
@@ -284,6 +312,7 @@ router.post('/business-team/invites', requireAction('team.manage'), wrap(async (
        FROM coexistence.forgecrm_users u WHERE lower(u.email) = $1`, [email, req.business.id]));
   if (ex[0] && ex[0].role === 'admin') throw bad(409, 'That email belongs to a platform admin');
   if (ex[0] && ex[0].member) throw bad(409, 'This person is already in this business');
+  await assertSeatAvailable(req.business.id);
   const token = crypto.randomBytes(24).toString('base64url');
   const { rows } = await pool.query(
     `INSERT INTO coexistence.business_invites (business_id, email, name, role, permissions, custom_role_name, title, token_hash, invited_by, expires_at)
@@ -344,6 +373,8 @@ publicRouter.get('/invites/:token', wrap(async (req, res) => {
 publicRouter.post('/invites/:token/accept', wrap(async (req, res) => {
   const i = await findInvite(req.params.token);
   const b = req.body || {};
+  // The invite already holds a seat; only refuse if the limit was lowered since it was sent.
+  await assertSeatAvailable(i.business_id, { excludeInvite: true });
   const userId = await runAsPlatform(async () => {
     const client = await pool.connect();
     try {

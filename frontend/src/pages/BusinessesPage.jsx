@@ -395,7 +395,10 @@ function EditBusinessModal({ id, onClose, onSaved, isAdmin }) {
       await api.businesses.update(id, {
         name: b.name, industry: b.industry, website: b.website, contactName: b.contactName, contactEmail: b.contactEmail,
         contactPhone: b.contactPhone, address: b.address, timezone: b.timezone, notes: b.notes, logoUrl: b.logoUrl, plan: b.plan,
-        ...(isAdmin ? { dailyMessageLimit: b.dailyMessageLimit ? String(b.dailyMessageLimit) : '' } : {}),
+        ...(isAdmin ? {
+          dailyMessageLimit: b.dailyMessageLimit ? String(b.dailyMessageLimit) : '',
+          maxTeamMembers: b.maxTeamMembers ? String(b.maxTeamMembers) : '',
+        } : {}),
       });
       onSaved(); onClose();
     } catch (e) { setError(errMsg(e)); } finally { setBusy(false); }
@@ -418,6 +421,11 @@ function EditBusinessModal({ id, onClose, onSaved, isAdmin }) {
           {isAdmin && (
             <Field label="Daily message limit" hint="Max WhatsApp messages this business can SEND per day (automations, AI, chats and bulk together). Resets at midnight in the business time zone. Leave blank for unlimited.">
               <input style={inputStyle} type="number" min="1" step="1" value={b.dailyMessageLimit || ''} onChange={set('dailyMessageLimit')} placeholder="Unlimited" />
+            </Field>
+          )}
+          {isAdmin && (
+            <Field label="Team member limit" hint="Max people who can log in to this business (active members + pending invites). The business admin cannot add more than this. Leave blank for unlimited.">
+              <input style={inputStyle} type="number" min="1" step="1" value={b.maxTeamMembers || ''} onChange={set('maxTeamMembers')} placeholder="Unlimited" />
             </Field>
           )}
           <Field label="Contact email"><input style={inputStyle} value={b.contactEmail || ''} onChange={set('contactEmail')} /></Field>

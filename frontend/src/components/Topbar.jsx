@@ -165,7 +165,16 @@ export default function Topbar({ user, onLogout, onNavigate, business, onSelectB
         </div>
       </button>
 
-      <BusinessSwitcher business={business} onSelect={onSelectBusiness} onAll={onAllBusinesses} />
+      {onAllBusinesses ? <BusinessSwitcher business={business} onSelect={onSelectBusiness} onAll={onAllBusinesses} /> : business && (
+        // Single-business user: show which business they're in, nothing to switch to.
+        <div style={{
+          marginLeft: 14, height: 36, borderRadius: 3, padding: '0 12px', background: C.headerSurface, border: `1.5px solid ${C.headerBorder}`,
+          display: 'flex', alignItems: 'center', gap: 8, color: C.headerText, fontFamily: FONT, fontSize: 13, fontWeight: 700, maxWidth: 280,
+        }}>
+          <Building2 size={15} />
+          <span style={{ whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{business.name}</span>
+        </div>
+      )}
 
       <div style={{ flex: 1 }} />
 

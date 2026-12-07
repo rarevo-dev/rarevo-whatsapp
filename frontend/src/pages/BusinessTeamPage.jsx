@@ -199,6 +199,9 @@ export default function BusinessTeamPage({ bizActions = [], user }) {
   };
   if (!data && !err) return <div style={{ padding: 40, textAlign: 'center', color: C.textMuted, fontFamily: FONT }}>Loading team…</div>;
   const manage = can('team.manage');
+  const seats = data?.seats;
+  const full = !!(seats && seats.limit != null && seats.used >= seats.limit);
+  const fullTip = full ? `Team limit reached (${seats.used}/${seats.limit}). Ask the platform admin to raise it, or remove someone.` : undefined;
   const tabs = [['members', `Members (${data?.members.length || 0})`, Users], manage && ['invites', `Invitations (${invites.filter(i => i.state === 'pending').length})`, Mail], can('audit.view') && ['audit', 'Audit log', History]].filter(Boolean);
   return (
     <div style={{ padding: 24, fontFamily: FONT, display: 'flex', flexDirection: 'column', gap: 14 }}>
@@ -206,11 +209,19 @@ export default function BusinessTeamPage({ bizActions = [], user }) {
         <div>
           <h1 style={{ margin: 0, fontSize: 22, color: C.text, display: 'flex', gap: 8, alignItems: 'center' }}><Shield size={20} /> Team</h1>
           <p style={{ margin: '4px 0 0', fontSize: 12.5, color: C.textMuted }}>People who work in this business, their roles and permissions. Changes apply on their next click.</p>
+          {seats && seats.limit != null && (
+            <div style={{ marginTop: 8, display: 'flex', alignItems: 'center', gap: 8, fontSize: 12.5, color: full ? '#991B1B' : C.textSecondary }}>
+              <div style={{ width: 140, height: 6, borderRadius: 3, background: C.border, overflow: 'hidden' }}>
+                <div style={{ width: `${Math.min(100, (seats.used / seats.limit) * 100)}%`, height: '100%', background: full ? '#DC2626' : '#16A34A' }} />
+              </div>
+              <span><b>{seats.used} of {seats.limit}</b> team seats used{seats.invites ? ` (incl. ${seats.invites} pending invite${seats.invites === 1 ? '' : 's'})` : ''}{full ? ' · limit reached' : ''}</span>
+            </div>
+          )}
         </div>
         <div style={{ display: 'flex', gap: 8 }}>
           <button style={btn()} onClick={load}><RefreshCw size={14} /> Refresh</button>
-          {manage && <button style={btn()} onClick={() => setModal({ type: 'invite' })}><Mail size={14} /> Invite by link</button>}
-          {manage && <button style={btn('primary')} onClick={() => setModal({ type: 'add' })}><UserPlus size={14} /> Add member</button>}
+          {manage && <button style={{ ...btn(), opacity: full ? 0.5 : 1 }} disabled={full} title={fullTip} onClick={() => setModal({ type: 'invite' })}><Mail size={14} /> Invite by link</button>}
+          {manage && <button style={{ ...btn('primary'), opacity: full ? 0.5 : 1 }} disabled={full} title={fullTip} onClick={() => setModal({ type: 'add' })}><UserPlus size={14} /> Add member</button>}
         </div>
       </div>
       {err && <div role="alert" style={{ ...card, padding: 10, color: '#991B1B', background: '#FEF2F2' }}>{err} <button style={{ ...btn(), height: 26, marginLeft: 8 }} onClick={() => setErr('')}>Dismiss</button></div>}

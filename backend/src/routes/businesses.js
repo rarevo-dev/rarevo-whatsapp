@@ -93,6 +93,7 @@ function businessShape(b) {
     website: b.website, contactName: b.contact_name, contactEmail: b.contact_email,
     contactPhone: b.contact_phone, address: b.address, timezone: b.timezone, notes: b.notes,
     status: b.status, plan: b.plan, monthlyMessageLimit: b.monthly_message_limit, dailyMessageLimit: b.daily_message_limit || null,
+    maxTeamMembers: b.max_team_members ?? null,
     crmConnected: b.crm_connected, crmSettings: b.crm_settings || {},
     createdAt: b.created_at, updatedAt: b.updated_at,
   };
@@ -504,6 +505,15 @@ router.put('/businesses/:id', async (req, res) => {
         return res.status(400).json({ error: 'Monthly message limit must be a whole number of 1 or more (leave blank for unlimited)' });
       }
       d.monthlyMessageLimit = m === null ? '' : m;
+    }
+    // Team size limit (blank = unlimited) — platform admin only, so a business can't raise its own.
+    if (d.maxTeamMembers !== undefined) {
+      if (req.user?.role !== 'admin') return res.status(403).json({ error: 'Only the platform admin can change the team member limit', code: 'PERMISSION_DENIED' });
+      const raw = d.maxTeamMembers === '' || d.maxTeamMembers === null ? null : Number(d.maxTeamMembers);
+      if (raw !== null && (!Number.isInteger(raw) || raw < 1 || raw > 10000)) {
+        return res.status(400).json({ error: 'Team member limit must be a whole number of 1 or more (leave blank for unlimited)' });
+      }
+      map.maxTeamMembers = 'max_team_members'; d.maxTeamMembers = raw === null ? '' : raw;
     }
     // Daily message limit (blank = unlimited).
     if (d.dailyMessageLimit !== undefined) {
