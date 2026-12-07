@@ -27,7 +27,6 @@ export const NAV_ITEMS = [
   // Business: reporting and administration
   { id: 'reports', label: 'Reports', Icon: BarChart3, need: ['reports.view', 'analytics.view'], group: 'Business' },
   { id: 'support', label: 'Support', Icon: Headset, need: ['reports.view', 'team.view', 'team.manage', 'settings.edit', 'chats.reply'], group: 'Business' },
-  { id: 'health', label: 'Errors', Icon: AlertTriangle, need: ['errors.view'], group: 'Business' },
   { id: 'business-team', label: 'Team', Icon: Shield, need: ['team.view', 'team.manage', 'audit.view'], group: 'Business' },
   { id: 'business-storage', label: 'Storage', Icon: HardDrive, need: ['usage.view', 'settings.view', 'dashboard.view'], group: 'Business' },
   { id: 'about', label: 'About Us', Icon: Info, group: 'Business' },

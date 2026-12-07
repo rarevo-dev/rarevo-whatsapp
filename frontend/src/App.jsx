@@ -242,6 +242,7 @@ export default function App() {
     }}>
       <Topbar
         user={user} onLogout={handleLogout} onNavigate={setPage}
+        showErrors={user?.role === 'admin' || (Array.isArray(bizActions) && bizActions.includes('errors.view'))}
         business={businessId ? business : null}
         onSelectBusiness={(id) => openBusiness(id, page === 'businesses' ? 'home' : page)}
         onAllBusinesses={singleBusiness ? null : allBusinesses}

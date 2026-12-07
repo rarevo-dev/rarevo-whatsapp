@@ -61,7 +61,7 @@ function BusinessSwitcher({ business, onSelect, onAll }) {
   );
 }
 
-export default function Topbar({ user, onLogout, onNavigate, business, onSelectBusiness, onAllBusinesses, onChangePassword, onOpenLink }) {
+export default function Topbar({ user, onLogout, onNavigate, business, onSelectBusiness, onAllBusinesses, onChangePassword, onOpenLink, showErrors }) {
   const [userOpen, setUserOpen] = useState(false);
   const [unhealthyAccounts, setUnhealthyAccounts] = useState([]);
   const ref = useRef(null);
@@ -269,6 +269,19 @@ export default function Topbar({ user, onLogout, onNavigate, business, onSelectB
                 <Settings size={14} />
                 Settings
               </button>
+              {showErrors && (
+                <button
+                  onClick={() => { setUserOpen(false); onNavigate('health'); }}
+                  style={{
+                    width: '100%', display: 'flex', alignItems: 'center', gap: 8, padding: '8px 12px', borderRadius: 6,
+                    background: 'transparent', border: 'none', cursor: 'pointer', color: C.text, fontSize: 13, fontWeight: 600,
+                    fontFamily: FONT, marginBottom: 4,
+                  }}
+                >
+                  <AlertTriangle size={14} />
+                  Errors & problems
+                </button>
+              )}
               {onChangePassword && (
                 <button
                   onClick={() => { setUserOpen(false); onChangePassword(); }}
