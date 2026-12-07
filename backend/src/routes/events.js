@@ -16,7 +16,7 @@ const router = Router();
 
 // Every event the stream forwards. Kept as a list so adding a new push event is
 // a one-liner here + a bus.emit() at the source.
-const FORWARDED_EVENTS = ['message-status'];
+const FORWARDED_EVENTS = ['message-status', 'chat-request', 'chat-request-closed'];
 
 router.get('/events', (req, res) => {
   res.setHeader('Content-Type', 'text/event-stream');
@@ -42,6 +42,9 @@ router.get('/events', (req, res) => {
     handlers[event] = (payload) => {
       // Only forward events that belong to the business this tab is viewing.
       if (payload && payload.businessId != null && payload.businessId !== req.business?.id) return;
+      // A chat request goes only to the people it was offered to (admins see all).
+      if (event === 'chat-request' && Array.isArray(payload?.candidateUserIds) && payload.candidateUserIds.length
+          && req.user?.role !== 'admin' && !payload.candidateUserIds.map(Number).includes(Number(req.user?.id))) return;
       writeEvent(event, payload);
     };
     bus.on(event, handlers[event]);

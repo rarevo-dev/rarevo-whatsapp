@@ -1,30 +1,35 @@
-// Subscribe to the backend SSE stream (/api/events). Call once at the chat
-// view's mount level and pass a stable `onEvent` callback. The auth cookie
-// rides along automatically; the browser closes the connection on tab unload
-// and auto-reconnects (EventSource's built-in ~3s retry) on transient drops.
+// Subscribe to the backend SSE stream (/api/events) for the selected business.
+// Pass a stable `onEvent` callback and the event types you care about. The auth
+// cookie rides along automatically; EventSource cannot send headers, so the
+// business goes in ?businessId= (the tenant middleware accepts it there).
+// The browser auto-reconnects (~3s) on transient drops.
 //
 //   const onEvent = useCallback((ev) => {
 //     if (ev.type === 'message-status') applyTick(ev.data);
 //   }, [...]);
-//   useServerEvents(onEvent);
+//   useServerEvents(onEvent);                                 // message-status
+//   useServerEvents(onEvent, ['chat-request', 'chat-request-closed']);
 
 import { useEffect } from 'react';
+import { getBusinessId } from '../tenant.js';
 
-const SUBSCRIBED_EVENTS = ['message-status', 'hello'];
+const DEFAULT_EVENTS = ['message-status', 'hello'];
 
-export function useServerEvents(onEvent) {
+export function useServerEvents(onEvent, events = DEFAULT_EVENTS, businessId = getBusinessId()) {
+  const key = events.join(',');
   useEffect(() => {
-    if (!onEvent) return;
+    if (!onEvent || !businessId) return undefined;
     let es;
     try {
-      es = new EventSource('/api/events', { withCredentials: true });
+      es = new EventSource(`/api/events?businessId=${encodeURIComponent(businessId)}`, { withCredentials: true });
     } catch (err) {
       console.warn('[useServerEvents] EventSource unsupported:', err.message);
       return undefined;
     }
 
+    const types = key.split(',');
     const handlers = {};
-    for (const type of SUBSCRIBED_EVENTS) {
+    for (const type of types) {
       handlers[type] = (e) => {
         let data = {};
         try { data = JSON.parse(e.data); } catch { /* leave empty */ }
@@ -34,10 +39,10 @@ export function useServerEvents(onEvent) {
     }
 
     return () => {
-      for (const type of SUBSCRIBED_EVENTS) {
+      for (const type of types) {
         try { es.removeEventListener(type, handlers[type]); } catch { /* ignore */ }
       }
       try { es.close(); } catch { /* ignore */ }
     };
-  }, [onEvent]);
+  }, [onEvent, key, businessId]);
 }

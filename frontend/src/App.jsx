@@ -6,6 +6,7 @@ import LoginGate from './components/LoginGate.jsx';
 import SetupWizard from './components/SetupWizard.jsx';
 import Topbar from './components/Topbar.jsx';
 import ChangePasswordModal, { PasswordBanner } from './components/ChangePasswordModal.jsx';
+import ChatRequestPopup from './components/ChatRequestPopup.jsx';
 import Sidebar, { NAV_ITEMS } from './components/Sidebar.jsx';
 import HealthPage from './pages/HealthPage.jsx';
 import ChatsPage from './components/ChatsPage.jsx';
@@ -246,6 +247,10 @@ export default function App() {
         onOpenLink={(bid, link) => (bid ? openBusiness(bid, link) : navigate(link))}
       />
       <PasswordBanner user={user} onChange={() => setPwOpen(true)} />
+      {/* Team members who can reply get the live "Customer waiting → Accept" popup. */}
+      {!isPlatformAdmin && businessId && Array.isArray(bizActions) && bizActions.includes('chats.reply') && (
+        <ChatRequestPopup businessId={businessId} onOpenChat={(wa, contact) => navigate('chats', wa, contact)} />
+      )}
       {pwOpen && <ChangePasswordModal onClose={() => setPwOpen(false)} onChanged={() => setUser(u => (u ? { ...u, mustChangePassword: false } : u))} />}
       <div style={{ display: 'flex', flex: 1, overflow: 'hidden' }}>
         {page !== 'admin-settings' && page !== 'businesses' && page !== 'team' && page !== 'health' && page !== 'storage' && page !== 'platform-reports' && (

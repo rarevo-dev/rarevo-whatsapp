@@ -1,4 +1,5 @@
 import { useState, useEffect } from 'react';
+import MyWorkPanel from '../components/MyWorkPanel.jsx';
 import {
   Users, UserPlus, Inbox, Send, Activity, Zap, MessageCircle,
   Megaphone, AlertTriangle, Info, ArrowUpRight, ArrowDownRight,
@@ -304,6 +305,8 @@ export default function HomePage({ user, onPageChange }) {
   return (
     <div style={{ padding: '24px 28px', fontFamily: FONT, width: '100%' }}>
       {perms.can('errors.view') && <HealthStrip />}
+      {/* Team members who handle chats get their own queue first. */}
+      {user?.role !== 'admin' && perms.can('chats.reply') && <div style={{ marginBottom: 22 }}><MyWorkPanel /></div>}
       {/* Header */}
       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-end', marginBottom: 20, flexWrap: 'wrap', gap: 14 }}>
         <div>

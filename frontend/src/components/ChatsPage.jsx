@@ -26,10 +26,17 @@ export default function ChatsPage({ subParts = [], navigate, user }) {
 
   // A deep-link like #/chats/<wa>/<contact> still opens that chat once (state is
   // seeded above), then we scrub the numbers out of the hash → URL stays #/chats.
+  // Also handles a new deep-link while Chats is already open (e.g. accepting a
+  // chat request from the popup), which does not remount this page.
+  const deepLink = subParts.slice(0, 2).join('/');
   useEffect(() => {
-    if (subParts.length > 0) window.history.replaceState(null, '', '#/chats');
+    if (subParts.length > 0) {
+      if (subParts[0]) setSelectedNumber(subParts[0]);
+      if (subParts[1]) setSelectedContact(subParts[1]);
+      window.history.replaceState(null, '', '#/chats');
+    }
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
+  }, [deepLink]);
 
   // Persisted UI prefs — read once on mount, written back on change.
   const [navCollapsed, setNavCollapsed] = useState(

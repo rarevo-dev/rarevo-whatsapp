@@ -206,6 +206,7 @@ app.use('/api', dashboardRouter);
 app.use('/api', pipelinesRouter);
 app.use('/api', storageRouter); // business storage dashboard
 app.use('/api', businessTeamRouter); // business-owned team + audit log
+app.use('/api', require('./routes/chatRequests').router); // chat requests (accept popup) + My work
 app.use('/api', leadsRouter); // leads, imports, website forms
 const { router: followUpsRouter } = require('./routes/followUps');
 app.use('/api', followUpsRouter); // follow-up sequences

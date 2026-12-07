@@ -14,6 +14,18 @@ function emit(event, payload) { try { bus.emit(event, payload); } catch { /* bes
 // atomically), assign + pause the conversation. `by` = 'agent' | 'keyword' |
 // 'manual:<userId>'. Returns { assignedUserId, assignedUserName }.
 async function performHandoff({ agentId, handoffUserIds, waNumber, contactNumber, reason, by, assignTo }) {
+  // Bot / keyword handoff: offer the chat to the whole eligible team (or the agent's
+  // chosen pool) at once. The first to press Accept gets it — see chatRequests.js.
+  if (assignTo == null) {
+    const { openRequest } = require('./chatRequests');
+    const { request } = await openRequest({ waNumber, contactNumber, reason, source: by || 'agent', candidateUserIds: handoffUserIds });
+    emit('contact-saved', { waNumber, contactNumber });
+    emit('agent-handoff', { waNumber, contactNumber, assignedUserId: null, assignedUserName: null, reason, by, requestId: request?.id });
+    return { assignedUserId: null, assignedUserName: null, requestId: request?.id || null };
+  }
+  // A person took the chat directly ("Take over"): any open request is no longer needed.
+  await require('./chatRequests').cancelForConversation(waNumber, contactNumber).catch(() => {});
+
   let assignedUserId = assignTo != null ? parseInt(assignTo, 10) || null : null;
   let assignedUserName = null;
 
@@ -59,6 +71,7 @@ async function performHandoff({ agentId, handoffUserIds, waNumber, contactNumber
 
 // Manual "Return to bot" — clear the pause so the agent answers again.
 async function resumeAgent({ waNumber, contactNumber, by }) {
+  await require('./chatRequests').cancelForConversation(waNumber, contactNumber).catch(() => {});
   await pool.query(
     `UPDATE coexistence.contacts
         SET agent_paused = FALSE, agent_paused_at = NULL, agent_paused_reason = NULL, agent_paused_by = NULL, updated_at = NOW()

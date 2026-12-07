@@ -309,6 +309,12 @@ export const api = {
     get: (id, v) => req(`/chatbots/${id}/versions/${v}`),
     restore: (id, v) => req(`/chatbots/${id}/versions/${v}/restore`, { method: 'POST' }),
   },
+  chatRequests: {
+    list: () => req('/chat-requests'),
+    accept: (id) => req(`/chat-requests/${id}/accept`, { method: 'POST' }),
+    create: (data) => req('/chat-requests', { method: 'POST', body: JSON.stringify(data) }),
+  },
+  myWork: () => req('/my-work'),
   notifications: {
     list: (unread) => req(`/notifications${unread ? '?unread=1' : ''}`),
     read: (body) => req('/notifications/read', { method: 'POST', body: JSON.stringify(body) }),
