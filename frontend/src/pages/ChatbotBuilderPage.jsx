@@ -193,66 +193,129 @@ function ReplyTimeline({ r }) {
   );
 }
 
+const ago = (t) => {
+  if (!t) return '';
+  const s = (Date.now() - new Date(t).getTime()) / 1000;
+  if (s < 60) return 'just now';
+  if (s < 3600) return `${Math.floor(s / 60)}m ago`;
+  if (s < 86400) return `${Math.floor(s / 3600)}h ago`;
+  return new Date(t).toLocaleDateString();
+};
+const FEED_BADGE = {
+  replied:  { label: 'Auto-replied', color: '#0F6E56', bg: '#E1F5EE' },
+  no_match: { label: 'Not replied', color: '#B45309', bg: '#FEF3C7' },
+};
+
 function LiveActivity() {
   const [filter, setFilter] = useState('all');
   const [data, setData] = useState(null);
-  const [open, setOpen] = useState(true);
+  const [open, setOpen] = useState(() => localStorage.getItem('rv.liveActivity.open') !== '0');
   const [tall, setTall] = useState(false);
+  useEffect(() => { localStorage.setItem('rv.liveActivity.open', open ? '1' : '0'); }, [open]);
   useEffect(() => {
+    if (!open) return undefined;
     let alive = true;
     const load = () => api.chatbots.activity(filter, 50).then(d => { if (alive) setData(d); }).catch(() => {});
     load();
     const t = setInterval(load, 10000);
     return () => { alive = false; clearInterval(t); };
-  }, [filter]);
+  }, [filter, open]);
   const c = data?.counts_24h || {};
-  const pill = (key, label, n) => (
-    <button key={key} onClick={() => setFilter(key)} style={{ padding: '5px 10px', borderRadius: 6, fontSize: 12, fontWeight: 600, cursor: 'pointer', fontFamily: FONT,
-      border: `1.5px solid ${filter === key ? B.accent : '#D5D5D0'}`, background: filter === key ? '#FEF2F2' : 'var(--c-cardBg)', color: filter === key ? B.accent : B.t3 }}>
-      {label}{n != null ? ` (${n})` : ''}
-    </button>
-  );
+  const tiles = [
+    { key: 'all', label: 'Messages', n: c.total, color: B.t1 },
+    { key: 'replied', label: 'Auto-replied', n: c.replied, color: '#0F6E56' },
+    { key: 'no_match', label: 'Not replied', n: c.no_match, color: '#B45309' },
+    { key: 'other', label: 'Other', n: c.other, color: B.t4 },
+  ];
+  const rows = data?.rows || [];
   return (
-    <div style={{ background: B.card, border: `1px solid ${B.cardBorder}`, borderRadius: 6, padding: '12px 14px', marginBottom: 16, fontFamily: FONT }}>
-      <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 10, flexWrap: 'wrap' }}>
-        <div style={{ display: 'flex', alignItems: 'center', gap: 8, cursor: 'pointer' }} onClick={() => setOpen(o => !o)}>
-          <span style={{ width: 8, height: 8, borderRadius: 4, background: B.greenBright, display: 'inline-block' }} />
-          <b style={{ fontSize: 13, color: B.t1 }}>Live activity</b>
-          <span style={{ fontSize: 12, color: B.t5 }}>Last 24h: {fmtN(c.total)} customer messages · {fmtN(c.replied)} auto-replied · {fmtN(c.no_match)} no match (not replied) · refreshes every 10s</span>
+    <section aria-label="Live activity" style={{ background: B.card, border: `1px solid ${B.cardBorder}`, borderRadius: 12, padding: open ? '16px 18px 10px' : '14px 18px', marginBottom: 16, fontFamily: FONT }}>
+      <style>{`@keyframes rvPulse{0%{box-shadow:0 0 0 0 rgba(29,158,117,.5)}70%{box-shadow:0 0 0 6px rgba(29,158,117,0)}100%{box-shadow:0 0 0 0 rgba(29,158,117,0)}}
+        .rv-feed-row:hover{background:#FAFAF7}.rv-feed-row .rv-open{opacity:0}.rv-feed-row:hover .rv-open,.rv-feed-row .rv-open:focus{opacity:1}`}</style>
+      <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
+        <div style={{ flex: 1, minWidth: 0 }}>
+          <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+            <h2 style={{ margin: 0, fontSize: 15, fontWeight: 800, color: B.t1 }}>Live activity</h2>
+            <span style={{ display: 'inline-flex', alignItems: 'center', gap: 5, fontSize: 10.5, fontWeight: 800, color: '#0F6E56', background: '#E1F5EE', padding: '2px 8px', borderRadius: 10, letterSpacing: '.04em' }}>
+              <span style={{ width: 6, height: 6, borderRadius: 3, background: B.greenBright, animation: 'rvPulse 2s infinite' }} />LIVE
+            </span>
+          </div>
+          <div style={{ fontSize: 12, color: B.t6, marginTop: 2 }}>What customers sent in the last 24 hours and what the bot did</div>
         </div>
-        {open && <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }}>{pill('all', 'All')}{pill('replied', 'Auto-replied')}{pill('no_match', 'No match')}{pill('other', 'Other')}
-          <button onClick={() => setTall(t => !t)} title={tall ? 'Make the list shorter' : 'Show more rows'} style={{ padding: '5px 10px', borderRadius: 6, fontSize: 12, fontWeight: 600, cursor: 'pointer', fontFamily: FONT, border: '1.5px solid #D5D5D0', background: 'var(--c-cardBg)', color: B.t3 }}>{tall ? 'Collapse ▲' : 'Expand ▼'}</button>
-          <button onClick={() => setOpen(false)} style={{ padding: '5px 10px', borderRadius: 6, fontSize: 12, fontWeight: 600, cursor: 'pointer', fontFamily: FONT, border: '1.5px solid #D5D5D0', background: 'var(--c-cardBg)', color: B.t3 }}>Hide</button></div>}
-        {!open && <button onClick={() => setOpen(true)} style={{ padding: '5px 10px', borderRadius: 6, fontSize: 12, fontWeight: 600, cursor: 'pointer', fontFamily: FONT, border: '1.5px solid #D5D5D0', background: 'var(--c-cardBg)', color: B.t3 }}>Show</button>}
+        <button onClick={() => setOpen(o => !o)} aria-expanded={open} style={{ height: 30, padding: '0 12px', borderRadius: 6, fontSize: 12, fontWeight: 700, cursor: 'pointer', fontFamily: FONT, border: `1.5px solid ${B.cardBorder}`, background: 'transparent', color: B.t3 }}>
+          {open ? 'Hide' : 'Show'}
+        </button>
       </div>
-      {open && (!data ? null : data.rows.length === 0 ? (
-        <div style={{ fontSize: 12, color: B.t6, padding: '12px 2px 2px' }}>No customer messages yet. When a customer writes to your WhatsApp number, it shows here with what the automation did.</div>
-      ) : (
-        <div data-scroll="activity" style={{ ...scrollBox(tall ? '75vh' : 340), marginTop: 10 }}>
-          <table style={{ width: '100%', minWidth: 980, borderCollapse: 'collapse', fontSize: 12 }}>
-            <thead><tr style={{ color: B.t5, textAlign: 'left' }}>
-              {['Time', 'Customer', 'Message', 'Result', 'Automation · reply', 'Reply status', 'Delay'].map(h => <th key={h} style={{ ...stickyTh, padding: '6px', fontWeight: 700, fontSize: 11, whiteSpace: 'nowrap' }}>{h}</th>)}
-            </tr></thead>
-            <tbody>{data.rows.map(r => {
-              const o = OUTCOME[r.outcome] || { label: r.outcome, color: B.t4, bg: '#F5F5F0' };
+
+      {open && (
+        <>
+          <div role="tablist" aria-label="Filter activity" style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(130px, 1fr))', gap: 8, margin: '14px 0 10px' }}>
+            {tiles.map(t => {
+              const on = filter === t.key;
               return (
-                <tr key={r.message_id} style={{ borderTop: `1px solid ${B.rowSep}`, verticalAlign: 'top' }}>
-                  <td style={{ padding: '6px', whiteSpace: 'nowrap', color: B.t5 }}>{fmtTime(r.received_at)}</td>
-                  <td style={{ padding: '6px', whiteSpace: 'nowrap' }}><b style={{ color: B.t2 }}>{r.contact_name || ''}</b><br /><span style={{ color: B.t6 }}>+{r.contact_number}</span></td>
-                  <td style={{ padding: '6px', maxWidth: 220, color: B.t2 }}>{r.message_body}</td>
-                  <td style={{ padding: '6px' }}><span style={{ fontSize: 11, fontWeight: 700, padding: '3px 7px', borderRadius: 6, background: o.bg, color: o.color, whiteSpace: 'nowrap' }}>{o.label}</span></td>
-                  <td style={{ padding: '6px', maxWidth: 240 }}>{r.automation_name ? <><b style={{ color: B.t2 }}>{r.automation_name}</b><br /><span style={{ color: B.t5 }}>{(r.reply_body || '').slice(0, 70)}</span></> : <span style={{ color: B.t7 }}>—</span>}</td>
-                  <td style={{ padding: '6px' }}><ReplyTimeline r={r} /></td>
-                  <td style={{ padding: '6px', whiteSpace: 'nowrap', color: B.t3 }} title="Processing = message received → automation decided. Reply = message received → reply sent to WhatsApp.">
-                    {r.processing_sec != null && <>⚙ {fmtSec(r.processing_sec)}<br /></>}
-                    {r.reply_sec != null && <>↩ {fmtSec(r.reply_sec)}</>}
-                  </td>
-                </tr>);
-            })}</tbody>
-          </table>
-        </div>
-      ))}
-    </div>
+                <button key={t.key} role="tab" aria-selected={on} onClick={() => setFilter(t.key)} style={{
+                  textAlign: 'left', padding: '10px 12px', borderRadius: 10, cursor: 'pointer', fontFamily: FONT,
+                  border: `1.5px solid ${on ? B.accent : B.innerBorder}`, background: on ? B.accentBg : B.innerBg,
+                }}>
+                  <div style={{ fontSize: 20, fontWeight: 800, color: t.color, fontVariantNumeric: 'tabular-nums', lineHeight: 1.1 }}>{data ? fmtN(t.n) : '–'}</div>
+                  <div style={{ fontSize: 11.5, fontWeight: 600, color: on ? B.accent : B.t5 }}>{t.label}</div>
+                </button>
+              );
+            })}
+          </div>
+
+          {!data ? <div style={{ fontSize: 12.5, color: B.t6, padding: '10px 2px' }}>Loading…</div>
+            : rows.length === 0 ? (
+              <div style={{ fontSize: 12.5, color: B.t6, padding: '18px 4px', textAlign: 'center' }}>
+                {filter === 'all' ? 'No customer messages yet. When a customer writes to your WhatsApp number, it shows here with what the bot did.' : 'Nothing here for this filter.'}
+              </div>
+            ) : (
+              <div data-scroll="activity" style={{ maxHeight: tall ? '70vh' : 380, overflowY: 'auto', overscrollBehavior: 'contain', margin: '0 -18px', borderTop: `1px solid ${B.innerBorder}` }}>
+                {rows.map(r => {
+                  const o = FEED_BADGE[r.outcome] || OUTCOME[r.outcome] || { label: r.outcome, color: B.t4, bg: '#F5F5F0' };
+                  const name = r.contact_name || `+${r.contact_number}`;
+                  const chatLink = r.wa_number ? `#/chats/${r.wa_number}/${r.contact_number}` : null;
+                  return (
+                    <div key={r.message_id} className="rv-feed-row" style={{ display: 'flex', gap: 12, padding: '12px 18px', borderBottom: `1px solid ${B.rowSep}`, alignItems: 'flex-start' }}>
+                      <span aria-hidden style={{ width: 34, height: 34, borderRadius: 17, flexShrink: 0, display: 'grid', placeItems: 'center', fontSize: 13, fontWeight: 800,
+                        background: '#EEF2FF', color: '#3730A3' }}>{(r.contact_name || '#').trim().charAt(0).toUpperCase()}</span>
+                      <div style={{ flex: 1, minWidth: 0 }}>
+                        <div style={{ display: 'flex', alignItems: 'baseline', gap: 8, flexWrap: 'wrap' }}>
+                          <b style={{ fontSize: 13, color: B.t1 }}>{name}</b>
+                          {r.contact_name && <span style={{ fontSize: 11.5, color: B.t7 }}>+{r.contact_number}</span>}
+                          <span style={{ fontSize: 11.5, color: B.t7 }} title={new Date(r.received_at).toLocaleString()}>· {ago(r.received_at)}</span>
+                        </div>
+                        <div style={{ marginTop: 5, width: 'fit-content', maxWidth: '100%', background: '#F4F4F0', borderRadius: '4px 12px 12px 12px', padding: '7px 11px',
+                          fontSize: 13, color: B.t2, lineHeight: 1.4, overflow: 'hidden', display: '-webkit-box', WebkitLineClamp: 2, WebkitBoxOrient: 'vertical', wordBreak: 'break-word' }}>
+                          {r.message_body || <i style={{ color: B.t7 }}>({r.message_type || 'media'})</i>}
+                        </div>
+                        {r.outcome === 'replied' && (
+                          <div style={{ marginTop: 7, display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap', fontSize: 12 }}>
+                            <span style={{ color: B.t5 }}>↳ <b style={{ color: B.t3 }}>{r.automation_name || 'Automation'}</b>{r.reply_body ? `: ${String(r.reply_body).slice(0, 80)}` : ''}</span>
+                            <ReplyTimeline r={r} />
+                            {r.reply_sec != null && <span style={{ fontSize: 11, color: B.t7 }} title="Time from customer message to reply sent">replied in {fmtSec(r.reply_sec)}</span>}
+                          </div>
+                        )}
+                      </div>
+                      <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'flex-end', gap: 6, flexShrink: 0 }}>
+                        <span style={{ fontSize: 11, fontWeight: 700, padding: '3px 9px', borderRadius: 10, background: o.bg, color: o.color, whiteSpace: 'nowrap' }}>{o.label}</span>
+                        {chatLink && <a className="rv-open" href={chatLink} style={{ fontSize: 11.5, fontWeight: 700, color: B.accent, textDecoration: 'none', transition: 'opacity .15s' }}>Open chat →</a>}
+                      </div>
+                    </div>
+                  );
+                })}
+              </div>
+            )}
+          {rows.length > 5 && (
+            <div style={{ textAlign: 'center', paddingTop: 8 }}>
+              <button onClick={() => setTall(t => !t)} style={{ border: 'none', background: 'none', cursor: 'pointer', fontSize: 12, fontWeight: 700, color: B.t5, fontFamily: FONT }}>
+                {tall ? 'Show less ▲' : 'Show more ▼'}
+              </button>
+            </div>
+          )}
+        </>
+      )}
+    </section>
   );
 }
 

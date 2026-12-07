@@ -207,7 +207,7 @@ router.get('/automation-activity', requireAction(['automations.view', 'campaigns
       : filter === 'no_match' ? `AND inc.auto_outcome = 'no_match'`
       : filter === 'other' ? `AND inc.auto_outcome NOT IN ('replied','no_match')` : '';
     const { rows } = await pool.query(
-      `SELECT inc.message_id, inc.contact_number, COALESCE(c.name, c.profile_name) AS contact_name,
+      `SELECT inc.message_id, inc.wa_number, inc.contact_number, COALESCE(c.name, c.profile_name) AS contact_name,
               inc.message_body, inc.message_type, inc.created_at AS received_at,
               inc.auto_outcome AS outcome, inc.auto_processed_at AS processed_at,
               cb.id AS automation_id, cb.name AS automation_name, e.status AS run_status, e.error_message AS run_error,
