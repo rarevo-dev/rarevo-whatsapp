@@ -30,6 +30,14 @@ async function resolveBusinessByPhoneNumberId(phoneNumberId) {
 const router = Router();
 
 // What automations did with an incoming message (shown in Automations → Live activity).
+// Messages older than this are not auto-answered: the 24h customer-service
+// window would already be (nearly) closed, so any free-form reply would fail.
+const STALE_REPLY_MS = 23 * 60 * 60 * 1000;
+function isTooOldToReply(record) {
+  const t = record.timestamp ? Date.parse(record.timestamp) : NaN;
+  return Number.isFinite(t) && Date.now() - t > STALE_REPLY_MS;
+}
+
 async function setOutcome(record, outcome, automationId = null, executionId = null) {
   try {
     await pool.query(
@@ -545,6 +553,11 @@ router.post('/webhook/whatsapp', async (req, res) => {
       if (incomingRecords.length > 0) {
         for (const record of incomingRecords) {
           try {
+            // Meta sometimes delivers messages late (backlog / history replay).
+            // WhatsApp only allows free-form replies within 24h of the customer's
+            // message, so answering a stale one always fails. Keep it in the chat,
+            // but don't run automations or the AI agent on it.
+            if (isTooOldToReply(record)) { await setOutcome(record, 'stale'); continue; }
             const { rows: pausedRows } = await pool.query(
               `SELECT id FROM coexistence.automation_executions
                 WHERE wa_number=$1 AND contact_number=$2
