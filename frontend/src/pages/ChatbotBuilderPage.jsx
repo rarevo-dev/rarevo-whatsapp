@@ -229,7 +229,8 @@ function LiveActivity() {
   ];
   const rows = data?.rows || [];
   return (
-    <section aria-label="Live activity" style={{ background: B.card, border: `1px solid ${B.cardBorder}`, borderRadius: 12, padding: open ? '16px 18px 10px' : '14px 18px', marginBottom: 16, fontFamily: FONT }}>
+    <section aria-label="Live activity" style={{ background: B.card, border: `1px solid ${B.cardBorder}`, borderRadius: 12, padding: open ? '14px 14px 8px' : '12px 14px', fontFamily: FONT,
+      display: 'flex', flexDirection: 'column', height: open ? (tall ? '80vh' : 560) : 'auto', minHeight: 0, boxSizing: 'border-box' }}>
       <style>{`@keyframes rvPulse{0%{box-shadow:0 0 0 0 rgba(29,158,117,.5)}70%{box-shadow:0 0 0 6px rgba(29,158,117,0)}100%{box-shadow:0 0 0 0 rgba(29,158,117,0)}}
         .rv-feed-row:hover{background:#FAFAF7}.rv-feed-row .rv-open{opacity:0}.rv-feed-row:hover .rv-open,.rv-feed-row .rv-open:focus{opacity:1}`}</style>
       <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
@@ -240,7 +241,7 @@ function LiveActivity() {
               <span style={{ width: 6, height: 6, borderRadius: 3, background: B.greenBright, animation: 'rvPulse 2s infinite' }} />LIVE
             </span>
           </div>
-          <div style={{ fontSize: 12, color: B.t6, marginTop: 2 }}>What customers sent in the last 24 hours and what the bot did</div>
+          <div style={{ fontSize: 11.5, color: B.t6, marginTop: 2 }}>Last 24 hours · what the bot did</div>
         </div>
         <button onClick={() => setOpen(o => !o)} aria-expanded={open} style={{ height: 30, padding: '0 12px', borderRadius: 6, fontSize: 12, fontWeight: 700, cursor: 'pointer', fontFamily: FONT, border: `1.5px solid ${B.cardBorder}`, background: 'transparent', color: B.t3 }}>
           {open ? 'Hide' : 'Show'}
@@ -249,16 +250,16 @@ function LiveActivity() {
 
       {open && (
         <>
-          <div role="tablist" aria-label="Filter activity" style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(130px, 1fr))', gap: 8, margin: '14px 0 10px' }}>
+          <div role="tablist" aria-label="Filter activity" style={{ display: 'grid', gridTemplateColumns: 'repeat(4, 1fr)', gap: 6, margin: '12px 0 8px', flexShrink: 0 }}>
             {tiles.map(t => {
               const on = filter === t.key;
               return (
                 <button key={t.key} role="tab" aria-selected={on} onClick={() => setFilter(t.key)} style={{
-                  textAlign: 'left', padding: '10px 12px', borderRadius: 10, cursor: 'pointer', fontFamily: FONT,
+                  textAlign: 'left', padding: '7px 9px', borderRadius: 8, cursor: 'pointer', fontFamily: FONT, minWidth: 0,
                   border: `1.5px solid ${on ? B.accent : B.innerBorder}`, background: on ? B.accentBg : B.innerBg,
                 }}>
-                  <div style={{ fontSize: 20, fontWeight: 800, color: t.color, fontVariantNumeric: 'tabular-nums', lineHeight: 1.1 }}>{data ? fmtN(t.n) : '–'}</div>
-                  <div style={{ fontSize: 11.5, fontWeight: 600, color: on ? B.accent : B.t5 }}>{t.label}</div>
+                  <div style={{ fontSize: 17, fontWeight: 800, color: t.color, fontVariantNumeric: 'tabular-nums', lineHeight: 1.1 }}>{data ? fmtN(t.n) : '–'}</div>
+                  <div style={{ fontSize: 10.5, fontWeight: 600, color: on ? B.accent : B.t5, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{t.label}</div>
                 </button>
               );
             })}
@@ -270,23 +271,23 @@ function LiveActivity() {
                 {filter === 'all' ? 'No customer messages yet. When a customer writes to your WhatsApp number, it shows here with what the bot did.' : 'Nothing here for this filter.'}
               </div>
             ) : (
-              <div data-scroll="activity" style={{ maxHeight: tall ? '70vh' : 380, overflowY: 'auto', overscrollBehavior: 'contain', margin: '0 -18px', borderTop: `1px solid ${B.innerBorder}` }}>
+              <div data-scroll="activity" style={{ flex: 1, minHeight: 0, overflowY: 'auto', overscrollBehavior: 'contain', margin: '0 -14px', borderTop: `1px solid ${B.innerBorder}` }}>
                 {rows.map(r => {
                   const o = FEED_BADGE[r.outcome] || OUTCOME[r.outcome] || { label: r.outcome, color: B.t4, bg: '#F5F5F0' };
                   const name = r.contact_name || `+${r.contact_number}`;
                   const chatLink = r.wa_number ? `#/chats/${r.wa_number}/${r.contact_number}` : null;
                   return (
-                    <div key={r.message_id} className="rv-feed-row" style={{ display: 'flex', gap: 12, padding: '12px 18px', borderBottom: `1px solid ${B.rowSep}`, alignItems: 'flex-start' }}>
-                      <span aria-hidden style={{ width: 34, height: 34, borderRadius: 17, flexShrink: 0, display: 'grid', placeItems: 'center', fontSize: 13, fontWeight: 800,
+                    <div key={r.message_id} className="rv-feed-row" style={{ display: 'flex', gap: 10, padding: '10px 14px', borderBottom: `1px solid ${B.rowSep}`, alignItems: 'flex-start' }}>
+                      <span aria-hidden style={{ width: 28, height: 28, borderRadius: 14, flexShrink: 0, display: 'grid', placeItems: 'center', fontSize: 12, fontWeight: 800,
                         background: '#EEF2FF', color: '#3730A3' }}>{(r.contact_name || '#').trim().charAt(0).toUpperCase()}</span>
                       <div style={{ flex: 1, minWidth: 0 }}>
                         <div style={{ display: 'flex', alignItems: 'baseline', gap: 8, flexWrap: 'wrap' }}>
                           <b style={{ fontSize: 13, color: B.t1 }}>{name}</b>
-                          {r.contact_name && <span style={{ fontSize: 11.5, color: B.t7 }}>+{r.contact_number}</span>}
+                          
                           <span style={{ fontSize: 11.5, color: B.t7 }} title={new Date(r.received_at).toLocaleString()}>· {ago(r.received_at)}</span>
                         </div>
                         <div style={{ marginTop: 5, width: 'fit-content', maxWidth: '100%', background: '#F4F4F0', borderRadius: '4px 12px 12px 12px', padding: '7px 11px',
-                          fontSize: 13, color: B.t2, lineHeight: 1.4, overflow: 'hidden', display: '-webkit-box', WebkitLineClamp: 2, WebkitBoxOrient: 'vertical', wordBreak: 'break-word' }}>
+                          fontSize: 12.5, color: B.t2, lineHeight: 1.4, overflow: 'hidden', display: '-webkit-box', WebkitLineClamp: 2, WebkitBoxOrient: 'vertical', wordBreak: 'break-word' }}>
                           {r.message_body || <i style={{ color: B.t7 }}>({r.message_type || 'media'})</i>}
                         </div>
                         {r.outcome === 'replied' && (
@@ -298,7 +299,7 @@ function LiveActivity() {
                         )}
                       </div>
                       <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'flex-end', gap: 6, flexShrink: 0 }}>
-                        <span style={{ fontSize: 11, fontWeight: 700, padding: '3px 9px', borderRadius: 10, background: o.bg, color: o.color, whiteSpace: 'nowrap' }}>{o.label}</span>
+                        <span style={{ fontSize: 10.5, fontWeight: 700, padding: '2px 7px', borderRadius: 10, background: o.bg, color: o.color, whiteSpace: 'nowrap' }}>{o.label}</span>
                         {chatLink && <a className="rv-open" href={chatLink} style={{ fontSize: 11.5, fontWeight: 700, color: B.accent, textDecoration: 'none', transition: 'opacity .15s' }}>Open chat →</a>}
                       </div>
                     </div>
@@ -307,9 +308,9 @@ function LiveActivity() {
               </div>
             )}
           {rows.length > 5 && (
-            <div style={{ textAlign: 'center', paddingTop: 8 }}>
+            <div style={{ textAlign: 'center', paddingTop: 6, flexShrink: 0 }}>
               <button onClick={() => setTall(t => !t)} style={{ border: 'none', background: 'none', cursor: 'pointer', fontSize: 12, fontWeight: 700, color: B.t5, fontFamily: FONT }}>
-                {tall ? 'Show less ▲' : 'Show more ▼'}
+                {tall ? 'Shorter ▲' : 'Taller ▼'}
               </button>
             </div>
           )}
@@ -411,19 +412,27 @@ function AdStatsPanel() {
   useEffect(() => { api.chatbots.adStats(days).then(setData).catch(() => setData({ totals: { messages: 0, contacts: 0 }, ads: [] })); }, [days]);
   if (!data) return null;
   return (
-    <div style={{ background: B.card, border: `1px solid ${B.cardBorder}`, borderRadius: 6, padding: '12px 14px', marginBottom: 16, fontFamily: FONT }}>
-      <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 10, flexWrap: 'wrap' }}>
+    <section aria-label="Meta ad leads" style={{ background: B.card, border: `1px solid ${B.cardBorder}`, borderRadius: 12, padding: '14px 16px', fontFamily: FONT, flex: 1, minHeight: 0, display: 'flex', flexDirection: 'column' }}>
+      <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 10 }}>
         <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-          <Megaphone size={16} color="#1877F2" />
-          <b style={{ fontSize: 13, color: B.t1 }}>Meta ad leads</b>
-          <span style={{ fontSize: 12, color: B.t5 }}>{fmtN(data.totals.contacts)} customers · {fmtN(data.totals.messages)} messages from Click-to-WhatsApp ads</span>
+          <span style={{ width: 28, height: 28, borderRadius: 8, background: '#E7F0FF', display: 'grid', placeItems: 'center' }}><Megaphone size={15} color="#1877F2" /></span>
+          <div><h2 style={{ margin: 0, fontSize: 15, fontWeight: 800, color: B.t1 }}>Meta ad leads</h2>
+            <div style={{ fontSize: 11.5, color: B.t6 }}>Customers from Click-to-WhatsApp ads</div></div>
         </div>
         <select value={days} onChange={e => setDays(Number(e.target.value))} style={{ border: '1.5px solid #D5D5D0', borderRadius: 6, padding: '4px 8px', fontSize: 12, fontFamily: FONT }}>
           <option value={1}>Today</option><option value={7}>7 days</option><option value={30}>30 days</option><option value={90}>90 days</option>
         </select>
       </div>
-      {data.ads.length > 0 && (
-        <div data-scroll="ads" style={{ ...scrollBox(220), marginTop: 10 }}>
+      <div style={{ display: 'flex', gap: 8, margin: '12px 0 10px' }}>
+        {[['Customers', data.totals.contacts, '#1877F2'], ['Messages', data.totals.messages, B.t1], ['Ads', data.ads.length, B.t4]].map(([l, v, col]) => (
+          <div key={l} style={{ flex: 1, background: B.innerBg, border: `1px solid ${B.innerBorder}`, borderRadius: 8, padding: '8px 10px' }}>
+            <div style={{ fontSize: 18, fontWeight: 800, color: col, fontVariantNumeric: 'tabular-nums' }}>{fmtN(v)}</div>
+            <div style={{ fontSize: 11, color: B.t5, fontWeight: 600 }}>{l}</div>
+          </div>
+        ))}
+      </div>
+      {data.ads.length === 0 ? <div style={{ fontSize: 12, color: B.t6, padding: '6px 2px' }}>No ad leads in this period.</div> : (
+        <div data-scroll="ads" style={{ ...scrollBox('none'), resize: 'none', flex: 1, minHeight: 0 }}>
         <table style={{ width: '100%', minWidth: 640, borderCollapse: 'collapse', fontSize: 12 }}>
           <thead><tr style={{ color: B.t5, textAlign: 'left' }}>{['Ad', 'Ad ID', 'Customers', 'Messages', 'Last'].map(h => <th key={h} style={{ ...stickyTh, padding: '5px 6px', whiteSpace: 'nowrap' }}>{h}</th>)}</tr></thead>
           <tbody>{data.ads.map(a => (
@@ -437,7 +446,37 @@ function AdStatsPanel() {
         </table>
         </div>
       )}
-    </div>
+    </section>
+  );
+}
+
+// Right-column summary: how many automations are on, drafts, and what starts them.
+function AutomationOverview({ chatbots = [], onAdd }) {
+  const by = (st) => chatbots.filter(c => (c.status || 'draft') === st).length;
+  const triggers = {};
+  chatbots.forEach(c => { const k = c.trigger_type || 'keyword'; triggers[k] = (triggers[k] || 0) + 1; });
+  const top = Object.entries(triggers).sort((a, b) => b[1] - a[1]).slice(0, 4);
+  return (
+    <section aria-label="Automations overview" style={{ background: B.card, border: `1px solid ${B.cardBorder}`, borderRadius: 12, padding: '14px 16px', fontFamily: FONT }}>
+      <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+        <span style={{ width: 28, height: 28, borderRadius: 8, background: B.accentBg, display: 'grid', placeItems: 'center' }}><Bot size={15} color={B.accent} /></span>
+        <h2 style={{ margin: 0, fontSize: 15, fontWeight: 800, color: B.t1, flex: 1 }}>Your automations</h2>
+        <button onClick={onAdd} style={{ height: 28, padding: '0 10px', borderRadius: 6, border: `1.5px solid ${B.cardBorder}`, background: 'transparent', cursor: 'pointer', fontSize: 12, fontWeight: 700, color: B.t3, fontFamily: FONT, display: 'flex', alignItems: 'center', gap: 4 }}><Plus size={13} /> New</button>
+      </div>
+      <div style={{ display: 'flex', gap: 8, margin: '12px 0 8px' }}>
+        {[['On', by('active'), B.green], ['Drafts', by('draft'), B.orange], ['Off', by('inactive'), B.t6]].map(([l, v, col]) => (
+          <div key={l} style={{ flex: 1, background: B.innerBg, border: `1px solid ${B.innerBorder}`, borderRadius: 8, padding: '8px 10px' }}>
+            <div style={{ fontSize: 18, fontWeight: 800, color: col, fontVariantNumeric: 'tabular-nums' }}>{v}</div>
+            <div style={{ fontSize: 11, color: B.t5, fontWeight: 600 }}>{l}</div>
+          </div>
+        ))}
+      </div>
+      {top.length > 0 && (
+        <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6 }}>
+          {top.map(([k, n]) => <span key={k} style={{ fontSize: 11.5, fontWeight: 600, color: B.t3, background: B.innerBg, border: `1px solid ${B.innerBorder}`, borderRadius: 12, padding: '3px 9px' }}>{TRIGGER_LABEL[k] || k} · {n}</span>)}
+        </div>
+      )}
+    </section>
   );
 }
 
@@ -500,8 +539,16 @@ function ChatbotList({ chatbots, loading, onAdd, onEdit, onDelete, onDuplicate, 
         </div>
       </div>
 
-      <LiveActivity />
-      <AdStatsPanel />
+      {/* Top: tall live feed on the left, ads + overview on the right; the automation list sits below. */}
+      <style>{`.rv-auto-top{display:grid;grid-template-columns:minmax(340px,420px) 1fr;gap:16px;margin-bottom:16px;align-items:stretch}
+        @media (max-width: 980px){.rv-auto-top{grid-template-columns:1fr}}`}</style>
+      <div className="rv-auto-top">
+        <LiveActivity />
+        <div style={{ display: 'flex', flexDirection: 'column', gap: 16, minWidth: 0, minHeight: 0 }}>
+          <AutomationOverview chatbots={chatbots} onAdd={onAdd} />
+          <AdStatsPanel />
+        </div>
+      </div>
 
       {/* Search + bulk-delete */}
       <div style={{ display: 'flex', alignItems: 'center', gap: 12, marginBottom: 16, flexWrap: 'wrap' }}>
