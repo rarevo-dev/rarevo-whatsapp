@@ -685,28 +685,26 @@ export default function ChatbotBuilderPage({ subParts = [], navigate }) {
     if (routeTab === 'executions') setBuilderTab('executions');
   }, [routeTab, routeId]);
 
-  // Hydrate editingChatbot from hash on direct reload
+  // The automation shown in the builder comes from the URL id. It is looked up in this
+  // order: the one just opened/created, the loaded list, or a direct fetch. Nothing here
+  // ever clears it while the URL still points at it, so the builder can't get stuck on
+  // "Loading automation…" (the old effect briefly reset it while the URL was changing).
+  const [fetchedChatbot, setFetchedChatbot] = useState(null);
+  const sameId = (c) => c && routeId && String(c.id) === String(routeId);
+  const current = !routeId ? null
+    : (sameId(editingChatbot) ? editingChatbot
+      : chatbots.find(sameId) || (sameId(fetchedChatbot) ? fetchedChatbot : null));
+  const [loadFailed, setLoadFailed] = useState(false);
   useEffect(() => {
-    if (!routeId) {
-      setEditingChatbot(null);
-      return;
-    }
-    if (editingChatbot && String(editingChatbot.id) === String(routeId)) return;
-    const found = chatbots.find(c => String(c.id) === String(routeId));
-    if (found) {
-      setEditingChatbot(found);
-      return undefined;
-    }
-    // Not in the list (just created, list empty or still loading, or deleted):
-    // fetch it directly. Previously this only ran when the list had items, so a
-    // freshly created automation could stay on "Loading automation…" until reload.
+    setLoadFailed(false);
+    if (!routeId || current) return undefined;
     let cancelled = false;
     api.chatbots.get(routeId)
-      .then(data => { if (!cancelled && data) setEditingChatbot(data); })
-      .catch(() => { if (!cancelled && navigate) navigate('chatbot-builder'); });
+      .then(data => { if (!cancelled && data) setFetchedChatbot(data); })
+      .catch(() => { if (!cancelled) setLoadFailed(true); });
     return () => { cancelled = true; };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [routeId, chatbots]);
+  }, [routeId, !!current]);
 
   const handleAdd = () => {
     setShowModal(true);
@@ -774,32 +772,36 @@ export default function ChatbotBuilderPage({ subParts = [], navigate }) {
   };
 
   const handleSaveBuilder = async ({ config }) => {
-    if (!editingChatbot?.id) return;
-    await api.chatbots.update(editingChatbot.id, { config });
+    if (!current?.id) return;
+    await api.chatbots.update(current.id, { config });
   };
 
   const handleToggleStatus = async (nextStatus) => {
-    if (!editingChatbot?.id) return;
+    if (!current?.id) return;
     try {
-      const updated = await api.chatbots.update(editingChatbot.id, { status: nextStatus });
-      setEditingChatbot(prev => prev ? { ...prev, status: updated?.status || nextStatus } : prev);
-      setChatbots(list => list.map(c => c.id === editingChatbot.id ? { ...c, status: updated?.status || nextStatus } : c));
+      const updated = await api.chatbots.update(current.id, { status: nextStatus });
+      setEditingChatbot({ ...current, status: updated?.status || nextStatus });
+      setChatbots(list => list.map(c => c.id === current.id ? { ...c, status: updated?.status || nextStatus } : c));
     } catch (err) {
       alert(err.message || 'Failed to update status');
     }
   };
 
   if (view === 'builder') {
-    if (!editingChatbot) {
+    if (!current) {
       return (
-        <div style={{ flex: 1, display: 'flex', alignItems: 'center', justifyContent: 'center', color: C.textMuted, fontSize: 13, fontFamily: FONT }}>
-          Loading automation…
+        <div style={{ flex: 1, display: 'flex', flexDirection: 'column', gap: 10, alignItems: 'center', justifyContent: 'center', color: C.textMuted, fontSize: 13, fontFamily: FONT }}>
+          {loadFailed ? (<>
+            <span>This automation could not be opened. It may have been deleted.</span>
+            <button onClick={handleBack} style={{ padding: '8px 14px', borderRadius: 6, border: `1.5px solid ${B.cardBorder}`, background: 'var(--c-cardBg)', cursor: 'pointer', fontWeight: 700, fontFamily: FONT, color: B.t2 }}>Back to automations</button>
+          </>) : 'Loading automation…'}
         </div>
       );
     }
     return (
       <AutomationBuilderView
-        automation={editingChatbot}
+        key={current.id}
+        automation={current}
         onBack={handleBack}
         onSave={handleSaveBuilder}
         onToggleStatus={handleToggleStatus}
