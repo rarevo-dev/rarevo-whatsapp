@@ -180,7 +180,8 @@ router.post('/users', adminOnly, async (req, res) => {
       client.release();
     }
   } catch (err) {
-    console.error('[users] create error:', err.message);
+    // User mistakes (weak password, duplicate) are not system errors.
+    if (!err.expose && err.code !== '23505') console.error('[users] create error:', err.message);
     if (err.code === '23505') return res.status(409).json({ error: 'Email or username already in use' });
     // Only surface explicit validation messages; hide unexpected internal errors.
     if (err.expose) return res.status(400).json({ error: err.message });
