@@ -7,7 +7,7 @@ import { Target, Sparkles, Tags, Megaphone, Phone, Plus, Trash2, X, RefreshCw, D
 import { api } from '../api.js';
 import { C, FONT } from '../constants.js';
 
-const card = { background: C.cardBg, border: `1px solid ${C.border}`, borderRadius: 6, boxShadow: C.shadowSm, fontFamily: FONT };
+const card = { background: C.cardBg, border: `1px solid ${C.border}`, borderRadius: 12, boxShadow: C.shadowSm, fontFamily: FONT };
 const btn = (k = 'ghost') => ({ height: 34, padding: '0 12px', borderRadius: 6, fontSize: 12.5, fontWeight: 700, cursor: 'pointer', fontFamily: FONT, display: 'inline-flex', alignItems: 'center', gap: 6, whiteSpace: 'nowrap', flexShrink: 0,
   border: k === 'primary' ? 'none' : `1.5px solid ${k === 'danger' ? '#FCA5A5' : C.border}`, background: k === 'primary' ? C.primary : C.cardBg, color: k === 'primary' ? '#fff' : k === 'danger' ? '#B91C1C' : C.text });
 const sm = (k) => ({ ...btn(k), height: 28, padding: '0 9px', fontSize: 12 });

@@ -5,7 +5,7 @@ import { Users, UserPlus, Mail, Shield, History, Search, RefreshCw, X, Copy, Key
 import { api } from '../api.js';
 import { C, FONT } from '../constants.js';
 
-const card = { background: C.cardBg, border: `1px solid ${C.border}`, borderRadius: 6, boxShadow: C.shadowSm, fontFamily: FONT };
+const card = { background: C.cardBg, border: `1px solid ${C.border}`, borderRadius: 12, boxShadow: C.shadowSm, fontFamily: FONT };
 const btn = (kind = 'ghost') => ({ height: 34, padding: '0 12px', borderRadius: 6, fontSize: 12.5, fontWeight: 700, cursor: 'pointer', fontFamily: FONT,
   display: 'inline-flex', alignItems: 'center', gap: 6, border: kind === 'primary' ? 'none' : `1.5px solid ${kind === 'danger' ? '#FCA5A5' : C.border}`,
   background: kind === 'primary' ? C.primary : C.cardBg, color: kind === 'primary' ? '#fff' : kind === 'danger' ? '#B91C1C' : C.text });

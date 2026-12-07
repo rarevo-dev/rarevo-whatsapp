@@ -3,7 +3,7 @@ import MyWorkPanel from '../components/MyWorkPanel.jsx';
 import {
   Users, UserPlus, Inbox, Send, Activity, Zap, MessageCircle,
   Megaphone, AlertTriangle, Info, ArrowUpRight, ArrowDownRight,
-  FileText, Trophy, RefreshCw, X, Tag,
+  FileText, Trophy, RefreshCw, X, Tag, Plus, Headset, CheckCircle2,
 } from 'lucide-react';
 import { C, FONT } from '../constants.js';
 import { api } from '../api.js';
@@ -38,7 +38,7 @@ function InfoIcon({ text }) {
       {show && (
         <span style={{
           position: 'absolute', bottom: '150%', left: '50%', transform: 'translateX(-50%)',
-          background: C.headerBg, color: '#fff', fontSize: 11, lineHeight: 1.45,
+          background: '#111111', color: '#fff', fontSize: 11, lineHeight: 1.45,
           padding: '7px 9px', borderRadius: 6, width: 210, zIndex: 60,
           boxShadow: C.shadowMd, fontFamily: FONT, fontWeight: 500,
           pointerEvents: 'none', textAlign: 'left',
@@ -51,7 +51,7 @@ function InfoIcon({ text }) {
 function Card({ children, style }) {
   return (
     <div className="rv-card" style={{
-      background: C.cardBg, border: `1px solid ${C.border}`, borderRadius: 6,
+      background: C.cardBg, border: `1px solid ${C.border}`, borderRadius: 12,
       boxShadow: C.shadowSm, padding: 18, ...style,
     }}>{children}</div>
   );
@@ -306,9 +306,9 @@ export default function HomePage({ user, onPageChange }) {
   const greeting = user?.displayName || user?.username || 'there';
 
   const quickActions = [
-    perms.can('campaigns.create') && { label: 'New Broadcast', icon: Megaphone, page: 'bulk-message' },
-    perms.can('automations.edit') && { label: 'New Automation', icon: Zap, page: 'chatbot-builder' },
-    perms.can('campaigns.create', 'settings.edit') && { label: 'New Template', icon: FileText, page: 'template-builder' },
+    perms.can('automations.edit') && { label: 'Automation', hint: 'Reply to customers automatically', icon: Zap, page: 'chatbot-builder', create: true },
+    perms.can('campaigns.create') && { label: 'Broadcast', hint: 'Message many customers at once', icon: Megaphone, page: 'bulk-message', create: true },
+    perms.can('campaigns.create', 'settings.edit') && { label: 'Template', hint: 'A message Meta approves for sending', icon: FileText, page: 'template-builder', create: true },
     perms.can('chats.view') && !perms.can('campaigns.create') && { label: 'Open Chats', icon: MessageCircle, page: 'chats', primary: true },
     perms.can('customers.view') && !perms.can('campaigns.create') && { label: 'Contacts', icon: Users, page: 'contacts' },
   ].filter(Boolean);
@@ -316,39 +316,35 @@ export default function HomePage({ user, onPageChange }) {
 
   return (
     <div style={{ padding: '24px 28px', fontFamily: FONT, width: '100%' }}>
-      {perms.can('errors.view') && <HealthStrip />}
-      {/* Team members who handle chats get their own queue first. */}
-      {user?.role !== 'admin' && perms.can('chats.reply') && <div style={{ marginBottom: 22 }}><MyWorkPanel /></div>}
       {/* Header */}
-      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-end', marginBottom: 20, flexWrap: 'wrap', gap: 14 }}>
+      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-end', marginBottom: 18, flexWrap: 'wrap', gap: 14 }}>
         <div>
-          <h1 style={{ fontSize: 22, fontWeight: 700, color: C.text, margin: 0, letterSpacing: '-.02em', fontFamily: FONT }}>
-            Welcome back, {greeting}
+          <h1 style={{ fontSize: 24, fontWeight: 800, color: C.text, margin: 0, letterSpacing: '-.02em', fontFamily: FONT }}>
+            {timeGreeting()}, {greeting}
           </h1>
-          <p style={{ fontSize: 12.5, color: C.textMuted, margin: '4px 0 0', fontFamily: FONT }}>
-            {isAdmin ? 'Org-wide overview' : 'Your activity overview'} · last {RANGES.find(r => r.key === range)?.label}
+          <p style={{ fontSize: 13, color: C.textSecondary, margin: '4px 0 0', fontFamily: FONT }}>
+            {isAdmin ? 'Business overview' : 'Your activity'} · last {RANGES.find(r => r.key === range)?.label}
           </p>
         </div>
         <div style={{ display: 'flex', alignItems: 'center', gap: 10, flexWrap: 'wrap' }}>
           {/* Range selector */}
-          <div style={{ display: 'flex', background: C.cardBg, border: `1px solid ${C.border}`, borderRadius: 6, padding: 3, gap: 2 }}>
+          <div style={{ display: 'flex', background: C.cardBg, border: `1px solid ${C.border}`, borderRadius: 8, padding: 3, gap: 2 }}>
             {RANGES.map(r => {
               const active = r.key === range;
               return (
                 <button key={r.key} onClick={() => setRange(r.key)} style={{
                   border: 'none', cursor: 'pointer', fontFamily: FONT, fontSize: 12, fontWeight: 600,
-                  padding: '5px 11px', borderRadius: 6,
-                  background: active ? C.primary : 'transparent', color: active ? '#fff' : C.textSecondary,
-                  transition: 'background .15s',
+                  padding: '6px 12px', borderRadius: 6,
+                  background: active ? C.text : 'transparent', color: active ? '#fff' : C.textSecondary,
                 }}>{r.label}</button>
               );
             })}
           </div>
-          {/* Quick actions */}
-          {quickActions.map(a => (
+          {/* Shortcuts that are not "create" actions stay as buttons */}
+          {quickActions.filter(a => !a.create).map(a => (
             <button key={a.label} onClick={() => go(a.page)} style={{
               display: 'inline-flex', alignItems: 'center', gap: 6, cursor: 'pointer', fontFamily: FONT,
-              fontSize: 12.5, fontWeight: 600, padding: '7px 12px', borderRadius: 6,
+              fontSize: 12.5, fontWeight: 600, height: 34, padding: '0 12px', borderRadius: 8,
               border: a.primary ? 'none' : `1px solid ${C.border}`,
               background: a.primary ? C.primary : C.cardBg,
               color: a.primary ? '#fff' : C.text,
@@ -356,8 +352,14 @@ export default function HomePage({ user, onPageChange }) {
               <a.icon size={14} strokeWidth={2.3} />{a.label}
             </button>
           ))}
+          <NewMenu items={quickActions.filter(a => a.create)} onPick={go} />
         </div>
       </div>
+
+      {/* One place for everything that needs action */}
+      <AttentionBox perms={perms} />
+      {/* Team members who handle chats get their own queue first. */}
+      {user?.role !== 'admin' && perms.can('chats.reply') && <div style={{ marginBottom: 22 }}><MyWorkPanel /></div>}
 
       {/* Error */}
       {error && (
@@ -485,26 +487,78 @@ export default function HomePage({ user, onPageChange }) {
 }
 
 // Live status of this business (refreshes every 60s). Click → Health & Errors for this business.
-function HealthStrip() {
-  const bid = Number(getBusinessId());
-  const { data } = usePolling(() => api.health.overview(), 60000, [bid]);
-  const b = data?.businesses?.find(x => x.id === bid);
-  if (!b) return null;
-  const bad = b.open > 0;
-  const setup = b.state === 'setup';
-  const col = bad ? { bg: '#FEF2F2', fg: '#B91C1C', bd: '#FECACA', dot: '#DC2626' }
-    : setup ? { bg: '#FFFBEB', fg: '#92400E', bd: '#FDE68A', dot: '#D97706' }
-      : { bg: '#ECFDF5', fg: '#047857', bd: '#A7F3D0', dot: '#16A34A' };
-  const text = bad ? `${b.open} open problem${b.open === 1 ? '' : 's'} need attention${b.solved ? ` · ${b.solved} solved` : ''}`
-    : setup ? 'No WhatsApp number connected yet: connect one from Businesses → Connect WhatsApp'
-      : `All systems OK${b.solved ? ` · ${b.solved} solved` : ''}`;
+function timeGreeting() {
+  const h = new Date().getHours();
+  return h < 12 ? 'Good morning' : h < 17 ? 'Good afternoon' : 'Good evening';
+}
+
+// "+ New" button with a small menu (replaces three separate create buttons).
+function NewMenu({ items, onPick }) {
+  const [open, setOpen] = useState(false);
+  useEffect(() => {
+    if (!open) return undefined;
+    const close = () => setOpen(false);
+    window.addEventListener('click', close);
+    return () => window.removeEventListener('click', close);
+  }, [open]);
+  if (!items.length) return null;
   return (
-    <div onClick={() => { window.location.hash = `#/health/${bid}`; }} role="button" title="Open Health & Errors"
-      style={{ display: 'flex', alignItems: 'center', gap: 10, background: col.bg, border: `1px solid ${col.bd}`, color: col.fg,
-        borderRadius: 4, padding: '9px 14px', marginBottom: 16, cursor: 'pointer', fontSize: 13, fontFamily: FONT }}>
-      <span style={{ width: 9, height: 9, borderRadius: 9, background: col.dot, boxShadow: `0 0 0 3px ${col.bd}` }} />
-      <b>Live status:</b> {text}
-      <span style={{ marginLeft: 'auto', fontWeight: 700, textDecoration: 'underline' }}>{bad ? 'See errors & fixes →' : 'View health →'}</span>
+    <div style={{ position: 'relative' }} onClick={e => e.stopPropagation()}>
+      <button onClick={() => setOpen(o => !o)} aria-haspopup="menu" aria-expanded={open} style={{
+        display: 'inline-flex', alignItems: 'center', gap: 6, height: 34, padding: '0 14px', borderRadius: 8, border: 'none',
+        background: C.primary, color: '#fff', fontSize: 13, fontWeight: 700, cursor: 'pointer', fontFamily: FONT,
+      }}><Plus size={15} strokeWidth={2.6} /> New</button>
+      {open && (
+        <div role="menu" style={{ position: 'absolute', right: 0, top: 40, width: 270, background: C.cardBg, border: `1px solid ${C.border}`, borderRadius: 10, boxShadow: '0 12px 32px rgba(0,0,0,.12)', padding: 6, zIndex: 50 }}>
+          {items.map(a => (
+            <button key={a.label} role="menuitem" onClick={() => { setOpen(false); onPick(a.page); }} style={{
+              display: 'flex', width: '100%', gap: 10, alignItems: 'center', textAlign: 'left', border: 'none', background: 'transparent',
+              padding: '9px 10px', borderRadius: 8, cursor: 'pointer', fontFamily: FONT,
+            }} className="rv-menuitem">
+              <span style={{ width: 30, height: 30, borderRadius: 8, background: C.primaryLight, color: C.primary, display: 'grid', placeItems: 'center', flexShrink: 0 }}><a.icon size={15} /></span>
+              <span><span style={{ display: 'block', fontSize: 13, fontWeight: 700, color: C.text }}>{a.label}</span><span style={{ fontSize: 11.5, color: C.textMuted }}>{a.hint}</span></span>
+            </button>
+          ))}
+        </div>
+      )}
+    </div>
+  );
+}
+
+// "Needs your attention": customers waiting for a person, errors, setup gaps.
+// Each line has one button that takes you to the fix.
+function AttentionBox({ perms }) {
+  const bid = Number(getBusinessId());
+  const canErrors = perms.can('errors.view');
+  const canChats = perms.can('chats.reply');
+  const { data: health } = usePolling(() => (canErrors ? api.health.overview() : Promise.resolve(null)), 60000, [bid, canErrors]);
+  const { data: reqs } = usePolling(() => (canChats ? api.chatRequests.list() : Promise.resolve(null)), 30000, [bid, canChats]);
+  const b = health?.businesses?.find(x => x.id === bid);
+  const waiting = reqs?.requests?.length || 0;
+  const items = [
+    waiting > 0 && { icon: Headset, tone: ['#DCFCE7', '#15803D'], text: `${waiting} customer${waiting === 1 ? ' is' : 's are'} waiting for a team member`, action: 'Open', go: () => { const el = document.querySelector('[aria-label="My work"]'); if (el) el.scrollIntoView({ behavior: 'smooth' }); else window.location.hash = '#/chats'; } },
+    b && b.open > 0 && { icon: AlertTriangle, tone: ['#FEE2E2', '#B91C1C'], text: `${b.open} problem${b.open === 1 ? '' : 's'} to look at (failed messages, errors)`, action: 'See fixes', go: () => { window.location.hash = `#/health/${bid}`; } },
+    b && b.state === 'setup' && { icon: AlertTriangle, tone: ['#FEF3C7', '#B45309'], text: 'No WhatsApp number connected yet', action: 'Connect', go: () => { window.location.hash = '#/businesses'; } },
+  ].filter(Boolean);
+  if (!canErrors && !canChats) return null;
+  if (!items.length) {
+    if (!b) return null;
+    return (
+      <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 18, fontSize: 12.5, color: '#047857', fontFamily: FONT }}>
+        <CheckCircle2 size={15} /> All good: nothing needs your attention right now.
+      </div>
+    );
+  }
+  return (
+    <div className="rv-card" style={{ background: C.cardBg, border: `1px solid ${C.border}`, borderRadius: 12, padding: '12px 16px', marginBottom: 20, fontFamily: FONT }}>
+      <div style={{ fontSize: 14, fontWeight: 800, color: C.text, marginBottom: 4 }}>Needs your attention</div>
+      {items.map((it, i) => (
+        <div key={i} style={{ display: 'flex', alignItems: 'center', gap: 10, padding: '9px 0', borderTop: i ? `1px solid ${C.border}` : 'none' }}>
+          <span style={{ width: 30, height: 30, borderRadius: 8, background: it.tone[0], color: it.tone[1], display: 'grid', placeItems: 'center', flexShrink: 0 }}><it.icon size={15} /></span>
+          <span style={{ flex: 1, fontSize: 13, color: C.text }}>{it.text}</span>
+          <button onClick={it.go} style={{ height: 30, padding: '0 12px', borderRadius: 8, border: `1px solid ${C.border}`, background: C.cardBg, color: C.text, fontSize: 12.5, fontWeight: 700, cursor: 'pointer', fontFamily: FONT }}>{it.action}</button>
+        </div>
+      ))}
     </div>
   );
 }

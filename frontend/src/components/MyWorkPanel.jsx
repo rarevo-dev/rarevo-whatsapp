@@ -19,7 +19,7 @@ function when(ts) {
   return d.toLocaleDateString();
 }
 
-const card = { background: C.cardBg || '#fff', border: `1px solid ${C.border}`, borderRadius: 4, padding: 16 };
+const card = { background: C.cardBg || '#fff', border: `1px solid ${C.border}`, borderRadius: 12, padding: 16 };
 
 function Stat({ icon: Icon, label, value, tone }) {
   return (

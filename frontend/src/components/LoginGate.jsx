@@ -37,7 +37,7 @@ export default function LoginGate({ onLogin }) {
       <div className="login-brand-panel" style={{
         flex: 1,
         minWidth: 0,
-        background: C.headerBg,
+        background: "#0F0F10",
         display: 'flex',
         flexDirection: 'column',
         justifyContent: 'center',
@@ -73,14 +73,14 @@ export default function LoginGate({ onLogin }) {
                 fontSize: 28,
                 fontWeight: 800,
                 letterSpacing: '-0.02em',
-                color: C.headerText,
+                color: '#F5F5F2',
               }}>
                 Rare<span style={{ color: C.primary }}>vo</span>
               </div>
               <div style={{
                 fontSize: 11,
                 fontWeight: 700,
-                color: C.headerMuted,
+                color: '#A1A1AA',
                 letterSpacing: '0.1em',
                 textTransform: 'uppercase',
                 marginTop: 4,
@@ -93,7 +93,7 @@ export default function LoginGate({ onLogin }) {
           <h1 style={{
             fontSize: 42,
             fontWeight: 800,
-            color: C.headerText,
+            color: '#F5F5F2',
             letterSpacing: '-0.03em',
             lineHeight: 1.15,
             marginBottom: 20,
@@ -102,7 +102,7 @@ export default function LoginGate({ onLogin }) {
           </h1>
           <p style={{
             fontSize: 16,
-            color: C.headerMuted,
+            color: '#A1A1AA',
             lineHeight: 1.6,
             marginBottom: 40,
           }}>

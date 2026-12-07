@@ -8,7 +8,7 @@ import { api } from '../api.js';
 import { C, FONT } from '../constants.js';
 import { fmtBytes, StorageBar, ManageStorageModal, LEVEL } from '../components/StorageBits.jsx';
 
-const card = { background: C.cardBg, border: `1px solid ${C.border}`, borderRadius: 6, padding: 16, boxShadow: C.shadowSm, fontFamily: FONT };
+const card = { background: C.cardBg, border: `1px solid ${C.border}`, borderRadius: 12, padding: 16, boxShadow: C.shadowSm, fontFamily: FONT };
 const h2 = { fontSize: 13, fontWeight: 800, color: C.text, margin: '0 0 10px', textTransform: 'uppercase', letterSpacing: '.04em' };
 const ghost = { height: 34, padding: '0 12px', border: `1.5px solid ${C.border}`, borderRadius: 6, background: C.cardBg, cursor: 'pointer', fontFamily: FONT, fontSize: 12.5, color: C.text, display: 'inline-flex', alignItems: 'center', gap: 6 };
 const CAT_LABEL = { excel: 'Excel', csv: 'CSV / TSV', pdf: 'PDF', image: 'Images', video: 'Videos', audio: 'Audio', document: 'Other documents', other: 'Other' };

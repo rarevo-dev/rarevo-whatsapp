@@ -6,7 +6,7 @@ import { api } from '../api.js';
 import ExportsPanel from '../components/ExportsPanel.jsx';
 import { C, FONT } from '../constants.js';
 
-const card = { background: C.cardBg, border: `1px solid ${C.border}`, borderRadius: 6, boxShadow: C.shadowSm, fontFamily: FONT };
+const card = { background: C.cardBg, border: `1px solid ${C.border}`, borderRadius: 12, boxShadow: C.shadowSm, fontFamily: FONT };
 const inp = { border: `1.5px solid ${C.border}`, borderRadius: 6, padding: '7px 9px', fontSize: 13, fontFamily: FONT, background: C.cardBg, color: C.text, boxSizing: 'border-box' };
 const btn = (k = 'ghost') => ({ height: 34, padding: '0 12px', borderRadius: 6, fontSize: 12.5, fontWeight: 700, cursor: 'pointer', fontFamily: FONT, display: 'inline-flex', alignItems: 'center', gap: 6, textDecoration: 'none',
   border: k === 'primary' ? 'none' : `1.5px solid ${C.border}`, background: k === 'primary' ? C.primary : C.cardBg, color: k === 'primary' ? '#fff' : C.text });

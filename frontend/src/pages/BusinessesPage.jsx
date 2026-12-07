@@ -796,7 +796,7 @@ function BusinessCard({ b, isAdmin, onOpen, onAction, storage }) {
   ];
   return (
     <div className="rv-card" style={{
-      position: 'relative', background: C.cardBg, border: `1px solid ${C.border}`, borderRadius: 6, padding: 16,
+      position: 'relative', background: C.cardBg, border: `1px solid ${C.border}`, borderRadius: 12, padding: 18,
       boxShadow: C.shadowSm, display: 'flex', flexDirection: 'column', gap: 12, fontFamily: FONT, opacity: b.status === 'paused' ? 0.82 : 1,
     }}>
       <button aria-label="More actions" onClick={() => setMenu(m => !m)} style={{

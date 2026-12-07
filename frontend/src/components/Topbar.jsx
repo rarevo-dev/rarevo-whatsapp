@@ -209,7 +209,7 @@ export default function Topbar({ user, onLogout, onNavigate, business, onSelectB
               height: 36,
               borderRadius: 6,
               background: 'linear-gradient(135deg, #534AB7, #7B72E0)',
-              border: userOpen ? '2px solid #fff' : `1.5px solid ${C.headerBorder}`,
+              border: userOpen ? `2px solid ${C.primary}` : `1.5px solid ${C.headerBorder}`,
               cursor: 'pointer',
               display: 'flex',
               alignItems: 'center',

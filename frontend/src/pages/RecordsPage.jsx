@@ -25,7 +25,7 @@ function dayLabel(d) {
   return new Date(d).toLocaleDateString('en-IN', { timeZone: TZ, weekday: 'long', day: '2-digit', month: 'short', year: 'numeric' });
 }
 
-const card = { background: C.cardBg, border: `1px solid ${C.border}`, borderRadius: 6 };
+const card = { background: C.cardBg, border: `1px solid ${C.border}`, borderRadius: 12 };
 const th = { textAlign: 'left', fontSize: 11, fontWeight: 700, letterSpacing: '.05em', textTransform: 'uppercase', color: C.textSecondary, padding: '9px 12px', whiteSpace: 'nowrap' };
 const td = { padding: '10px 12px', fontSize: 13, borderTop: `1px solid ${C.border}`, verticalAlign: 'middle' };
 

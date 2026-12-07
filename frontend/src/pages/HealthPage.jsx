@@ -22,7 +22,7 @@ const CAT_ICON = { number: Phone, message: MessageCircle, automation: Zap, broad
 const FIX_PAGE = { number: 'businesses', message: 'chats', automation: 'chatbot-builder', broadcast: 'bulk-message', template: 'template-builder', agent: 'ai-agent-builder', follow_up: 'follow-ups' };
 const NUM_HEALTH = { healthy: GREEN, unknown: { ...GREEN, dot: '#9CA3AF' } };
 
-const card = { background: 'var(--c-cardBg)', border: `1px solid ${C.border}`, borderRadius: 4 };
+const card = { background: 'var(--c-cardBg)', border: `1px solid ${C.border}`, borderRadius: 12 };
 const btn = (primary) => ({
   display: 'inline-flex', alignItems: 'center', gap: 6, height: 32, padding: '0 12px', borderRadius: 4, cursor: 'pointer',
   fontSize: 12.5, fontWeight: 600, fontFamily: FONT, border: primary ? 'none' : `1px solid ${C.border}`,

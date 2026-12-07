@@ -3,33 +3,56 @@ import {
   Megaphone, Target, Image as ImageIcon, Info, KanbanSquare, Bot,
   ChevronLeft, ChevronRight, Building2, ArrowLeft, ClipboardList, HardDrive, Shield, Inbox, ListChecks, BarChart3, AlertTriangle,
 } from 'lucide-react';
+import { useEffect, useState } from 'react';
 import { C, FONT } from '../constants.js';
+import { api } from '../api.js';
 
 // `need`: business actions (any of) that make a page useful. Platform admins see everything.
 export const NAV_ITEMS = [
-  { id: 'home', label: 'Home', Icon: Home, need: ['dashboard.view'] },
-  { id: 'chatbot-builder', label: 'Automations', Icon: Zap, need: ['automations.view'] },
-  { id: 'ai-agent-builder', label: 'AI Agents', Icon: Bot, need: ['agents.view'] },
-  { id: 'template-builder', label: 'Template Builder', Icon: LayoutTemplate, need: ['campaigns.view', 'campaigns.create', 'settings.edit'] },
-  { id: 'media-library', label: 'Media', Icon: ImageIcon, need: ['campaigns.create', 'automations.edit', 'settings.edit'] },
-  { id: 'chats', label: 'Chats', Icon: MessageCircle, need: ['chats.view'] },
-  { id: 'records', label: 'Records', Icon: ClipboardList, need: ['customers.view'] },
-  { id: 'leads', label: 'Leads', Icon: Inbox, need: ['customers.view'] },
-  { id: 'follow-ups', label: 'Follow-ups', Icon: ListChecks, need: ['automations.view', 'customers.view'] },
-  { id: 'contacts', label: 'Contacts', Icon: Users, need: ['customers.view'] },
-  { id: 'pipelines', label: 'Pipelines', Icon: KanbanSquare, need: ['customers.view'] },
-  { id: 'marketing', label: 'Marketing', Icon: Target, need: ['automations.view', 'campaigns.view'] },
-  { id: 'bulk-message', label: 'Bulk Message', Icon: Megaphone, need: ['campaigns.view'] },
-  { id: 'reports', label: 'Reports', Icon: BarChart3, need: ['reports.view', 'analytics.view'] },
-  { id: 'health', label: 'Errors', Icon: AlertTriangle, need: ['errors.view'] },
-  { id: 'business-team', label: 'Team', Icon: Shield, need: ['team.view', 'team.manage', 'audit.view'] },
-  { id: 'business-storage', label: 'Storage', Icon: HardDrive, need: ['usage.view', 'settings.view', 'dashboard.view'] },
-  { id: 'about', label: 'About Us', Icon: Info },
+  // Work: day-to-day conversations and customers
+  { id: 'home', label: 'Home', Icon: Home, need: ['dashboard.view'], group: 'Work' },
+  { id: 'chats', label: 'Chats', Icon: MessageCircle, need: ['chats.view'], group: 'Work' },
+  { id: 'contacts', label: 'Contacts', Icon: Users, need: ['customers.view'], group: 'Work' },
+  { id: 'leads', label: 'Leads', Icon: Inbox, need: ['customers.view'], group: 'Work' },
+  { id: 'records', label: 'Records', Icon: ClipboardList, need: ['customers.view'], group: 'Work' },
+  { id: 'pipelines', label: 'Pipelines', Icon: KanbanSquare, need: ['customers.view'], group: 'Work' },
+  { id: 'follow-ups', label: 'Follow-ups', Icon: ListChecks, need: ['automations.view', 'customers.view'], group: 'Work' },
+  // Grow: automation and marketing
+  { id: 'chatbot-builder', label: 'Automations', Icon: Zap, need: ['automations.view'], group: 'Grow' },
+  { id: 'ai-agent-builder', label: 'AI Agents', Icon: Bot, need: ['agents.view'], group: 'Grow' },
+  { id: 'marketing', label: 'Marketing', Icon: Target, need: ['automations.view', 'campaigns.view'], group: 'Grow' },
+  { id: 'bulk-message', label: 'Broadcasts', Icon: Megaphone, need: ['campaigns.view'], group: 'Grow' },
+  { id: 'template-builder', label: 'Templates', Icon: LayoutTemplate, need: ['campaigns.view', 'campaigns.create', 'settings.edit'], group: 'Grow' },
+  { id: 'media-library', label: 'Media', Icon: ImageIcon, need: ['campaigns.create', 'automations.edit', 'settings.edit'], group: 'Grow' },
+  // Business: reporting and administration
+  { id: 'reports', label: 'Reports', Icon: BarChart3, need: ['reports.view', 'analytics.view'], group: 'Business' },
+  { id: 'health', label: 'Errors', Icon: AlertTriangle, need: ['errors.view'], group: 'Business' },
+  { id: 'business-team', label: 'Team', Icon: Shield, need: ['team.view', 'team.manage', 'audit.view'], group: 'Business' },
+  { id: 'business-storage', label: 'Storage', Icon: HardDrive, need: ['usage.view', 'settings.view', 'dashboard.view'], group: 'Business' },
+  { id: 'about', label: 'About Us', Icon: Info, group: 'Business' },
 ];
+
+// Unread chats in this business (refreshed every 60 s) for the Chats badge.
+function useUnreadChats(enabled, businessId) {
+  const [n, setN] = useState(0);
+  useEffect(() => {
+    if (!enabled || !businessId) { setN(0); return undefined; }
+    let cancelled = false;
+    const load = () => api.numbers()
+      .then(rows => { if (!cancelled) setN((Array.isArray(rows) ? rows : []).reduce((s, r) => s + (Number(r.unread_chats) || 0), 0)); })
+      .catch(() => {});
+    load();
+    const t = setInterval(load, 60000);
+    return () => { cancelled = true; clearInterval(t); };
+  }, [enabled, businessId]);
+  return n;
+}
 
 export default function Sidebar({ activePage, onPageChange, collapsed, setCollapsed, user, business, bizActions, onAllBusinesses }) {
   // Platform admins see every page. Other members see the pages their role in THIS business
   // allows (bizActions from /me/permissions). Before that loads, fall back to user.pages.
+  const canSeeChats = user?.role === 'admin' || (Array.isArray(bizActions) && bizActions.includes('chats.view'));
+  const unreadChats = useUnreadChats(canSeeChats, business?.id);
   const visibleItems = user?.role === 'admin'
     ? NAV_ITEMS
     : Array.isArray(bizActions)
@@ -69,56 +92,49 @@ export default function Sidebar({ activePage, onPageChange, collapsed, setCollap
         )}
       </div>
 
-      {/* Nav items */}
-      <div style={{ padding: collapsed ? '10px 8px' : '14px 10px', flex: 1 }}>
-        {visibleItems.map(item => {
+      {/* Nav items, grouped under small headings (Work / Grow / Business) */}
+      <div style={{ padding: collapsed ? '10px 8px' : '10px 10px', flex: 1, overflowY: 'auto' }}>
+        {visibleItems.map((item, i) => {
           const active = activePage === item.id;
+          const newGroup = item.group && item.group !== visibleItems[i - 1]?.group;
+          const badge = item.id === 'chats' && unreadChats > 0 ? (unreadChats > 99 ? '99+' : String(unreadChats)) : null;
           return (
-            <div
-              key={item.id}
-              onClick={() => onPageChange(item.id)}
-              title={collapsed ? item.label : ''}
-              style={{
-                display: 'flex',
-                alignItems: 'center',
-                gap: collapsed ? 0 : 11,
-                padding: collapsed ? '11px 0' : '10px 12px',
-                borderRadius: 6,
-                cursor: 'pointer',
-                transition: 'all .15s',
-                marginBottom: 2,
-                background: active ? C.primary : 'transparent',
-                color: active ? '#fff' : '#111',
-                justifyContent: collapsed ? 'center' : 'flex-start',
-                fontFamily: FONT,
-                fontSize: 13,
-                fontWeight: active ? 700 : 500,
-                whiteSpace: 'nowrap',
-                overflow: 'hidden',
-                userSelect: 'none',
-              }}
-              onMouseEnter={e => {
-                if (!active) {
-                  e.currentTarget.style.background = '#EFEEE6';
-                  e.currentTarget.style.color = '#111';
-                }
-              }}
-              onMouseLeave={e => {
-                e.currentTarget.style.background = active ? C.primary : 'transparent';
-                e.currentTarget.style.color = active ? '#fff' : '#111';
-              }}
-            >
-              <span style={{
-                width: 20,
-                display: 'flex',
-                alignItems: 'center',
-                justifyContent: 'center',
-                flexShrink: 0,
-                opacity: active ? 1 : 0.75,
-              }}>
-                <item.Icon size={16} />
-              </span>
-              {!collapsed && <span style={{ letterSpacing: '-.01em' }}>{item.label}</span>}
+            <div key={item.id}>
+              {newGroup && (collapsed
+                ? (i > 0 && <div style={{ height: 1, background: C.sidebarBorder, margin: '8px 6px' }} />)
+                : <div style={{ fontSize: 10.5, fontWeight: 700, color: C.textMuted, letterSpacing: '.06em', textTransform: 'uppercase', padding: i === 0 ? '4px 12px 6px' : '14px 12px 6px', fontFamily: FONT }}>{item.group}</div>)}
+              <div
+                onClick={() => onPageChange(item.id)}
+                title={collapsed ? (badge ? `${item.label} (${badge} unread)` : item.label) : ''}
+                className={active ? 'rv-nav rv-nav-active' : 'rv-nav'}
+                style={{
+                  position: 'relative',
+                  display: 'flex',
+                  alignItems: 'center',
+                  gap: collapsed ? 0 : 10,
+                  padding: collapsed ? '10px 0' : '8px 12px',
+                  borderRadius: 8,
+                  cursor: 'pointer',
+                  marginBottom: 1,
+                  background: active ? C.primaryLight : 'transparent',
+                  color: active ? C.primary : '#3F3F46',
+                  justifyContent: collapsed ? 'center' : 'flex-start',
+                  fontFamily: FONT,
+                  fontSize: 13,
+                  fontWeight: active ? 700 : 500,
+                  whiteSpace: 'nowrap',
+                  overflow: 'hidden',
+                  userSelect: 'none',
+                }}
+              >
+                <span style={{ width: 20, display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}>
+                  <item.Icon size={16} strokeWidth={active ? 2.4 : 2} />
+                </span>
+                {!collapsed && <span style={{ letterSpacing: '-.01em', flex: 1 }}>{item.label}</span>}
+                {badge && (collapsed
+                  ? <span style={{ position: 'absolute', top: 6, right: 10, width: 8, height: 8, borderRadius: 4, background: C.primary }} />
+                  : <span style={{ minWidth: 20, height: 18, padding: '0 6px', borderRadius: 9, background: C.primary, color: '#fff', fontSize: 10.5, fontWeight: 800, display: 'inline-flex', alignItems: 'center', justifyContent: 'center' }}>{badge}</span>)}
+              </div>
             </div>
           );
         })}

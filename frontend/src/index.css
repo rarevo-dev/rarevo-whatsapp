@@ -36,14 +36,14 @@ input, button, textarea, select {
    Tokens consumed via the `C` object in constants.js (each maps to var(--c-*)).
    This app is light-mode only — there is no dark theme. */
 :root {
-  --c-pageBg: #F7F7F3;
-  --c-sidebarBg: #FAF9F5;
+  --c-pageBg: #F6F6F3;
+  --c-sidebarBg: #FFFFFF;
   --c-sidebarBorder: #E5E5E0;
-  --c-headerBg: #0F0F10;
-  --c-headerText: #F5F5F2;
-  --c-headerMuted: #A1A1AA;
-  --c-headerBorder: rgba(255,255,255,.12);
-  --c-headerSurface: rgba(255,255,255,.06);
+  --c-headerBg: #FFFFFF;
+  --c-headerText: #111111;
+  --c-headerMuted: #6B7280;
+  --c-headerBorder: #E8E7E1;
+  --c-headerSurface: #F7F7F3;
   --c-cardBg: #ffffff;
   --c-border: #E5E5E0;
   --c-borderDark: #d1d7db;
@@ -112,3 +112,5 @@ tbody tr:hover > td { background-color: var(--c-hover); }
 ::-webkit-scrollbar-thumb:hover { background: #b5b5ad; background-clip: content-box; }
 ::selection { background: var(--c-primaryLight); color: var(--c-text); }
 .rv-card:hover { box-shadow: 0 6px 18px rgba(0,0,0,.07) !important; }
+.rv-nav:not(.rv-nav-active):hover { background: #F2F1EC !important; color: #111 !important; }
+.rv-menuitem:hover { background: #F6F6F3 !important; }

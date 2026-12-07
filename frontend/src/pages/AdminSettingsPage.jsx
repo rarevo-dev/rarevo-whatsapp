@@ -1619,7 +1619,7 @@ function McpToolsTab() {
   }
 
   const master = settings.masterEnabled;
-  const card = { background: C.cardBg, border: `1px solid ${C.border}`, borderRadius: 6, padding: 20, marginBottom: 18 };
+  const card = { background: C.cardBg, border: `1px solid ${C.border}`, borderRadius: 12, padding: 20, marginBottom: 18 };
   const h2 = { fontSize: 15, fontWeight: 700, color: C.text, margin: '0 0 4px' };
   const sub = { fontSize: 12.5, color: C.textSecondary, margin: '0 0 16px', lineHeight: 1.5 };
   const codeBox = {

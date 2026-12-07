@@ -48,7 +48,7 @@ export default function SetupWizard({ onComplete }) {
     <div style={{ display: 'flex', width: '100%', height: '100%', fontFamily: FONT }}>
       {/* Left brand panel */}
       <div className="login-brand-panel" style={{
-        flex: 1, minWidth: 0, background: C.headerBg, display: 'flex',
+        flex: 1, minWidth: 0, background: "#0F0F10", display: 'flex',
         flexDirection: 'column', justifyContent: 'center', padding: '48px 64px',
         position: 'relative', overflow: 'hidden',
       }}>
@@ -60,10 +60,10 @@ export default function SetupWizard({ onComplete }) {
           <div style={{ display: 'flex', alignItems: 'center', gap: 14, marginBottom: 40 }}>
             <img src="/rarevo-mark.svg" alt="" style={{ width: 40, height: 40, borderRadius: 6 }} />
           </div>
-          <h1 style={{ fontSize: 42, fontWeight: 800, color: C.headerText, letterSpacing: '-0.03em', lineHeight: 1.15, marginBottom: 20 }}>
+          <h1 style={{ fontSize: 42, fontWeight: 800, color: '#F5F5F2', letterSpacing: '-0.03em', lineHeight: 1.15, marginBottom: 20 }}>
             Let's get you set up
           </h1>
-          <p style={{ fontSize: 16, color: C.headerMuted, lineHeight: 1.6, marginBottom: 40 }}>
+          <p style={{ fontSize: 16, color: '#A1A1AA', lineHeight: 1.6, marginBottom: 40 }}>
             Create your admin account to finish installing. After this you'll connect your WhatsApp account and start managing conversations — all from here.
           </p>
         </div>
