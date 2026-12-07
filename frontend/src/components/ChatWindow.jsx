@@ -1,8 +1,9 @@
 import { useState, useEffect, useRef, useCallback, useMemo } from 'react';
-import { Search, Loader2, MoreVertical, Phone, Pencil, X, Send, Lock, Paperclip, Image as ImageIcon, FileText, Video, Music, Library, RefreshCw, CheckCircle2, AlertTriangle, Mic, Square, Trash2, User, Download, Forward, Reply, Tag, UserPlus, Check, Bot } from 'lucide-react';
+import { Search, Loader2, MoreVertical, Phone, Pencil, X, Send, Lock, Paperclip, Image as ImageIcon, FileText, Video, Music, Library, RefreshCw, CheckCircle2, AlertTriangle, Mic, Square, Trash2, User, Download, Forward, Reply, Tag, UserPlus, Check, Bot, StickyNote } from 'lucide-react';
 import { usePolling } from '../hooks/usePolling.js';
 import { useServerEvents } from '../hooks/useServerEvents.js';
 import { api } from '../api.js';
+import { useQuickReplies, QuickReplyMenu, NotesPanel, WindowBar, TemplateSendModal } from './ChatExtras.jsx';
 import { C, FONT, MONO, maskPhone, darkenColor } from '../constants.js';
 import MessageBubble, { quoteSnippet } from './MessageBubble.jsx';
 import MaskedNumber from './MaskedNumber.jsx';
@@ -126,6 +127,17 @@ export default function ChatWindow({ waNumber, contactNumber, onContactSaved }) 
   // Outbound: 24h window status + composer state
   const [windowStatus, setWindowStatus] = useState(null);
   const [composerText, setComposerText] = useState('');
+  const [notesOpen, setNotesOpen] = useState(false);
+  const [notesCount, setNotesCount] = useState(null);
+  const [tplOpen, setTplOpen] = useState(false);
+  const qr = useQuickReplies(composerText, contactName, setComposerText);
+  // Note count for the header badge; the panel closes when another chat opens.
+  useEffect(() => {
+    let cancelled = false;
+    setNotesOpen(false); setNotesCount(null); setTplOpen(false);
+    api.contactNotes.list(waNumber, contactNumber).then(d => { if (!cancelled) setNotesCount((d.items || []).length); }).catch(() => {});
+    return () => { cancelled = true; };
+  }, [waNumber, contactNumber]);
   const [sending, setSending] = useState(false);
   const [sendError, setSendError] = useState('');
   const [optimisticMessages, setOptimisticMessages] = useState([]);
@@ -790,7 +802,7 @@ export default function ChatWindow({ waNumber, contactNumber, onContactSaved }) 
   return (
     <div className="rv-chat" style={{
       flex: 1, minWidth: 0, display: 'flex', flexDirection: 'column',
-      overflow: 'hidden',
+      overflow: 'hidden', position: 'relative',
       background: 'var(--c-chatWall)',
     }}>
       {/* Chat header — WhatsApp dark green style */}
@@ -864,6 +876,19 @@ export default function ChatWindow({ waNumber, contactNumber, onContactSaved }) 
                 <MaskedNumber number={contactNumber} prefix="+" />
               </div>
             </div>
+
+            {/* Internal team notes */}
+            <button
+              onClick={() => setNotesOpen(o => !o)}
+              title="Team notes (only your team sees these)"
+              aria-label="Team notes"
+              style={{ ...headerIconBtn, position: 'relative', background: notesOpen ? 'rgba(255,255,255,0.22)' : 'transparent', flexShrink: 0 }}
+            >
+              <StickyNote size={18} />
+              {notesCount > 0 && (
+                <span style={{ position: 'absolute', top: -1, right: -1, minWidth: 15, height: 15, padding: '0 3px', borderRadius: 6, background: '#FDE68A', color: '#92400E', fontSize: 10, fontWeight: 700, display: 'flex', alignItems: 'center', justifyContent: 'center', fontFamily: FONT }}>{notesCount}</span>
+              )}
+            </button>
 
             {/* Tag quick-action */}
             <div ref={tagMenuRef} style={{ position: 'relative', flexShrink: 0 }}>
@@ -1135,22 +1160,7 @@ export default function ChatWindow({ waNumber, contactNumber, onContactSaved }) 
 
       {/* Reply composer */}
       <div style={{ borderTop: `1px solid ${C.borderDark}`, background: 'var(--c-chatPanel)', flexShrink: 0 }}>
-        {windowStatus && !windowStatus.canSendFreeForm && (
-          <div style={{ padding: '8px 16px', background: '#FFF3E0', borderBottom: `1px solid #FFB74D`, fontSize: 12, color: '#E65100', fontFamily: FONT, display: 'flex', alignItems: 'center', gap: 6 }}>
-            <Lock size={13} />
-            <span>
-              {windowStatus.reason ? (
-                // Couldn't resolve a sending account (e.g. this WhatsApp number
-                // isn't registered, is inactive, or has no token) — NOT a 24h timeout.
-                <>{windowStatus.reason}. Add or activate this number in Settings → WhatsApp Accounts to send.</>
-              ) : windowStatus.lastIncomingSecondsAgo == null ? (
-                <>No inbound message from this contact yet. Start the conversation with an approved template via Bulk Message.</>
-              ) : (
-                <>Outside the 24-hour reply window (last inbound {Math.floor(windowStatus.lastIncomingSecondsAgo / 3600)}h ago). Send an approved template via Bulk Message instead.</>
-              )}
-            </span>
-          </div>
-        )}
+        <WindowBar windowStatus={windowStatus} onSendTemplate={() => setTplOpen(true)} />
         {sendError && (
           <div style={{ padding: '6px 16px', background: 'var(--c-primaryLight)', color: '#A32D2D', fontSize: 12, fontFamily: FONT, borderBottom: `1px solid #F8C8C8` }}>
             {sendError}
@@ -1229,6 +1239,7 @@ export default function ChatWindow({ waNumber, contactNumber, onContactSaved }) 
             if (file) attachFile(file);
           }}
         >
+          <QuickReplyMenu qr={qr} />
           {dragOver && (
             <div style={{ position: 'absolute', inset: 0, background: 'rgba(220, 38, 38, 0.08)', border: `2px dashed ${C.primary}`, borderRadius: 6, display: 'flex', alignItems: 'center', justifyContent: 'center', color: C.primary, fontSize: 13, fontWeight: 600, fontFamily: FONT, zIndex: 5, pointerEvents: 'none' }}>
               Drop file to attach
@@ -1289,11 +1300,11 @@ export default function ChatWindow({ waNumber, contactNumber, onContactSaved }) 
             <input
               value={composerText}
               onChange={e => setComposerText(e.target.value)}
-              onKeyDown={e => { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); handleSend(); } }}
+              onKeyDown={e => { if (qr.onKeyDown(e)) return; if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); handleSend(); } }}
               placeholder={
                 audioBlob ? 'Voice ready — click send' :
                 pendingFile ? 'Add a caption above, then click send' :
-                windowStatus?.canSendFreeForm ? 'Type a message…' :
+                windowStatus?.canSendFreeForm ? 'Type a message… ( / for quick replies)' :
                 windowStatus?.reason ? 'This number isn’t set up to send — see Settings' :
                 'Reply window closed — send a template instead'
               }
@@ -1498,6 +1509,8 @@ export default function ChatWindow({ waNumber, contactNumber, onContactSaved }) 
           onSend={handleSendLibraryMedia}
         />
       )}
+      {notesOpen && <NotesPanel waNumber={waNumber} contactNumber={contactNumber} onClose={() => setNotesOpen(false)} onCount={setNotesCount} />}
+      {tplOpen && <TemplateSendModal waNumber={waNumber} contactNumber={contactNumber} contactName={contactName} onClose={() => setTplOpen(false)} />}
     </div>
   );
 }

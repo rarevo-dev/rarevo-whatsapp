@@ -1081,7 +1081,7 @@ router.post('/messages/send', requireAction('chats.reply'), async (req, res) => 
     }
 
     const ctxId = sanitizeContextId(contextMessageId);
-    const localId = await insertPendingRow({
+    const localId = await insertPendingRow({ sentByUserId: req.user?.id,
       account, toNumber, messageType: 'text', messageBody: String(text).trim(),
       contextMessageId: ctxId,
     });
@@ -1150,7 +1150,7 @@ router.post('/messages/send-media', requireAction('chats.reply'), mediaUpload.si
     // Step 2: insert optimistic row + mirror file locally so the bubble
     // renders the actual thumbnail / playback via /api/media/:messageId
     const ctxId = sanitizeContextId(contextMessageId);
-    const localId = await insertPendingRow({
+    const localId = await insertPendingRow({ sentByUserId: req.user?.id,
       account, toNumber, messageType: kind,
       messageBody: caption || req.file.originalname,
       mediaMime: mime,
@@ -1244,7 +1244,7 @@ router.post('/messages/send-audio', requireAction('chats.reply'), mediaUpload.si
 
     // Insert optimistic row + mirror locally
     const ctxId = sanitizeContextId(contextMessageId);
-    const localId = await insertPendingRow({
+    const localId = await insertPendingRow({ sentByUserId: req.user?.id,
       account, toNumber, messageType: 'audio',
       messageBody: 'Voice message', mediaMime: audioMime,
       contextMessageId: ctxId,
@@ -1353,7 +1353,7 @@ router.post('/messages/send-library-media', requireAction('chats.reply'), async 
     }
 
     const ctxId = sanitizeContextId(contextMessageId);
-    const localId = await insertPendingRow({
+    const localId = await insertPendingRow({ sentByUserId: req.user?.id,
       account, toNumber, messageType: kind,
       messageBody: caption || media.original_name,
       mediaMime: mediaMimeCanon,

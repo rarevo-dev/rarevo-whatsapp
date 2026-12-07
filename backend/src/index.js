@@ -207,6 +207,7 @@ app.use('/api', pipelinesRouter);
 app.use('/api', storageRouter); // business storage dashboard
 app.use('/api', businessTeamRouter); // business-owned team + audit log
 app.use('/api', require('./routes/chatRequests').router); // chat requests (accept popup) + My work
+app.use('/api', require('./routes/teamTools')); // quick replies, notes, office hours, chat templates, team report
 app.use('/api', leadsRouter); // leads, imports, website forms
 const { router: followUpsRouter } = require('./routes/followUps');
 app.use('/api', followUpsRouter); // follow-up sequences
@@ -300,6 +301,7 @@ async function start() {
     forEachActiveBusiness(async (bid) => {
       const resumed = await require('./engine/automationEngine').resumeDueDelays();
       const f = await require('./services/followUps').runDue();
+      await require('./services/chatRequests').sweep().catch(e => console.error('[chatRequests] sweep:', e.message)); // office-hours release + overdue alerts
       await require('./services/usageAlerts').checkAll(bid);         // message-limit / storage warnings
       await require('./routes/exports').expireOld();                 // drop export files past their keep date
       if (resumed || f.sent || f.failed || f.stopped) console.log(`[scheduler] business ${bid}: ${resumed} delayed run(s) resumed; follow-ups`, JSON.stringify(f));

@@ -315,6 +315,24 @@ export const api = {
     create: (data) => req('/chat-requests', { method: 'POST', body: JSON.stringify(data) }),
   },
   myWork: () => req('/my-work'),
+  quickReplies: {
+    list: () => req('/quick-replies'),
+    create: (data) => req('/quick-replies', { method: 'POST', body: JSON.stringify(data) }),
+    update: (id, data) => req(`/quick-replies/${id}`, { method: 'PUT', body: JSON.stringify(data) }),
+    delete: (id) => req(`/quick-replies/${id}`, { method: 'DELETE' }),
+  },
+  contactNotes: {
+    list: (waNumber, contactNumber) => req(`/contact-notes?waNumber=${encodeURIComponent(waNumber)}&contactNumber=${encodeURIComponent(contactNumber)}`),
+    create: (data) => req('/contact-notes', { method: 'POST', body: JSON.stringify(data) }),
+    delete: (id) => req(`/contact-notes/${id}`, { method: 'DELETE' }),
+  },
+  supportSettings: {
+    get: () => req('/support-settings'),
+    save: (data) => req('/support-settings', { method: 'PUT', body: JSON.stringify(data) }),
+  },
+  chatTemplates: (waNumber) => req(`/chat-templates?waNumber=${encodeURIComponent(waNumber || '')}`),
+  sendChatTemplate: (data) => req('/messages/send-template', { method: 'POST', body: JSON.stringify(data) }),
+  teamReport: (days = 7) => req(`/reports/team?days=${days}`),
   notifications: {
     list: (unread) => req(`/notifications${unread ? '?unread=1' : ''}`),
     read: (body) => req('/notifications/read', { method: 'POST', body: JSON.stringify(body) }),

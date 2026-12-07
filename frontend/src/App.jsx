@@ -30,13 +30,14 @@ import AiAgentBuilderPage from './pages/AiAgentBuilderPage.jsx';
 import BusinessesPage from './pages/BusinessesPage.jsx';
 import RecordsPage from './pages/RecordsPage.jsx';
 import TeamPage from './pages/TeamPage.jsx';
+import SupportPage from './pages/SupportPage.jsx';
 import { getBusinessId, setBusinessId, onBusinessChange } from './tenant.js';
 
 const VALID_PAGES = new Set([
   'home', 'chatbot-builder', 'template-builder', 'chats', 'records',
   'contacts', 'pipelines', 'bulk-message', 'admin-settings', 'media-library', 'about',
   'ai-agent-builder', 'businesses', 'team', 'health', 'storage', 'business-storage', 'business-team', 'leads',
-  'follow-ups', 'marketing', 'reports', 'platform-reports', 'customer',
+  'follow-ups', 'marketing', 'reports', 'platform-reports', 'customer', 'support',
 ]);
 
 // Pages that work without a selected business (platform level).
@@ -210,6 +211,7 @@ export default function App() {
       case 'platform-reports': return <ReportsPage mode="platform" user={user} onOpenBusiness={openBusiness} />;
       case 'follow-ups': return <FollowUpSequencePage user={user} bizActions={bizActions || []} />;
       case 'marketing': return <MarketingPage navigate={navigate} />;
+      case 'support': return <SupportPage user={user} bizActions={bizActions || []} />;
       case 'business-team': return <BusinessTeamPage user={user} bizActions={bizActions || []} />;
       case 'businesses': return <BusinessesPage user={user} onOpenBusiness={openBusiness} onNavigate={navigate} />;
       case 'records': return <RecordsPage navigate={navigate} />;

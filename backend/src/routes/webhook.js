@@ -558,6 +558,8 @@ router.post('/webhook/whatsapp', async (req, res) => {
             // message, so answering a stale one always fails. Keep it in the chat,
             // but don't run automations or the AI agent on it.
             if (isTooOldToReply(record)) { await setOutcome(record, 'stale'); continue; }
+            // Outside office hours: polite "we're closed" reply (once per 12 h); the bot still runs.
+            if (!record.isDuplicate) await require('../services/officeHours').sendClosedReplyIfNeeded(record, require('../tenant').getBusinessId());
             const { rows: pausedRows } = await pool.query(
               `SELECT id FROM coexistence.automation_executions
                 WHERE wa_number=$1 AND contact_number=$2

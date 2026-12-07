@@ -21,6 +21,8 @@ vi.mock('../../api.js', () => ({
     contactFields: { list: vi.fn() },
     mediaLibrary: { list: vi.fn(), downloadUrl: vi.fn() },
     sendMessage: vi.fn(), sendMedia: vi.fn(), sendAudio: vi.fn(), sendLibraryMedia: vi.fn(),
+    contactNotes: { list: vi.fn(() => Promise.resolve({ items: [] })), create: vi.fn(), delete: vi.fn() },
+    quickReplies: { list: vi.fn(() => Promise.resolve({ items: [] })) },
   },
 }));
 import { api } from '../../api.js';

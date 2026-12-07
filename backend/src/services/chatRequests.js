@@ -35,6 +35,18 @@ function shape(r) {
   };
 }
 
+// Popup + bell + e-mail for the people who may accept.
+function announce(businessId, request, candidates) {
+  emit('chat-request', { ...request, candidateUserIds: candidates, businessId: Number(businessId) });
+  const who = request.contactName ? `${request.contactName} (+${request.contactNumber})` : `+${request.contactNumber}`;
+  require('./notifications').notify({
+    businessId, userIds: candidates, kind: 'chat_request', severity: 'warning',
+    title: `Customer waiting: ${who}`,
+    body: request.reason ? `Reason: ${request.reason}. Open Rarevo and press Accept to take this chat.` : 'Open Rarevo and press Accept to take this chat.',
+    link: `chats/${request.waNumber}/${request.contactNumber}`, dedupeKey: `chat_request:${request.id}`,
+  }).catch(() => {});
+}
+
 async function openRequest({ waNumber, contactNumber, reason = null, source = 'agent', candidateUserIds = [] }) {
   const businessId = getBusinessId();
   const allowed = await eligibleUserIds(businessId);
@@ -57,8 +69,8 @@ async function openRequest({ waNumber, contactNumber, reason = null, source = 'a
   const contactName = c[0]?.name || null;
 
   const { rows: ins } = await pool.query(
-    `INSERT INTO coexistence.chat_requests (wa_number, contact_number, contact_name, reason, source, candidate_user_ids)
-     VALUES ($1,$2,$3,$4,$5,$6)
+    `INSERT INTO coexistence.chat_requests (wa_number, contact_number, contact_name, reason, source, candidate_user_ids, notified_at)
+     VALUES ($1,$2,$3,$4,$5,$6,NOW())
      ON CONFLICT (business_id, wa_number, contact_number) WHERE status = 'pending' DO NOTHING
      RETURNING *`,
     [waNumber, contactNumber, contactName, (reason || '').slice(0, 500) || null, source, JSON.stringify(candidates)]);
@@ -69,15 +81,13 @@ async function openRequest({ waNumber, contactNumber, reason = null, source = 'a
     return { request: rows[0] ? shape(rows[0]) : null, created: false };
   }
   const request = shape(ins[0]);
-  emit('chat-request', { ...request, candidateUserIds: candidates });
-
-  const who = contactName ? `${contactName} (+${contactNumber})` : `+${contactNumber}`;
-  require('./notifications').notify({
-    businessId, userIds: candidates, kind: 'chat_request', severity: 'warning',
-    title: `Customer waiting: ${who}`,
-    body: reason ? `Reason: ${reason}. Open Rarevo and press Accept to take this chat.` : 'Open Rarevo and press Accept to take this chat.',
-    link: `chats/${waNumber}/${contactNumber}`, dedupeKey: `chat_request:${request.id}`,
-  }).catch(() => {});
+  // Outside office hours the request waits quietly; the sweeper announces it when the business opens.
+  const hours = await require('./officeHours').getForBusiness(businessId);
+  if (hours.holdRequests && !require('./officeHours').isOpen(hours)) {
+    await pool.query('UPDATE coexistence.chat_requests SET notified_at = NULL WHERE id = $1', [request.id]);
+    return { request, created: true, held: true };
+  }
+  announce(businessId, request, candidates);
   return { request, created: true };
 }
 
@@ -145,4 +155,42 @@ async function listForUser(user, { status = 'pending', limit = 50 } = {}) {
   return rows.map(shape);
 }
 
-module.exports = { openRequest, acceptRequest, cancelForConversation, listForUser, eligibleUserIds };
+// Every minute, per business:
+//  1. announce requests held overnight once office hours open;
+//  2. alert the business admins when a request waits longer than request_timeout_minutes.
+async function sweep() {
+  const businessId = getBusinessId();
+  const OH = require('./officeHours');
+  const { rows: biz } = await pool.query('SELECT office_hours, request_timeout_minutes FROM coexistence.businesses WHERE id = $1', [businessId]);
+  if (!biz[0]) return { announced: 0, escalated: 0 };
+  const hours = OH.normalize(biz[0].office_hours);
+  let announced = 0, escalated = 0;
+  if (OH.isOpen(hours)) {
+    const { rows } = await pool.query(
+      `UPDATE coexistence.chat_requests SET notified_at = NOW()
+        WHERE status = 'pending' AND notified_at IS NULL RETURNING *`);
+    for (const r of rows) { announce(businessId, shape(r), (r.candidate_user_ids || []).map(Number)); announced++; }
+  }
+  const mins = Number(biz[0].request_timeout_minutes);
+  if (mins > 0) {
+    const { rows } = await pool.query(
+      `UPDATE coexistence.chat_requests SET escalated_at = NOW()
+        WHERE status = 'pending' AND escalated_at IS NULL AND notified_at IS NOT NULL
+          AND notified_at < NOW() - ($1::int * INTERVAL '1 minute') RETURNING *`, [mins]);
+    for (const r0 of rows) {
+      const r = shape(r0);
+      const who = r.contactName ? `${r.contactName} (+${r.contactNumber})` : `+${r.contactNumber}`;
+      await require('./notifications').notify({
+        businessId, roles: ['business_admin', 'business_manager', 'supervisor'], kind: 'chat_request_overdue', severity: 'critical',
+        title: `Nobody accepted ${who} in ${mins} min`,
+        body: 'A customer is still waiting for a team member. Open the chat to take it or assign someone.',
+        link: `chats/${r.waNumber}/${r.contactNumber}`, dedupeKey: `chat_request_overdue:${r.id}`,
+      });
+      emit('chat-request-overdue', { ...r, businessId });
+      escalated++;
+    }
+  }
+  return { announced, escalated };
+}
+
+module.exports = { sweep, openRequest, acceptRequest, cancelForConversation, listForUser, eligibleUserIds };

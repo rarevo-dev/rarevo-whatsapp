@@ -110,7 +110,7 @@ async function resolveAccount({ accountId, fromPhoneNumber }) {
  * Insert an optimistic chat_history row that the UI shows as "sending…".
  * Returns the local message_id used so caller can correlate later updates.
  */
-async function insertPendingRow({ account, toNumber, messageType, messageBody, mediaUrl = null, mediaMime = null, templateMeta = null, contextMessageId = null }) {
+async function insertPendingRow({ account, toNumber, messageType, messageBody, mediaUrl = null, mediaMime = null, templateMeta = null, contextMessageId = null, sentByUserId = null }) {
   // Hard gate for every message (covers broadcast loops that resolve the account once).
   const lim = await dailyLimitStatus();
   if (lim.reached) { const e = new Error(limitMessage(lim)); e.code = limitCode(lim); throw e; }
@@ -119,8 +119,8 @@ async function insertPendingRow({ account, toNumber, messageType, messageBody, m
     `INSERT INTO coexistence.chat_history
        (message_id, phone_number_id, wa_number, contact_number, to_number,
         direction, message_type, message_body, raw_payload,
-        media_url, media_mime_type, status, timestamp, template_meta, context_message_id)
-     VALUES ($1,$2,$3,$4,$5,'outgoing',$6,$7,$8,$9,$10,'sending',NOW(),$11,$12)`,
+        media_url, media_mime_type, status, timestamp, template_meta, context_message_id, sent_by_user_id)
+     VALUES ($1,$2,$3,$4,$5,'outgoing',$6,$7,$8,$9,$10,'sending',NOW(),$11,$12,$13)`,
     [
       messageId,
       account.phoneNumberId,
@@ -134,6 +134,7 @@ async function insertPendingRow({ account, toNumber, messageType, messageBody, m
       mediaMime,
       templateMeta ? JSON.stringify(templateMeta) : null,
       contextMessageId || null,
+      sentByUserId ? Number(sentByUserId) : null,
     ]
   );
   return messageId;
