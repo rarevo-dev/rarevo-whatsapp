@@ -581,16 +581,21 @@ export default function ChatbotBuilderPage({ subParts = [], navigate }) {
       setEditingChatbot(null);
       return;
     }
-    if (editingChatbot?.id === routeId) return;
+    if (editingChatbot && String(editingChatbot.id) === String(routeId)) return;
     const found = chatbots.find(c => String(c.id) === String(routeId));
     if (found) {
       setEditingChatbot(found);
-    } else if (chatbots.length > 0) {
-      // Fall back to direct fetch if not in list (e.g. deleted, or list still loading)
-      api.chatbots.get(routeId)
-        .then(data => setEditingChatbot(data))
-        .catch(() => navigate && navigate('chatbot-builder'));
+      return undefined;
     }
+    // Not in the list (just created, list empty or still loading, or deleted):
+    // fetch it directly. Previously this only ran when the list had items, so a
+    // freshly created automation could stay on "Loading automation…" until reload.
+    let cancelled = false;
+    api.chatbots.get(routeId)
+      .then(data => { if (!cancelled && data) setEditingChatbot(data); })
+      .catch(() => { if (!cancelled && navigate) navigate('chatbot-builder'); });
+    return () => { cancelled = true; };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [routeId, chatbots]);
 
   const handleAdd = () => {
