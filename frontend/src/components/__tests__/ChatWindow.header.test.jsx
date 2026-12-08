@@ -16,7 +16,7 @@ vi.mock('../../api.js', () => ({
     numbers: vi.fn(),
     resolveAccountByPhone: vi.fn(),
     categories: { list: vi.fn() },
-    tags: { list: vi.fn() },
+    tags: { list: vi.fn(), suggest: vi.fn(() => Promise.resolve({ suggestions: [] })) },
     users: { list: vi.fn() },
     contactFields: { list: vi.fn() },
     mediaLibrary: { list: vi.fn(), downloadUrl: vi.fn() },

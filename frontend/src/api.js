@@ -114,6 +114,7 @@ export const api = {
     create: (data) => req('/tags', { method: 'POST', body: JSON.stringify(data) }),
     update: (id, data) => req(`/tags/${id}`, { method: 'PUT', body: JSON.stringify(data) }),
     delete: (id) => req(`/tags/${id}`, { method: 'DELETE' }),
+    suggest: (waNumber, contactNumber) => req(`/tags/suggest?waNumber=${encodeURIComponent(waNumber)}&contactNumber=${encodeURIComponent(contactNumber)}`),
   },
   // Custom contact field definitions (Settings → Fields). Values per contact
   // are saved via saveContact(..., customFields) and read back on api.contact.

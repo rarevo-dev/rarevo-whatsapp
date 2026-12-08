@@ -161,6 +161,7 @@ function TagsTab({ categories, tags, onRefresh }) {
   const [name, setName] = useState('');
   const [color, setColor] = useState('#dc2626');
   const [categoryId, setCategoryId] = useState('');
+  const [keywords, setKeywords] = useState('');
   const [deleteModal, setDeleteModal] = useState({ open: false, id: null });
   const [filterCategoryId, setFilterCategoryId] = useState('');
 
@@ -182,6 +183,7 @@ function TagsTab({ categories, tags, onRefresh }) {
     setName('');
     setColor('#dc2626');
     setCategoryId('');
+    setKeywords('');
     setShowAdd(true);
   };
 
@@ -190,6 +192,7 @@ function TagsTab({ categories, tags, onRefresh }) {
     setName(tag.name);
     setColor(tag.color);
     setCategoryId(tag.category_id);
+    setKeywords((tag.keywords || []).join(', '));
     setShowAdd(true);
   };
 
@@ -199,9 +202,9 @@ function TagsTab({ categories, tags, onRefresh }) {
     if (!categoryId) { alert('Please select a category'); return; }
     try {
       if (editingTag) {
-        await api.tags.update(editingTag.id, { name: trimmed, color, categoryId });
+        await api.tags.update(editingTag.id, { name: trimmed, color, categoryId, keywords });
       } else {
-        await api.tags.create({ name: trimmed, color, categoryId });
+        await api.tags.create({ name: trimmed, color, categoryId, keywords });
       }
       onRefresh();
       setShowAdd(false);
@@ -209,6 +212,7 @@ function TagsTab({ categories, tags, onRefresh }) {
       setName('');
       setColor('#dc2626');
       setCategoryId('');
+      setKeywords('');
     } catch (err) {
       alert('Failed to save tag: ' + err.message);
     }
@@ -387,6 +391,13 @@ function TagsTab({ categories, tags, onRefresh }) {
                 style={{ width: '100%' }}
                 triggerStyle={{ fontSize: 14 }}
               />
+            </div>
+
+            <div style={{ marginBottom: 20 }}>
+              <label style={{ display: 'block', fontSize: 12, fontWeight: 600, color: C.textSecondary, marginBottom: 6, textTransform: 'uppercase', letterSpacing: '0.04em' }}>Auto-suggest words</label>
+              <textarea value={keywords} onChange={e => setKeywords(e.target.value)} rows={2} placeholder="e.g. job, vacancy, intern, resume"
+                style={{ width: '100%', padding: '10px 12px', borderRadius: 6, border: `1px solid ${C.border}`, fontSize: 13, fontFamily: FONT, color: C.text, outline: 'none', boxSizing: 'border-box', resize: 'vertical' }} />
+              <div style={{ marginTop: 4, fontSize: 11, color: C.textMuted }}>Separate with commas. When a customer's message has one of these words, Chats suggests this tag.</div>
             </div>
 
             <div style={{ display: 'flex', gap: 8, justifyContent: 'flex-end' }}>

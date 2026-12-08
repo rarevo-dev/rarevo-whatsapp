@@ -90,11 +90,63 @@ router.delete('/categories/:id', requireAction('settings.edit'), async (req, res
 /*  Tags                                                               */
 /* ------------------------------------------------------------------ */
 
+// Keywords: a list or a comma-separated string → lowercased, trimmed, unique. null = not sent.
+function cleanKeywords(raw) {
+  if (raw == null) return null;
+  const list = Array.isArray(raw) ? raw : String(raw).split(/[,\n]/);
+  return [...new Set(list.map(k => String(k || '').trim().toLowerCase()).filter(Boolean))].slice(0, 50);
+}
+
+// Which category tags this chat looks like, from the customer's recent messages.
+// A tag matches when a message has one of its keywords (or the tag's own name) as a word.
+function suggestTags(tags, messages, current) {
+  const have = new Set((current || []).map(t => String(t && t.id)));
+  const text = messages.map(m => String(m || '').toLowerCase());
+  const esc = (w) => w.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+  const out = [];
+  for (const t of tags) {
+    if (have.has(String(t.id))) continue;
+    const words = [...new Set([...(t.keywords || []), String(t.name || '').toLowerCase()].map(w => String(w).trim()).filter(Boolean))];
+    let hits = 0; const matched = new Set();
+    for (const w of words) {
+      const re = new RegExp(`(^|[^\\p{L}\\p{N}])${esc(w)}($|[^\\p{L}\\p{N}])`, 'iu');
+      for (const m of text) if (re.test(m)) { hits++; matched.add(w); }
+    }
+    if (hits) out.push({ id: t.id, name: t.name, color: t.color, category_id: t.category_id, category_name: t.category_name, matched: [...matched].slice(0, 5), score: hits });
+  }
+  // Best per category only (a contact has one tag per category).
+  out.sort((a, b) => b.score - a.score);
+  const seen = new Set();
+  return out.filter(s => (seen.has(s.category_id) ? false : seen.add(s.category_id))).slice(0, 3);
+}
+
+// GET /api/tags/suggest?waNumber=&contactNumber=
+router.get('/tags/suggest', async (req, res) => {
+  try {
+    const { waNumber, contactNumber } = req.query;
+    if (!waNumber || !contactNumber) return res.status(400).json({ error: 'waNumber and contactNumber required' });
+    const { assertContactAccess } = require('../middleware/access');
+    if (!(await assertContactAccess(req, res, waNumber, contactNumber))) return;
+    const [{ rows: tags }, { rows: msgs }, { rows: c }] = await Promise.all([
+      pool.query(`SELECT t.id, t.name, t.color, t.category_id, t.keywords, c.name AS category_name
+                    FROM coexistence.tags t LEFT JOIN coexistence.categories c ON c.id = t.category_id`),
+      pool.query(`SELECT message_body FROM coexistence.chat_history
+                   WHERE wa_number = $1 AND contact_number = $2 AND direction = 'incoming' AND COALESCE(message_body, '') <> ''
+                   ORDER BY timestamp DESC LIMIT 30`, [waNumber, contactNumber]),
+      pool.query(`SELECT tags FROM coexistence.contacts WHERE wa_number = $1 AND contact_number = $2`, [waNumber, contactNumber]),
+    ]);
+    res.json({ suggestions: suggestTags(tags, msgs.map(m => m.message_body), c[0] && c[0].tags) });
+  } catch (err) {
+    console.error('[categories] GET /tags/suggest error:', err.message);
+    res.status(500).json({ error: 'Failed to suggest categories' });
+  }
+});
+
 // GET /api/tags
 router.get('/tags', async (req, res) => {
   try {
     const { rows } = await pool.query(
-      `SELECT t.id, t.name, t.color, t.category_id, t.created_at, t.updated_at,
+      `SELECT t.id, t.name, t.color, t.category_id, t.keywords, t.created_at, t.updated_at,
               c.name as category_name
        FROM coexistence.tags t
        LEFT JOIN coexistence.categories c ON c.id = t.category_id
@@ -111,6 +163,7 @@ router.get('/tags', async (req, res) => {
 router.post('/tags', requireAction(['settings.edit', 'chats.assign']), async (req, res) => {
   try {
     const { name, color, categoryId } = req.body;
+    const keywords = cleanKeywords(req.body.keywords);
     if (!name || !name.trim()) {
       return res.status(400).json({ error: 'Name is required' });
     }
@@ -119,10 +172,10 @@ router.post('/tags', requireAction(['settings.edit', 'chats.assign']), async (re
     }
     const id = genId('tag');
     const { rows } = await pool.query(
-      `INSERT INTO coexistence.tags (id, name, color, category_id)
-       VALUES ($1, $2, $3, $4)
-       RETURNING id, name, color, category_id, created_at, updated_at`,
-      [id, name.trim(), color || '#dc2626', categoryId]
+      `INSERT INTO coexistence.tags (id, name, color, category_id, keywords)
+       VALUES ($1, $2, $3, $4, $5)
+       RETURNING id, name, color, category_id, keywords, created_at, updated_at`,
+      [id, name.trim(), color || '#dc2626', categoryId, keywords || []]
     );
     res.status(201).json(rows[0]);
   } catch (err) {
@@ -141,10 +194,10 @@ router.put('/tags/:id', requireAction(['settings.edit', 'chats.assign']), async 
     }
     const { rows } = await pool.query(
       `UPDATE coexistence.tags
-       SET name = $1, color = $2, category_id = $3, updated_at = NOW()
+       SET name = $1, color = $2, category_id = $3, keywords = COALESCE($5, keywords), updated_at = NOW()
        WHERE id = $4
-       RETURNING id, name, color, category_id, created_at, updated_at`,
-      [name.trim(), color || '#dc2626', categoryId, id]
+       RETURNING id, name, color, category_id, keywords, created_at, updated_at`,
+      [name.trim(), color || '#dc2626', categoryId, id, cleanKeywords(req.body.keywords)]
     );
     if (rows.length === 0) return res.status(404).json({ error: 'Tag not found' });
     res.json(rows[0]);
@@ -170,4 +223,4 @@ router.delete('/tags/:id', requireAction(['settings.edit', 'chats.assign']), asy
   }
 });
 
-module.exports = { router };
+module.exports = { router, suggestTags, cleanKeywords };

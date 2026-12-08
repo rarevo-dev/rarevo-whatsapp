@@ -128,6 +128,9 @@ export default function ChatWindow({ waNumber, contactNumber, onContactSaved }) 
   const [windowStatus, setWindowStatus] = useState(null);
   const [composerText, setComposerText] = useState('');
   const [notesOpen, setNotesOpen] = useState(false);
+  // Category suggestions from the customer's words (Settings → Tags → Auto-suggest words).
+  const [tagSuggestions, setTagSuggestions] = useState([]);
+  const [hiddenSuggestions, setHiddenSuggestions] = useState([]);
   const [notesCount, setNotesCount] = useState(null);
   const [tplOpen, setTplOpen] = useState(false);
   const qr = useQuickReplies(composerText, contactName, setComposerText);
@@ -662,6 +665,20 @@ export default function ChatWindow({ waNumber, contactNumber, onContactSaved }) 
     if (onContactSaved) onContactSaved();
   };
 
+  const lastIncomingKey = (data?.messages || []).filter(m => m && m.direction === 'incoming').length;
+  useEffect(() => {
+    setHiddenSuggestions([]);
+  }, [waNumber, contactNumber]);
+  useEffect(() => {
+    if (!waNumber || !contactNumber || !api.tags.suggest) { setTagSuggestions([]); return; }
+    let alive = true;
+    api.tags.suggest(waNumber, contactNumber)
+      .then(r => { if (alive) setTagSuggestions((r && r.suggestions) || []); })
+      .catch(() => { if (alive) setTagSuggestions([]); });
+    return () => { alive = false; };
+  }, [waNumber, contactNumber, lastIncomingKey, contactTags.length]);
+  const visibleSuggestions = tagSuggestions.filter(s => !hiddenSuggestions.includes(s.id) && !contactTags.some(t => t.id === s.id));
+
   // Header tag toggle: optimistic update + persist, revert on failure.
   const handleHeaderToggleTag = async (tag) => {
     const prev = contactTags;
@@ -1073,6 +1090,25 @@ export default function ChatWindow({ waNumber, contactNumber, onContactSaved }) 
           </>
         )}
       </div>
+
+      {visibleSuggestions.length > 0 && (
+        <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap', padding: '6px 14px', background: '#FFFBEB', borderBottom: '1px solid #FDE68A', fontFamily: FONT, fontSize: 12, color: '#92400E' }}>
+          <span style={{ fontWeight: 700 }}>Suggested category:</span>
+          {visibleSuggestions.map(sg => (
+            <span key={sg.id} style={{ display: 'inline-flex', alignItems: 'center', gap: 6, background: '#fff', border: '1px solid #FDE68A', borderRadius: 6, padding: '3px 6px 3px 8px' }}
+              title={`Customer wrote: ${(sg.matched || []).join(', ')}`}>
+              <span style={{ width: 8, height: 8, borderRadius: 4, background: sg.color || '#999' }} />
+              <span style={{ fontWeight: 700, color: '#374151' }}>{sg.category_name ? `${sg.category_name}: ` : ''}{sg.name}</span>
+              <span style={{ color: '#9CA3AF' }}>“{(sg.matched || [])[0]}”</span>
+              <button onClick={() => handleHeaderToggleTag(sg)} disabled={headerSaving}
+                style={{ border: 'none', background: '#16A34A', color: '#fff', borderRadius: 4, padding: '2px 8px', fontSize: 11, fontWeight: 700, cursor: 'pointer' }}>Apply</button>
+              <button onClick={() => setHiddenSuggestions(h => [...h, sg.id])} title="Not this one" aria-label="Dismiss suggestion"
+                style={{ border: 'none', background: 'transparent', color: '#9CA3AF', cursor: 'pointer', padding: 0, fontSize: 14, lineHeight: 1 }}>×</button>
+            </span>
+          ))}
+          <span style={{ color: '#B45309' }}>· change with the tag button above</span>
+        </div>
+      )}
 
       {/* Messages area with WhatsApp background pattern */}
       <div ref={scrollRef} style={{
