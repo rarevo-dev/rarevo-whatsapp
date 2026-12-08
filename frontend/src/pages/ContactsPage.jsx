@@ -645,6 +645,7 @@ export default function ContactsPage({ user, onNavigate }) {
                   {categories.map(cat => (
                     <th key={cat.id} style={{ padding: '12px 16px', textAlign: 'left', fontWeight: 600, color: C.textSecondary, borderBottom: `1px solid ${C.border}` }}>{cat.name}</th>
                   ))}
+                  <th style={{ padding: '12px 16px', textAlign: 'left', fontWeight: 600, color: C.textSecondary, borderBottom: `1px solid ${C.border}`, whiteSpace: 'nowrap' }}>Date added</th>
                   <th style={{ padding: '12px 16px', textAlign: 'right', fontWeight: 600, color: C.textSecondary, borderBottom: `1px solid ${C.border}` }}>Actions</th>
                 </tr>
               </thead>
@@ -681,6 +682,9 @@ export default function ContactsPage({ user, onNavigate }) {
                           </td>
                         );
                       })}
+                      <td style={{ padding: '12px 16px', color: C.textSecondary, fontSize: 12, whiteSpace: 'nowrap' }} title={c.created_at ? new Date(c.created_at).toLocaleString() : ''}>
+                        {c.created_at ? new Date(c.created_at).toLocaleDateString(undefined, { day: 'numeric', month: 'short', year: 'numeric' }) : '—'}
+                      </td>
                       <td style={{ padding: '12px 16px', textAlign: 'right' }}>
                         <button onClick={(e) => { e.stopPropagation(); openDetail(c, 'edit'); }} style={{
                           border: 'none', background: 'transparent', cursor: 'pointer',
