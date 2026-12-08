@@ -301,6 +301,7 @@ async function start() {
     forEachActiveBusiness(async (bid) => {
       const resumed = await require('./engine/automationEngine').resumeDueDelays();
       const f = await require('./services/followUps').runDue();
+      await require('./routes/broadcasts').runDueScheduled().catch(e => console.error('[broadcasts] scheduled:', e.message)); // scheduled category offers
       await require('./services/chatRequests').sweep().catch(e => console.error('[chatRequests] sweep:', e.message)); // office-hours release + overdue alerts
       await require('./services/usageAlerts').checkAll(bid);         // message-limit / storage warnings
       await require('./routes/exports').expireOld();                 // drop export files past their keep date

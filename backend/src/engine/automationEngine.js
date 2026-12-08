@@ -1,5 +1,14 @@
 const pool = require('../db');
 
+// audience = { mode: 'all' | 'only' | 'except', tagIds: [...] } on the trigger node.
+function audienceAllows(audience, contactTags) {
+  const mode = audience && audience.mode;
+  const ids = (audience && Array.isArray(audience.tagIds) ? audience.tagIds : []).map(String);
+  if (!mode || mode === 'all' || ids.length === 0) return true;
+  const has = (Array.isArray(contactTags) ? contactTags : []).some(t => t && ids.includes(String(t.id)));
+  return mode === 'only' ? has : mode === 'except' ? !has : true;
+}
+
 /* ══════════════════════════════════════════════════════════════════════
    Minimal Automation Execution Engine
    Evaluates keyword triggers and walks the automation graph,
@@ -1487,6 +1496,10 @@ async function evaluateTriggers(messageRecord) {
       const triggerAccounts = Array.isArray(triggerNode.triggerAccounts) ? triggerNode.triggerAccounts : [];
       if (triggerAccounts.length > 0 && !triggerAccounts.includes(messageRecord.wa_number)) continue;
 
+      // Category audience: an automation can be only for customers in some categories,
+      // or for everyone except them, so one category never gets another category's flow.
+      if (!audienceAllows(triggerNode.audience, (context.contact && context.contact.tags) || [])) continue;
+
       const triggerKind = triggerNode.triggerKind || 'keyword';
       if (buckets[triggerKind]) buckets[triggerKind].push({ automation, triggerNode });
       // Other legacy kinds (link / qr / tagApplied / webhook / apiEvent) don't fire.
@@ -1542,7 +1555,7 @@ async function evaluateTriggers(messageRecord) {
       if (linked && !buckets.category.some(b => b.automation === linked)) {
         const tn = ((linked.config || {}).nodes || []).find(n => n.type === 'trigger');
         const acc = tn && Array.isArray(tn.triggerAccounts) ? tn.triggerAccounts : [];
-        if (tn && (!acc.length || acc.includes(messageRecord.wa_number)) && await run(linked, tn, 'category', why + ' (linked)')) return executions;
+        if (tn && (!acc.length || acc.includes(messageRecord.wa_number)) && audienceAllows(tn.audience, (context.contact && context.contact.tags) || []) && await run(linked, tn, 'category', why + ' (linked)')) return executions;
       }
     }
 
@@ -1595,6 +1608,7 @@ async function evaluateTriggers(messageRecord) {
 }
 
 module.exports = {
+  audienceAllows,
   resumeDueDelays,
   executeActionNode,
   retryExecution,

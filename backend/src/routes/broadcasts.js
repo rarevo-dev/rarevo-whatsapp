@@ -654,4 +654,95 @@ router.post('/broadcasts/:id/test', requireAction(['campaigns.create', 'campaign
   }
 });
 
-module.exports = { router };
+// ── Scheduling + category audiences ─────────────────────────────────────────
+const digitsOnly = (v) => String(v || '').replace(/\D/g, '');
+const cleanTagIds = (v) => (Array.isArray(v) ? v : []).map(String).filter(x => /^[\w-]{1,64}$/.test(x)).slice(0, 50);
+
+// Customers on this WhatsApp number who are in any of these categories (and did not opt out).
+async function categoryAudience(fromNumber, tagIds) {
+  const ids = cleanTagIds(tagIds);
+  if (!ids.length) return [];
+  const { rows } = await pool.query(
+    `SELECT c.contact_number FROM coexistence.contacts c
+      WHERE c.wa_number = $1 AND c.opted_out IS NOT TRUE
+        AND EXISTS (SELECT 1 FROM jsonb_array_elements(COALESCE(c.tags, '[]'::jsonb)) t WHERE t->>'id' = ANY($2::text[]))
+      ORDER BY c.contact_number`, [digitsOnly(fromNumber), ids]);
+  return rows.map(r => r.contact_number);
+}
+
+// GET /category-audience?fromNumber=&tagIds=a,b → how many customers a category broadcast reaches now.
+router.get('/category-audience', requireAction(['campaigns.view', 'campaigns.create']), async (req, res) => {
+  try {
+    const list = await categoryAudience(req.query.fromNumber, String(req.query.tagIds || '').split(','));
+    res.json({ count: list.length });
+  } catch (err) {
+    console.error('[broadcasts] category-audience error:', err.message);
+    res.status(500).json({ error: 'Failed to count the audience' });
+  }
+});
+
+// POST /broadcasts/:id/schedule { scheduledAt, audienceTagIds? } — send later. With categories,
+// the people are picked again at send time (anyone who joined the category since is included).
+router.post('/broadcasts/:id/schedule', requireAction('campaigns.send'), async (req, res) => {
+  try {
+    const when = new Date(req.body?.scheduledAt);
+    if (Number.isNaN(when.getTime())) return res.status(400).json({ error: 'Pick a date and time' });
+    if (when.getTime() < Date.now() + 60 * 1000) return res.status(400).json({ error: 'Pick a time at least 1 minute from now' });
+    if (when.getTime() > Date.now() + 180 * 86400000) return res.status(400).json({ error: 'You can schedule up to 180 days ahead' });
+    const tagIds = cleanTagIds(req.body?.audienceTagIds);
+    const { rows } = await pool.query(
+      `UPDATE coexistence.broadcasts SET status = 'SCHEDULED', scheduled_at = $2, audience_tag_ids = $3, schedule_error = NULL, updated_at = NOW()
+        WHERE id = $1 AND status IN ('DRAFT', 'SCHEDULED') RETURNING *`,
+      [req.params.id, when.toISOString(), tagIds.length ? JSON.stringify(tagIds) : null]);
+    if (!rows[0]) return res.status(409).json({ error: 'Only a draft broadcast can be scheduled' });
+    res.json(rows[0]);
+  } catch (err) {
+    console.error('[broadcasts] schedule error:', err.message);
+    res.status(500).json({ error: 'Failed to schedule the broadcast' });
+  }
+});
+
+// POST /broadcasts/:id/unschedule — back to draft.
+router.post('/broadcasts/:id/unschedule', requireAction('campaigns.send'), async (req, res) => {
+  try {
+    const { rows } = await pool.query(
+      `UPDATE coexistence.broadcasts SET status = 'DRAFT', scheduled_at = NULL, updated_at = NOW()
+        WHERE id = $1 AND status = 'SCHEDULED' RETURNING *`, [req.params.id]);
+    if (!rows[0]) return res.status(409).json({ error: 'This broadcast is not scheduled' });
+    res.json(rows[0]);
+  } catch (err) {
+    console.error('[broadcasts] unschedule error:', err.message);
+    res.status(500).json({ error: 'Failed to cancel the schedule' });
+  }
+});
+
+// Scheduler (every minute, inside a business): send broadcasts whose time has come.
+async function runDueScheduled() {
+  const { rows } = await pool.query(
+    `UPDATE coexistence.broadcasts SET status = 'DRAFT', updated_at = NOW()
+      WHERE id IN (SELECT id FROM coexistence.broadcasts WHERE status = 'SCHEDULED' AND scheduled_at <= NOW()
+                    ORDER BY scheduled_at LIMIT 5 FOR UPDATE SKIP LOCKED)
+      RETURNING *`);
+  let sent = 0;
+  for (const b of rows) {
+    const fail = async (msg) => {
+      await pool.query(`UPDATE coexistence.broadcasts SET status = 'FAILED', schedule_error = $2, updated_at = NOW() WHERE id = $1`, [b.id, String(msg).slice(0, 500)]);
+      try { require('../services/errorLog').logError({ businessId: require('../tenant').getBusinessId(), source: 'scheduler', message: `Scheduled broadcast #${b.id} failed: ${msg}` }); } catch { /* best-effort */ }
+    };
+    try {
+      if (Array.isArray(b.audience_tag_ids) && b.audience_tag_ids.length) {
+        const people = await categoryAudience(b.from_number, b.audience_tag_ids);
+        if (!people.length) { await fail('Nobody is in the chosen categories'); continue; }
+        await pool.query(`UPDATE coexistence.broadcasts SET recipient_numbers = $2 WHERE id = $1`, [b.id, JSON.stringify(people)]);
+      }
+      let status = 200; let body = null;
+      const fakeRes = { status(c) { status = c; return this; }, json(x) { body = x; return this; } };
+      await sendBroadcast(false)({ params: { id: String(b.id) }, body: {}, user: null }, fakeRes);
+      if (status >= 400) await fail((body && body.error) || `Send failed (${status})`);
+      else sent++;
+    } catch (e) { await fail(e.message); }
+  }
+  return sent;
+}
+
+module.exports = { router, runDueScheduled, categoryAudience };

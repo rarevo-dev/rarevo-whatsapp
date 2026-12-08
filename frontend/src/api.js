@@ -257,6 +257,9 @@ export const api = {
     delete: (id) => req(`/broadcasts/${id}`, { method: 'DELETE' }),
     send: (id) => req(`/broadcasts/${id}/send`, { method: 'POST' }),
     retryFailed: (id) => req(`/broadcasts/${id}/retry-failed`, { method: 'POST' }),
+    schedule: (id, data) => req(`/broadcasts/${id}/schedule`, { method: 'POST', body: JSON.stringify(data) }),
+    unschedule: (id) => req(`/broadcasts/${id}/unschedule`, { method: 'POST' }),
+    categoryAudience: (fromNumber, tagIds) => req(`/broadcasts/category-audience?fromNumber=${encodeURIComponent(fromNumber)}&tagIds=${encodeURIComponent((tagIds || []).join(','))}`),
     test: (id, testNumber) => req(`/broadcasts/${id}/test`, { method: 'POST', body: JSON.stringify({ test_number: testNumber }) }),
   },
   // Marketing page: repeated messages, categories, Meta ads, numbers.

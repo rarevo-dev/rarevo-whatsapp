@@ -387,6 +387,55 @@ function CategoryTriggerFields({ node, onUpdateNode }) {
   </>);
 }
 
+// Who may get this automation, by contact category (tag). Keeps each category's
+// customers on their own flows: "Only" = just these categories, "Except" = everyone else.
+function AudienceFields({ node, onUpdateNode }) {
+  const [opts, setOpts] = useState(null);
+  useEffect(() => {
+    Promise.all([api.tags.list().catch(() => []), api.categories.list().catch(() => [])]).then(([tgs, cats]) => {
+      const catName = Object.fromEntries((cats || []).map(c => [c.id, c.name]));
+      setOpts((tgs || []).map(t => ({ id: String(t.id), name: t.name, color: t.color, group: catName[t.category_id] || 'Other' })));
+    });
+  }, []);
+  const aud = node.audience || {};
+  const mode = aud.mode || 'all';
+  const ids = (Array.isArray(aud.tagIds) ? aud.tagIds : []).map(String);
+  const set = (patch) => onUpdateNode(node.id, { audience: { mode, tagIds: ids, ...patch } });
+  const toggle = (id) => set({ tagIds: ids.includes(id) ? ids.filter(x => x !== id) : [...ids, id] });
+  const names = (opts || []).filter(o => ids.includes(o.id)).map(o => o.name);
+  const MODES = [['all', 'Everyone'], ['only', 'Only these categories'], ['except', 'Everyone except these']];
+  return (
+    <Field label="Who gets this automation"
+      hint={mode === 'all' || !ids.length ? 'Everyone who matches the trigger, whatever their category.'
+        : mode === 'only' ? `Only customers in: ${names.join(', ')}. Customers in other categories never get this flow.`
+        : `Everyone except customers in: ${names.join(', ')}.`}>
+      <div style={{ display:"flex", gap:4, marginBottom:6, flexWrap:"wrap" }}>
+        {MODES.map(([k, l]) => (
+          <button key={k} type="button" onClick={() => set({ mode: k })} style={{
+            padding:"5px 9px", borderRadius:6, fontSize:11, fontWeight:700, cursor:"pointer", fontFamily:"'DM Sans'",
+            border:`1.5px solid ${mode === k ? C.brand : C.cardBorder}`, background: mode === k ? C.brandBg : "#fff", color: mode === k ? C.brandDark : C.text3 }}>{l}</button>
+        ))}
+      </div>
+      {mode !== 'all' && (opts === null ? <div style={{ fontSize:12, color:C.muted }}>Loading categories…</div>
+        : opts.length === 0 ? <Alert kind="info">No categories yet. Add them in Settings → Tags & categories.</Alert>
+        : (
+          <div style={{ display:"flex", flexDirection:"column", gap:4, maxHeight:200, overflowY:"auto", border:`1px solid ${C.cardBorder}`, borderRadius:6, padding:6, background:"#fff" }}>
+            {[...new Set(opts.map(o => o.group))].map(g => (
+              <div key={g}>
+                <div style={{ fontSize:10, fontWeight:700, color:C.muted, textTransform:"uppercase", letterSpacing:".05em", padding:"4px 6px 2px" }}>{g}</div>
+                {opts.filter(o => o.group === g).map(o => { const on = ids.includes(o.id); return (
+                  <label key={o.id} style={{ display:"flex", alignItems:"center", gap:8, padding:"5px 8px", borderRadius:6, cursor:"pointer", background: on ? C.brandBg : "transparent" }}>
+                    <input type="checkbox" checked={on} onChange={() => toggle(o.id)} style={{ accentColor: C.brand, cursor:"pointer" }} />
+                    <span style={{ fontSize:12, fontWeight:600, color: on ? C.brandDark : C.text1 }}>{o.name}</span>
+                  </label>); })}
+              </div>
+            ))}
+          </div>
+        ))}
+    </Field>
+  );
+}
+
 const Field = ({ label, hint, children, style }) => (
   <div style={{ marginBottom:13, ...style }}>
     {label && <div style={{ fontSize:11, fontWeight:600, color:C.text3, marginBottom:5, fontFamily:"'DM Sans'" }}>{label}</div>}
@@ -2558,6 +2607,8 @@ const SettingsPanel = ({ node, nodes=[], edges=[], onUpdateNode=()=>{}, onDelete
           <option value="anyMessage">Any message: every incoming message</option>
         </Select>
       </Field>
+
+      <AudienceFields node={node} onUpdateNode={onUpdateNode} />
 
       {/* WhatsApp account filter — only meaningful with multiple numbers. A single-account
           system always fires on the one connected number (empty triggerAccounts = any). */}

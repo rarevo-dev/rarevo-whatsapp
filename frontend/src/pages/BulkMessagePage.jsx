@@ -13,6 +13,7 @@ import AddNumbersPanel from '../components/AddNumbersPanel.jsx';
 const FILTER_TABS = [
   { key: 'all', label: 'All' },
   { key: 'DRAFT', label: 'Draft' },
+  { key: 'SCHEDULED', label: 'Scheduled' },
   { key: 'SENDING', label: 'Sending' },
   { key: 'SENT', label: 'Sent' },
   { key: 'PARTIAL', label: 'Partial' },
@@ -21,6 +22,7 @@ const FILTER_TABS = [
 
 function StatusBadge({ status }) {
   const config = {
+    SCHEDULED: { bg: '#ede9fe', color: '#5b21b6', border: '#ddd6fe', dot: '#8b5cf6' },
     DRAFT:     { bg: '#f3f4f6', color: 'var(--c-textSecondary)', border: '#e5e7eb', dot: '#9ca3af' },
     SENDING:   { bg: '#dbeafe', color: '#1e40af', border: '#bfdbfe', dot: '#3b82f6' },
     SENT:      { bg: '#d1fae5', color: '#065f46', border: '#a7f3d0', dot: '#10b981' },
@@ -294,6 +296,8 @@ export default function BulkMessagePage({ onNavigate }) {
   const [contactsLoading, setContactsLoading] = useState(false);
   const [contactSearch, setContactSearch] = useState('');
   const [contactFilterTagIds, setContactFilterTagIds] = useState([]);
+  const [scheduleAt, setScheduleAt] = useState('');
+  const [scheduleByCategory, setScheduleByCategory] = useState(true);
   const [selectedContactNumbers, setSelectedContactNumbers] = useState(new Set());
 
   const [categories, setCategories] = useState([]);
@@ -755,8 +759,13 @@ export default function BulkMessagePage({ onNavigate }) {
       }
       // Header image (template media header) / media-type broadcast attachment.
       if (newBroadcastMediaLibraryId) payload.media_library_id = newBroadcastMediaLibraryId;
+      if (status === 'SCHEDULED') payload.status = 'DRAFT';
       const broadcast = await api.broadcasts.create(payload);
-      if (status === 'SENT') {
+      if (status === 'SCHEDULED') {
+        const useCats = scheduleByCategory && contactFilterTagIds.length > 0;
+        await api.broadcasts.schedule(broadcast.id, { scheduledAt: new Date(scheduleAt).toISOString(), audienceTagIds: useCats ? contactFilterTagIds : [] });
+        alert(`Scheduled for ${new Date(scheduleAt).toLocaleString()}` + (useCats ? ' — goes to everyone in the selected categories at that time.' : '.'));
+      } else if (status === 'SENT') {
         await api.broadcasts.send(broadcast.id);
         alert(`Broadcast sent to ${selectedRecipients.length} contact(s) from ${newBroadcastFrom}!`);
       } else {
@@ -765,7 +774,7 @@ export default function BulkMessagePage({ onNavigate }) {
       closeNewBroadcastModal();
       loadBroadcasts();
     } catch (err) {
-      alert(status === 'SENT' ? 'Broadcast failed: ' + err.message : 'Save failed: ' + err.message);
+      alert(status === 'SCHEDULED' ? 'Schedule failed: ' + err.message : status === 'SENT' ? 'Broadcast failed: ' + err.message : 'Save failed: ' + err.message);
     } finally {
       setNewBroadcasting(false);
     }
@@ -885,7 +894,17 @@ export default function BulkMessagePage({ onNavigate }) {
                     <td style={{ padding: '12px 16px', color: C.textSecondary }}><MaskedNumber number={b.from_number} prefix="+" /></td>
                     <td style={{ padding: '12px 16px', color: C.textSecondary }}>{formatRecipients(b)}</td>
                     <td style={{ padding: '12px 16px', color: C.textSecondary }}>{b.template_name || '—'}</td>
-                    <td style={{ padding: '12px 16px' }}><StatusBadge status={b.status} /></td>
+                    <td style={{ padding: '12px 16px' }}>
+                      <StatusBadge status={b.status} />
+                      {b.status === 'SCHEDULED' && b.scheduled_at && (
+                        <div style={{ fontSize: 11, color: '#6d28d9', marginTop: 4 }}>
+                          {formatDate(b.scheduled_at)} {formatTime(b.scheduled_at)}{' '}
+                          <button onClick={async (e) => { e.stopPropagation(); if (!window.confirm('Cancel this schedule? It goes back to Draft.')) return; try { await api.broadcasts.unschedule(b.id); loadBroadcasts(); } catch (err) { alert(err.message); } }}
+                            style={{ border: 'none', background: 'none', color: '#b91c1c', cursor: 'pointer', fontSize: 11, padding: 0, textDecoration: 'underline' }}>Cancel</button>
+                        </div>
+                      )}
+                      {b.schedule_error && <div style={{ fontSize: 11, color: '#b91c1c', marginTop: 4 }} title={b.schedule_error}>Schedule failed</div>}
+                    </td>
                     <td style={{ padding: '12px 16px', color: C.textSecondary, fontSize: 12 }}>
                       {b.last_activity ? (
                         <span style={{ display: 'flex', alignItems: 'center', gap: 4 }}>
@@ -1358,6 +1377,22 @@ export default function BulkMessagePage({ onNavigate }) {
                   background: 'transparent', cursor: 'pointer', fontSize: 13,
                   fontWeight: 600, color: C.textSecondary, fontFamily: FONT,
                 }}>Cancel</button>
+                <div style={{ marginRight: 'auto', display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
+                  <input type="datetime-local" value={scheduleAt} onChange={e => setScheduleAt(e.target.value)} title="Send later at this time"
+                    style={{ padding: '8px 10px', borderRadius: 6, border: `1px solid ${C.border}`, fontSize: 12, fontFamily: FONT, background: 'var(--c-cardBg)', color: C.text }} />
+                  {contactFilterTagIds.length > 0 && (
+                    <label style={{ fontSize: 11, color: C.textSecondary, display: 'flex', alignItems: 'center', gap: 4 }} title="Recipients are re-picked at send time, so new people in these categories get it too">
+                      <input type="checkbox" checked={scheduleByCategory} onChange={e => setScheduleByCategory(e.target.checked)} />
+                      Send to everyone in selected categories at that time
+                    </label>
+                  )}
+                  <button
+                    onClick={() => handleNewBroadcastSave('SCHEDULED')}
+                    disabled={isBroadcastFormInvalid() || !scheduleAt || newBroadcasting}
+                    style={{ padding: '10px 14px', borderRadius: 6, border: '1.5px solid #8b5cf6', background: 'var(--c-cardBg)', color: '#6d28d9', fontSize: 13, fontWeight: 700, fontFamily: FONT,
+                      cursor: (isBroadcastFormInvalid() || !scheduleAt) ? 'not-allowed' : 'pointer', opacity: (isBroadcastFormInvalid() || !scheduleAt) ? 0.5 : 1, display: 'flex', alignItems: 'center', gap: 6 }}
+                  ><Clock size={14} /> Schedule</button>
+                </div>
                 <button
                   onClick={() => handleNewBroadcastSave('DRAFT')}
                   disabled={isBroadcastFormInvalid()}
@@ -1421,6 +1456,8 @@ export default function BulkMessagePage({ onNavigate }) {
             </p>
           </div>
           {b && <StatusBadge status={b.status} />}
+          {b?.status === 'SCHEDULED' && b.scheduled_at && <span style={{ fontSize: 12, color: '#6d28d9', fontFamily: FONT }}>Sends {formatDate(b.scheduled_at)} {formatTime(b.scheduled_at)}</span>}
+          {b?.schedule_error && <span style={{ fontSize: 12, color: '#b91c1c', fontFamily: FONT }}>Schedule error: {b.schedule_error}</span>}
         </div>
         <div style={{ display: 'flex', gap: 8 }}>
         {metrics && metrics.totalFailed > 0 && (
