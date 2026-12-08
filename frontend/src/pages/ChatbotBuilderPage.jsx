@@ -406,10 +406,47 @@ function StatsModal({ chatbot, onClose }) {
   );
 }
 
+const openAutomation = (id) => { window.location.hash = `#/chatbot-builder/${id}`; };
+
 function AdStatsPanel() {
   const [days, setDays] = useState(30);
   const [data, setData] = useState(null);
-  useEffect(() => { api.chatbots.adStats(days).then(setData).catch(() => setData({ totals: { messages: 0, contacts: 0 }, ads: [] })); }, [days]);
+  const [busyAd, setBusyAd] = useState(null);
+  const [tagOpts, setTagOpts] = useState([]); // [{ id, name, group }]
+  const [catMsg, setCatMsg] = useState('');
+  const loadAds = () => api.chatbots.adStats(days).then(setData).catch(() => setData({ totals: { messages: 0, contacts: 0 }, ads: [] }));
+  useEffect(() => { loadAds(); }, [days]); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => {
+    Promise.all([api.tags.list().catch(() => []), api.categories.list().catch(() => [])]).then(([tgs, cats]) => {
+      const catName = Object.fromEntries((cats || []).map(c => [c.id, c.name]));
+      setTagOpts((tgs || []).map(t => ({ id: t.id, name: t.name, group: catName[t.category_id] || 'Other' })));
+    });
+  }, []);
+  const setCategory = async (a, tagId) => {
+    setBusyAd(a.ad_id); setCatMsg('');
+    try {
+      const r = await api.chatbots.setAdCategory(a.ad_id, tagId);
+      setCatMsg(tagId ? `Saved. ${r.tagged} customer(s) from this ad got "${r.category?.name}". New ones get it automatically.` : 'Category removed from this ad.');
+      loadAds();
+    } catch (e) { setCatMsg(e.message || 'Could not save'); }
+    finally { setBusyAd(null); }
+  };
+  const groups = [...new Set(tagOpts.map(t => t.group))];
+  // One click: a draft automation that answers only customers from this ad.
+  const createForAd = async (a) => {
+    setBusyAd(a.ad_id);
+    try {
+      const t = triggerNode('adClick', '', 'exact', {
+        title: `Trigger: Meta ad ${a.ad_id}`, sub: a.headline ? `From the ad "${a.headline}"` : `From ad ${a.ad_id}`,
+        adIds: String(a.ad_id), requireAdReferral: true,
+      });
+      const name = `Ad: ${a.headline || 'Ad'} (${String(a.ad_id).slice(-6)})`;
+      const created = await api.chatbots.create({ name, description: `Replies to customers who came from Meta ad ${a.ad_id}.`, status: 'draft', trigger_type: 'adClick', config: { nodes: [t], edges: [] } });
+      openAutomation(created.id);
+    } catch (e) {
+      alert(e.message || 'Could not create the automation');
+    } finally { setBusyAd(null); }
+  };
   if (!data) return null;
   return (
     <section aria-label="Meta ad leads" style={{ background: B.card, border: `1px solid ${B.cardBorder}`, borderRadius: 12, padding: '14px 16px', fontFamily: FONT, flex: 1, minHeight: 0, display: 'flex', flexDirection: 'column' }}>
@@ -431,10 +468,11 @@ function AdStatsPanel() {
           </div>
         ))}
       </div>
+      {catMsg && <div role="status" style={{ fontSize: 12, color: '#0F6E56', background: '#E1F5EE', borderRadius: 6, padding: '6px 10px', marginBottom: 8 }}>{catMsg}</div>}
       {data.ads.length === 0 ? <div style={{ fontSize: 12, color: B.t6, padding: '6px 2px' }}>No ad leads in this period.</div> : (
         <div data-scroll="ads" style={{ ...scrollBox('none'), resize: 'none', flex: 1, minHeight: 0 }}>
-        <table style={{ width: '100%', minWidth: 640, borderCollapse: 'collapse', fontSize: 12 }}>
-          <thead><tr style={{ color: B.t5, textAlign: 'left' }}>{['Ad', 'Ad ID', 'Customers', 'Messages', 'Last'].map(h => <th key={h} style={{ ...stickyTh, padding: '5px 6px', whiteSpace: 'nowrap' }}>{h}</th>)}</tr></thead>
+        <table style={{ width: '100%', minWidth: 900, borderCollapse: 'collapse', fontSize: 12 }}>
+          <thead><tr style={{ color: B.t5, textAlign: 'left' }}>{['Ad', 'Ad ID', 'Customers', 'Messages', 'Last', 'Category', 'Automation'].map(h => <th key={h} style={{ ...stickyTh, padding: '5px 6px', whiteSpace: 'nowrap' }}>{h}</th>)}</tr></thead>
           <tbody>{data.ads.map(a => (
             <tr key={a.ad_id} style={{ borderTop: `1px solid ${B.rowSep}` }}>
               <td style={{ padding: '5px 6px', color: B.t2 }}>{a.url ? <a href={a.url} target="_blank" rel="noreferrer">{a.headline || 'Ad'}</a> : (a.headline || 'Ad')}</td>
@@ -442,6 +480,41 @@ function AdStatsPanel() {
               <td style={{ padding: '5px 6px', fontWeight: 700 }}>{fmtN(a.contacts)}</td>
               <td style={{ padding: '5px 6px' }}>{fmtN(a.messages)}</td>
               <td style={{ padding: '5px 6px', color: B.t6 }}>{new Date(a.last_at).toLocaleString()}</td>
+              <td style={{ padding: '5px 6px' }}>
+                {a.ad_id === '—' ? <span style={{ color: B.t7 }}>—</span> : (
+                  <select aria-label={`Category for ad ${a.ad_id}`} value={a.category?.id || ''} disabled={busyAd === a.ad_id}
+                    onChange={e => setCategory(a, e.target.value)}
+                    style={{ border: `1.5px solid ${a.category ? B.accent : '#D5D5D0'}`, borderRadius: 6, padding: '3px 6px', fontSize: 12, fontFamily: FONT, maxWidth: 170,
+                      background: a.category ? B.accentBg : 'var(--c-cardBg)', color: B.t2, fontWeight: a.category ? 700 : 500 }}>
+                    <option value="">No category</option>
+                    {groups.map(g => (
+                      <optgroup key={g} label={g}>
+                        {tagOpts.filter(t => t.group === g).map(t => <option key={t.id} value={t.id}>{t.name}</option>)}
+                      </optgroup>
+                    ))}
+                  </select>
+                )}
+              </td>
+              <td style={{ padding: '5px 6px' }}>
+                {a.ad_id === '—' ? <span style={{ color: B.t7 }}>—</span>
+                  : (a.automations || []).length > 0 ? (
+                    <div style={{ display: 'flex', flexDirection: 'column', gap: 3 }}>
+                      {a.automations.map(b => {
+                        const st = STATUS_STYLES[b.status] || STATUS_STYLES.draft;
+                        return (
+                          <button key={b.id} onClick={() => openAutomation(b.id)} title="Open this automation" style={{ display: 'inline-flex', alignItems: 'center', gap: 6, border: 'none', background: 'none', padding: 0, cursor: 'pointer', fontFamily: FONT, fontSize: 12, fontWeight: 700, color: B.t2, textAlign: 'left' }}>
+                            <span style={{ width: 7, height: 7, borderRadius: 4, background: st.dot, flexShrink: 0 }} />{b.name}
+                            <span style={{ fontSize: 10.5, fontWeight: 700, color: st.color }}>{st.label}</span>
+                          </button>
+                        );
+                      })}
+                    </div>
+                  ) : (
+                    <button onClick={() => createForAd(a)} disabled={busyAd === a.ad_id} style={{ height: 26, padding: '0 9px', borderRadius: 6, border: `1.5px solid ${B.accent}`, background: B.accentBg, color: B.accent, cursor: 'pointer', fontSize: 11.5, fontWeight: 700, fontFamily: FONT, whiteSpace: 'nowrap', display: 'inline-flex', alignItems: 'center', gap: 4 }}>
+                      <Plus size={12} /> {busyAd === a.ad_id ? 'Creating…' : 'Create automation'}
+                    </button>
+                  )}
+              </td>
             </tr>))}</tbody>
         </table>
         </div>

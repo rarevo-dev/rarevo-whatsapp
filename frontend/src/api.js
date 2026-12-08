@@ -288,6 +288,7 @@ export const api = {
     statsAll: (days = 7) => req(`/chatbot-stats?days=${days}`),
     stats: (id, days = 30) => req(`/chatbots/${id}/stats?days=${days}`),
     adStats: (days = 30) => req(`/ad-stats?days=${days}`),
+    setAdCategory: (adId, tagId) => req('/ad-category', { method: 'PUT', body: JSON.stringify({ adId, tagId: tagId || null }) }),
     activity: (filter = 'all', limit = 50) => req(`/automation-activity?filter=${filter}&limit=${limit}`),
     executions: (id, { page = 1, limit = 20, status = 'all', startDate = '', endDate = '', messageStatus = 'all' } = {}) => {
       const qs = new URLSearchParams({ page: String(page), limit: String(limit) });

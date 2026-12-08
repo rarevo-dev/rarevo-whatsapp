@@ -913,7 +913,7 @@ export default function ChatWindow({ waNumber, contactNumber, onContactSaved }) 
                   fontFamily: FONT, border: `1px solid ${C.border}`, padding: '10px 12px',
                 }}>
                   <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 8 }}>
-                    <span style={{ fontSize: 12, fontWeight: 700, color: C.text, textTransform: 'uppercase', letterSpacing: 0.4 }}>Tags</span>
+                    <span style={{ fontSize: 12, fontWeight: 700, color: C.text, textTransform: 'uppercase', letterSpacing: 0.4 }}>Categories</span>
                     {headerSaving && <Loader2 size={14} color={C.textMuted} style={{ animation: 'spin 1s linear infinite' }} />}
                   </div>
                   {allTags.length === 0 ? (
@@ -923,7 +923,11 @@ export default function ChatWindow({ waNumber, contactNumber, onContactSaved }) 
                     if (catTags.length === 0) return null;
                     return (
                       <div key={cat.id} style={{ marginBottom: 10 }}>
-                        <div style={{ fontSize: 11, color: C.textMuted, marginBottom: 5, fontWeight: 600 }}>{cat.name}</div>
+                        <div style={{ fontSize: 11, color: C.textMuted, marginBottom: 5, fontWeight: 600 }}>
+                          {cat.name}
+                          {(() => { const cur = contactTags.find(t => t.category_id === cat.id); return cur && cur.addedAt
+                            ? <span style={{ fontWeight: 500 }}> · {cur.name} since {new Date(cur.addedAt).toLocaleDateString(undefined, { day: 'numeric', month: 'short' })}</span> : null; })()}
+                        </div>
                         <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6 }}>
                           {catTags.map(tag => {
                             const isSel = contactTags.some(t => t.id === tag.id);

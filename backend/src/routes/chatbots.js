@@ -254,10 +254,54 @@ router.get('/ad-stats', requireAction(['automations.view', 'campaigns.view']), a
     const { rows: [tot] } = await pool.query(
       `SELECT COUNT(*)::int AS messages, COUNT(DISTINCT contact_number)::int AS contacts
          FROM coexistence.ad_referrals WHERE created_at > NOW() - ($1::int * INTERVAL '1 day')`, [days]);
-    res.json({ days, totals: tot, ads });
+    // Which automations are set up for each ad (Meta ad trigger with that ad ID).
+    const { rows: bots } = await pool.query(`SELECT id, name, status, config FROM coexistence.chatbots ORDER BY id`);
+    const byAd = {};
+    for (const b of bots) {
+      const nodes = (b.config && Array.isArray(b.config.nodes)) ? b.config.nodes : [];
+      for (const n of nodes) {
+        if (n.type !== 'trigger' || n.triggerKind !== 'adClick') continue;
+        for (const id of String(n.adIds || '').split(/[,\s]+/).map(x => x.trim()).filter(Boolean)) {
+          (byAd[id] = byAd[id] || []).push({ id: Number(b.id), name: b.name, status: b.status });
+        }
+      }
+    }
+    const { rows: cats } = await pool.query(
+      `SELECT a.ad_id, t.id, t.name, t.color, c.name AS category_name FROM coexistence.ad_categories a
+         JOIN coexistence.tags t ON t.id = a.tag_id LEFT JOIN coexistence.categories c ON c.id = t.category_id`);
+    const catByAd = Object.fromEntries(cats.map(c => [c.ad_id, { id: c.id, name: c.name, color: c.color, categoryName: c.category_name }]));
+    res.json({ days, totals: tot, ads: ads.map(a => ({ ...a, automations: byAd[a.ad_id] || [], category: catByAd[a.ad_id] || null })) });
   } catch (err) {
     console.error('[chatbots] ad stats error:', err.message);
     res.status(500).json({ error: 'Failed to load ad stats' });
+  }
+});
+
+// PUT /ad-category { adId, tagId|null } — category given to everyone who comes from this ad.
+// Also tags the customers who already came from it.
+router.put('/ad-category', requireAction(['automations.edit', 'campaigns.create', 'settings.edit']), async (req, res) => {
+  try {
+    const adId = String(req.body?.adId || '').trim();
+    const tagId = req.body?.tagId ? String(req.body.tagId) : null;
+    if (!/^[\w-]{1,64}$/.test(adId)) return res.status(400).json({ error: 'Invalid ad ID' });
+    if (!tagId) {
+      await pool.query('DELETE FROM coexistence.ad_categories WHERE ad_id = $1', [adId]);
+      return res.json({ ok: true, category: null, tagged: 0 });
+    }
+    const { rows: t } = await pool.query('SELECT id, name, color, category_id FROM coexistence.tags WHERE id = $1', [tagId]);
+    if (!t[0]) return res.status(404).json({ error: 'Category not found' });
+    await pool.query(
+      `INSERT INTO coexistence.ad_categories (ad_id, tag_id) VALUES ($1,$2)
+       ON CONFLICT (business_id, ad_id) DO UPDATE SET tag_id = EXCLUDED.tag_id, updated_at = NOW()`, [adId, tagId]);
+    const { rows: people } = await pool.query(
+      'SELECT DISTINCT wa_number, contact_number FROM coexistence.ad_referrals WHERE source_id = $1', [adId]);
+    const CT = require('../services/contactTags');
+    let tagged = 0;
+    for (const p of people) { if ((await CT.applyTag(pool, p.wa_number, p.contact_number, t[0])).changed) tagged++; }
+    res.json({ ok: true, category: { id: t[0].id, name: t[0].name, color: t[0].color }, tagged });
+  } catch (err) {
+    console.error('[chatbots] ad-category error:', err.message);
+    res.status(500).json({ error: 'Failed to save the ad category' });
   }
 });
 

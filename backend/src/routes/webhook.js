@@ -536,6 +536,15 @@ router.post('/webhook/whatsapp', async (req, res) => {
             [r.wa_number, r.contact_number, r.message_id, r.referral.source_id, r.referral.source_type, r.referral.source_url,
              r.referral.headline, r.referral.body, r.referral.media_type, r.referral.ctwa_clid, r.message_body]);
         } catch (e) { console.error('[webhook] ad referral log failed:', e.message); }
+        // Category chosen for this ad (Automations → Meta ad leads): give it to the customer.
+        if (r.referral.source_id) {
+          try {
+            const { rows: m } = await pool.query(
+              `SELECT t.id, t.name, t.color, t.category_id FROM coexistence.ad_categories a
+                 JOIN coexistence.tags t ON t.id = a.tag_id WHERE a.ad_id = $1`, [String(r.referral.source_id)]);
+            if (m[0]) await require('../services/contactTags').applyTag(pool, r.wa_number, r.contact_number, m[0]);
+          } catch (e) { console.error('[webhook] ad category failed:', e.message); }
+        }
       }
 
       // Marketing categories: tag each incoming text with the category it matches

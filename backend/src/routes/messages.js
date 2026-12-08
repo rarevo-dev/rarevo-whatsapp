@@ -394,6 +394,10 @@ router.post('/contacts/save', requireAction(['customers.edit', 'chats.assign']),
       assignVal = (assignedUserId === null || assignedUserId === '') ? null : parseInt(assignedUserId, 10);
     }
 
+    // Remember when the contact got each category tag (kept for tags it already had).
+    const { rows: prevRows } = await pool.query(
+      'SELECT tags FROM coexistence.contacts WHERE wa_number = $1 AND contact_number = $2', [waNumber, contactNumber]);
+    const stampedTags = require('../services/contactTags').stampTags(prevRows[0] && prevRows[0].tags, tags || []);
     await pool.query(`
       INSERT INTO coexistence.contacts
         (wa_number, contact_number, name, tags, custom_fields, assigned_user_id, updated_at)
@@ -405,7 +409,7 @@ router.post('/contacts/save', requireAction(['customers.edit', 'chats.assign']),
         custom_fields = COALESCE($5::jsonb, coexistence.contacts.custom_fields),
         assigned_user_id = CASE WHEN $7::boolean THEN $6 ELSE coexistence.contacts.assigned_user_id END,
         updated_at = NOW()
-    `, [waNumber, contactNumber, cleanName, JSON.stringify(tags || []), cf, assignVal, setAssign]);
+    `, [waNumber, contactNumber, cleanName, JSON.stringify(stampedTags), cf, assignVal, setAssign]);
 
     res.json({ ok: true });
   } catch (err) {

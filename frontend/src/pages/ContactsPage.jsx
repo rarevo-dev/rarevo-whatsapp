@@ -673,6 +673,11 @@ export default function ContactsPage({ user, onNavigate }) {
                         return (
                           <td key={cat.id} style={{ padding: '12px 16px' }}>
                             {info ? <TagBadge tag={info} /> : <span style={{ color: C.textMuted, fontSize: 12 }}>—</span>}
+                            {info && tag.addedAt && (
+                              <div style={{ fontSize: 11, color: C.textMuted, marginTop: 3 }} title={new Date(tag.addedAt).toLocaleString()}>
+                                since {new Date(tag.addedAt).toLocaleDateString(undefined, { day: 'numeric', month: 'short' })}
+                              </div>
+                            )}
                           </td>
                         );
                       })}

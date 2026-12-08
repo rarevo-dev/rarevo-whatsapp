@@ -904,23 +904,10 @@ async function executeActionNode(client, executionId, node, context) {
         );
         if (tagRows.length === 0) { results.push({ ...base, status: 'error', error: `tag "${tagName}" not found` }); stepStatus = 'error'; continue; }
         const tag = tagRows[0];
-        const { rows: cur } = await client.query(
-          `SELECT tags FROM coexistence.contacts WHERE wa_number = $1 AND contact_number = $2`,
-          [waNumber, contactNumber]
-        );
-        const existing = (cur[0] && cur[0].tags) || [];
-        const already = existing.some(t => t && (t.id === tag.id || String(t.name || '').toLowerCase() === tag.name.toLowerCase()));
-        const newTags = already ? existing : [...existing, { id: tag.id, name: tag.name, color: tag.color, category_id: tag.category_id }];
-        // INSERT…ON CONFLICT — creates the row for brand-new chats with no
-        // saved contact yet; only the tags column is touched so name/fields
-        // on an existing row are preserved.
-        await client.query(
-          `INSERT INTO coexistence.contacts (wa_number, contact_number, tags, updated_at)
-           VALUES ($1, $2, $3::jsonb, NOW())
-           ON CONFLICT (wa_number, contact_number) DO UPDATE
-             SET tags = EXCLUDED.tags, updated_at = NOW()`,
-          [waNumber, contactNumber, JSON.stringify(newTags)]
-        );
+        // One tag per category (a new one replaces the old one in that category), dated.
+        // Creates the contact row for brand-new chats; only the tags column is touched.
+        const { tags: newTags, changed } = await require('../services/contactTags').applyTag(client, waNumber, contactNumber, tag);
+        const already = !changed;
         context.contact = context.contact || {};
         context.contact.tags = newTags;
         if (!already) contactMutated = true;
@@ -1525,6 +1512,9 @@ async function evaluateTriggers(messageRecord) {
     // 1. Meta ad (Click-to-WhatsApp): came from an ad (Meta `referral`), or the
     //    message contains the ad's prefilled text. Optional ad-ID filter.
     const referral = messageRecord.referral || null;
+    // An automation made for this exact ad wins over a general "any ad" one.
+    const hasAdIds = (n) => String(n.adIds || '').trim() !== '';
+    buckets.adClick.sort((x, y) => Number(hasAdIds(y.triggerNode)) - Number(hasAdIds(x.triggerNode)));
     for (const { automation, triggerNode } of buckets.adClick) {
       const adIds = String(triggerNode.adIds || '').split(/[,\s]+/).map(x => x.trim()).filter(Boolean);
       const fromAd = !!referral && (adIds.length === 0 || adIds.includes(String(referral.source_id || '')));
