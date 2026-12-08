@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useRef } from 'react';
 import { api } from './api.js';
 import { C, FONT } from './constants.js';
 import { useHashRoute } from './hooks/useHashRoute.js';
@@ -31,13 +31,14 @@ import BusinessesPage from './pages/BusinessesPage.jsx';
 import RecordsPage from './pages/RecordsPage.jsx';
 import TeamPage from './pages/TeamPage.jsx';
 import SupportPage from './pages/SupportPage.jsx';
+import SupportDeskPage from './pages/SupportDeskPage.jsx';
 import { getBusinessId, setBusinessId, onBusinessChange } from './tenant.js';
 
 const VALID_PAGES = new Set([
   'home', 'chatbot-builder', 'template-builder', 'chats', 'records',
   'contacts', 'pipelines', 'bulk-message', 'admin-settings', 'media-library', 'about',
   'ai-agent-builder', 'businesses', 'team', 'health', 'storage', 'business-storage', 'business-team', 'leads',
-  'follow-ups', 'marketing', 'reports', 'platform-reports', 'customer', 'support',
+  'follow-ups', 'marketing', 'reports', 'platform-reports', 'customer', 'support', 'support-desk',
 ]);
 
 // Pages that work without a selected business (platform level).
@@ -58,11 +59,12 @@ export default function App() {
 
   // What the user may do in the selected business (drives which sidebar pages show).
   const [bizActions, setBizActions] = useState(null);
+  const [bizRole, setBizRole] = useState(null);
   useEffect(() => {
-    if (!user || !businessId) { setBizActions(null); return; }
+    if (!user || !businessId) { setBizActions(null); setBizRole(null); return; }
     let cancelled = false;
     api.myPermissions()
-      .then(p => { if (!cancelled) setBizActions(Array.isArray(p?.actions) ? p.actions : null); })
+      .then(p => { if (!cancelled) { setBizActions(Array.isArray(p?.actions) ? p.actions : null); setBizRole(p?.role || null); } })
       .catch(() => { if (!cancelled) setBizActions(null); });
     return () => { cancelled = true; };
   }, [user, businessId]);
@@ -97,6 +99,15 @@ export default function App() {
   useEffect(() => {
     if (!routeParts[0]) replaceRoute(businessId ? 'home' : 'businesses');
   }, [routeParts, replaceRoute, businessId]);
+
+  // Support and sales team members start on their Support dashboard (once per
+  // business opened; Home stays reachable from the menu).
+  const deskLanded = useRef(null);
+  useEffect(() => {
+    if (!bizRole || !businessId || deskLanded.current === businessId) return;
+    deskLanded.current = businessId;
+    if (['support_agent', 'sales_agent'].includes(bizRole) && page === 'home') replaceRoute('support-desk');
+  }, [bizRole, businessId, page, replaceRoute]);
 
   // Page guard: non-admins can only reach pages granted to them (user.pages).
   // admin-settings is allowed if they have any admin-settings:* sub-page.
@@ -211,6 +222,7 @@ export default function App() {
       case 'platform-reports': return <ReportsPage mode="platform" user={user} onOpenBusiness={openBusiness} />;
       case 'follow-ups': return <FollowUpSequencePage user={user} bizActions={bizActions || []} />;
       case 'marketing': return <MarketingPage navigate={navigate} />;
+      case 'support-desk': return <SupportDeskPage user={user} />;
       case 'support': return <SupportPage user={user} bizActions={bizActions || []} />;
       case 'business-team': return <BusinessTeamPage user={user} bizActions={bizActions || []} />;
       case 'businesses': return <BusinessesPage user={user} onOpenBusiness={openBusiness} onNavigate={navigate} />;

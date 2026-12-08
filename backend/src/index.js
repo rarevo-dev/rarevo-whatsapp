@@ -211,6 +211,8 @@ app.use('/api', require('./routes/teamTools')); // quick replies, notes, office 
 app.use('/api', leadsRouter); // leads, imports, website forms
 const { router: followUpsRouter } = require('./routes/followUps');
 app.use('/api', followUpsRouter); // follow-up sequences
+const { router: supportDeskRouter } = require('./routes/supportDesk');
+app.use('/api', supportDeskRouter); // support team dashboard
 app.use('/api', require('./routes/marketing').router); // marketing: repeated messages, categories, ads, numbers
 
 // Error handler

@@ -11,6 +11,7 @@ import { api } from '../api.js';
 export const NAV_ITEMS = [
   // Work: day-to-day conversations and customers
   { id: 'home', label: 'Home', Icon: Home, need: ['dashboard.view'], group: 'Work' },
+  { id: 'support-desk', label: 'Support desk', Icon: Headset, need: ['chats.view', 'chats.reply'], group: 'Work' },
   { id: 'chats', label: 'Chats', Icon: MessageCircle, need: ['chats.view'], group: 'Work' },
   { id: 'contacts', label: 'Contacts', Icon: Users, need: ['customers.view'], group: 'Work' },
   { id: 'leads', label: 'Leads', Icon: Inbox, need: ['customers.view'], group: 'Work' },

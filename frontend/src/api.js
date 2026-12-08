@@ -35,6 +35,7 @@ export const api = {
   permissionCatalog: () => req('/permissions/catalog'),
   // What the signed-in user may do in the currently selected business.
   myPermissions: () => req('/me/permissions'),
+  supportDesk: () => req('/support-desk'),
   health: {
     overview: () => req('/health/overview'),
     issues: (businessId, { source = '', status = 'open', q = '' } = {}) =>
