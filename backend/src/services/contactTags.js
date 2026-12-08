@@ -34,4 +34,28 @@ async function applyTag(db, waNumber, contactNumber, tag) {
   return { tags, changed };
 }
 
-module.exports = { stampTags, withTag, applyTag };
+// Auto-set categories from what the customer wrote or the button they tapped.
+// Only tags marked "auto-set" (Settings → Tags) are used, and a category the
+// contact already has is never overwritten — the team's choice stays.
+async function autoTagFromMessage(db, record) {
+  const body = String(record.message_body || '').trim();
+  if (!body || !record.wa_number || !record.contact_number) return [];
+  const { rows: tags } = await db.query(
+    `SELECT t.id, t.name, t.color, t.category_id, t.keywords, c.name AS category_name
+       FROM coexistence.tags t LEFT JOIN coexistence.categories c ON c.id = t.category_id
+      WHERE t.auto_apply = TRUE`);
+  if (!tags.length) return [];
+  const { rows } = await db.query(
+    'SELECT tags FROM coexistence.contacts WHERE wa_number = $1 AND contact_number = $2', [record.wa_number, record.contact_number]);
+  const current = (rows[0] && rows[0].tags) || [];
+  const haveCats = new Set(current.map(t => String(t && t.category_id)));
+  const { suggestTags } = require('../routes/categories');
+  const picks = suggestTags(tags, [body], current).filter(s => !haveCats.has(String(s.category_id)));
+  const applied = [];
+  for (const p of picks) {
+    if ((await applyTag(db, record.wa_number, record.contact_number, p)).changed) applied.push(p.name);
+  }
+  return applied;
+}
+
+module.exports = { stampTags, withTag, applyTag, autoTagFromMessage };

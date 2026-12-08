@@ -162,6 +162,7 @@ function TagsTab({ categories, tags, onRefresh }) {
   const [color, setColor] = useState('#dc2626');
   const [categoryId, setCategoryId] = useState('');
   const [keywords, setKeywords] = useState('');
+  const [autoApply, setAutoApply] = useState(false);
   const [deleteModal, setDeleteModal] = useState({ open: false, id: null });
   const [filterCategoryId, setFilterCategoryId] = useState('');
 
@@ -184,6 +185,7 @@ function TagsTab({ categories, tags, onRefresh }) {
     setColor('#dc2626');
     setCategoryId('');
     setKeywords('');
+    setAutoApply(false);
     setShowAdd(true);
   };
 
@@ -193,6 +195,7 @@ function TagsTab({ categories, tags, onRefresh }) {
     setColor(tag.color);
     setCategoryId(tag.category_id);
     setKeywords((tag.keywords || []).join(', '));
+    setAutoApply(!!tag.auto_apply);
     setShowAdd(true);
   };
 
@@ -202,9 +205,9 @@ function TagsTab({ categories, tags, onRefresh }) {
     if (!categoryId) { alert('Please select a category'); return; }
     try {
       if (editingTag) {
-        await api.tags.update(editingTag.id, { name: trimmed, color, categoryId, keywords });
+        await api.tags.update(editingTag.id, { name: trimmed, color, categoryId, keywords, autoApply });
       } else {
-        await api.tags.create({ name: trimmed, color, categoryId, keywords });
+        await api.tags.create({ name: trimmed, color, categoryId, keywords, autoApply });
       }
       onRefresh();
       setShowAdd(false);
@@ -297,6 +300,7 @@ function TagsTab({ categories, tags, onRefresh }) {
                           border: '1px solid rgba(0,0,0,0.1)',
                         }} />
                         <span style={{ fontWeight: 600, color: C.text }}>{tag.name}</span>
+                        {tag.auto_apply && <span title={`Auto-set from: ${(tag.keywords || []).join(', ')}`} style={{ marginLeft: 6, fontSize: 10, fontWeight: 700, color: '#166534', background: '#DCFCE7', borderRadius: 4, padding: '1px 6px' }}>AUTO</span>}
                       </div>
                     </td>
                     <td style={{ padding: '12px 16px', color: C.textSecondary }}>{getCategoryName(tag.category_id)}</td>
@@ -398,6 +402,10 @@ function TagsTab({ categories, tags, onRefresh }) {
               <textarea value={keywords} onChange={e => setKeywords(e.target.value)} rows={2} placeholder="e.g. job, vacancy, intern, resume"
                 style={{ width: '100%', padding: '10px 12px', borderRadius: 6, border: `1px solid ${C.border}`, fontSize: 13, fontFamily: FONT, color: C.text, outline: 'none', boxSizing: 'border-box', resize: 'vertical' }} />
               <div style={{ marginTop: 4, fontSize: 11, color: C.textMuted }}>Separate with commas. When a customer's message has one of these words, Chats suggests this tag.</div>
+              <label style={{ display: 'flex', alignItems: 'flex-start', gap: 8, marginTop: 10, fontSize: 13, color: C.text, cursor: 'pointer' }}>
+                <input type="checkbox" checked={autoApply} onChange={e => setAutoApply(e.target.checked)} style={{ marginTop: 2 }} />
+                <span><b>Auto-set</b> — give this tag automatically when the customer writes one of these words or taps a button with it (e.g. "Bags"). Never replaces a category the contact already has.</span>
+              </label>
             </div>
 
             <div style={{ display: 'flex', gap: 8, justifyContent: 'flex-end' }}>

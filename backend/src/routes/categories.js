@@ -146,7 +146,7 @@ router.get('/tags/suggest', async (req, res) => {
 router.get('/tags', async (req, res) => {
   try {
     const { rows } = await pool.query(
-      `SELECT t.id, t.name, t.color, t.category_id, t.keywords, t.created_at, t.updated_at,
+      `SELECT t.id, t.name, t.color, t.category_id, t.keywords, t.auto_apply, t.created_at, t.updated_at,
               c.name as category_name
        FROM coexistence.tags t
        LEFT JOIN coexistence.categories c ON c.id = t.category_id
@@ -172,10 +172,10 @@ router.post('/tags', requireAction(['settings.edit', 'chats.assign']), async (re
     }
     const id = genId('tag');
     const { rows } = await pool.query(
-      `INSERT INTO coexistence.tags (id, name, color, category_id, keywords)
-       VALUES ($1, $2, $3, $4, $5)
-       RETURNING id, name, color, category_id, keywords, created_at, updated_at`,
-      [id, name.trim(), color || '#dc2626', categoryId, keywords || []]
+      `INSERT INTO coexistence.tags (id, name, color, category_id, keywords, auto_apply)
+       VALUES ($1, $2, $3, $4, $5, $6)
+       RETURNING id, name, color, category_id, keywords, auto_apply, created_at, updated_at`,
+      [id, name.trim(), color || '#dc2626', categoryId, keywords || [], req.body.autoApply === true]
     );
     res.status(201).json(rows[0]);
   } catch (err) {
@@ -194,10 +194,10 @@ router.put('/tags/:id', requireAction(['settings.edit', 'chats.assign']), async 
     }
     const { rows } = await pool.query(
       `UPDATE coexistence.tags
-       SET name = $1, color = $2, category_id = $3, keywords = COALESCE($5, keywords), updated_at = NOW()
+       SET name = $1, color = $2, category_id = $3, keywords = COALESCE($5, keywords), auto_apply = COALESCE($6, auto_apply), updated_at = NOW()
        WHERE id = $4
-       RETURNING id, name, color, category_id, keywords, created_at, updated_at`,
-      [name.trim(), color || '#dc2626', categoryId, id, cleanKeywords(req.body.keywords)]
+       RETURNING id, name, color, category_id, keywords, auto_apply, created_at, updated_at`,
+      [name.trim(), color || '#dc2626', categoryId, id, cleanKeywords(req.body.keywords), typeof req.body.autoApply === 'boolean' ? req.body.autoApply : null]
     );
     if (rows.length === 0) return res.status(404).json({ error: 'Tag not found' });
     res.json(rows[0]);

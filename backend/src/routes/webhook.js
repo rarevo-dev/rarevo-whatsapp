@@ -553,6 +553,11 @@ router.post('/webhook/whatsapp', async (req, res) => {
       for (const r of allRecords) {
         if (r.direction !== 'incoming' || r.isDuplicate || ['status', 'reaction'].includes(r.message_type) || !r.message_body) continue;
         try { await require('../services/categoryStore').tagMessage(r); } catch (e) { console.error('[webhook] category tag failed:', e.message); }
+        // Contact category from the customer's words / tapped button (tags marked auto-set).
+        try {
+          const got = await require('../services/contactTags').autoTagFromMessage(pool, r);
+          if (got.length) console.log(`[webhook] auto category ${got.join(', ')} for ${r.contact_number}`);
+        } catch (e) { console.error('[webhook] auto category failed:', e.message); }
       }
 
       if (!automationsEnabled) {
