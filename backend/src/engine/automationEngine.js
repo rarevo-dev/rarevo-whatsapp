@@ -83,6 +83,9 @@ function resolveVariables(text, context) {
     first_name: displayName.split(' ')[0] || '',
     contact_number: contact.contact_number || context.contact_number || '',
     phone: contact.contact_number || context.contact_number || '',
+    // The customer's latest message — after a "wait for reply" step this is their answer.
+    reply: context.message_body || '',
+    message: context.message_body || '',
   };
   // Map field id -> name so DB-loaded custom_fields (keyed by id, e.g. cf-city)
   // can be referenced by their normalized field name (e.g. {{city}}).
