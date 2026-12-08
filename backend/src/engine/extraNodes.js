@@ -6,7 +6,7 @@ const net = require('net');
 const pool = require('../db');
 
 // ── Validation ────────────────────────────────────────────────────────────
-const KNOWN = new Set(['trigger', 'message', 'condition', 'delay', 'action', 'api', 'handoff', 'ai', 'subflow']);
+const KNOWN = new Set(['trigger', 'message', 'condition', 'delay', 'action', 'api', 'handoff', 'ai', 'subflow', 'choice', 'sheet']);
 /** Returns { errors: [{nodeId, message}], warnings: [...] } */
 function validateWorkflow(config, { automationId, otherIds = [] } = {}) {
   const errors = []; const warnings = [];
@@ -38,6 +38,17 @@ function validateWorkflow(config, { automationId, otherIds = [] } = {}) {
       if (!fid) errors.push({ nodeId: n.id, message: `"${label}": choose the automation to run.` });
       else if (automationId && fid === String(automationId)) errors.push({ nodeId: n.id, message: `"${label}": an automation cannot run itself.` });
       else if (otherIds.length && !otherIds.map(String).includes(fid)) errors.push({ nodeId: n.id, message: `"${label}": the selected automation no longer exists.` });
+    }
+    if (n.type === 'choice') {
+      const opts = choiceOptions(n);
+      if (!String(n.question || '').trim()) errors.push({ nodeId: n.id, message: `"${label}": type the question.` });
+      if (opts.length < 2) errors.push({ nodeId: n.id, message: `"${label}": add at least 2 options.` });
+      if (opts.length > 10) errors.push({ nodeId: n.id, message: `"${label}": at most 10 options.` });
+      opts.forEach((o, i) => { if (!edges.some(e => e.from === n.id && e.fromHandle === `opt_${o.id}`)) warnings.push({ nodeId: n.id, message: `"${label}": option ${i + 1} (${o.title}) is not connected.` }); });
+    }
+    if (n.type === 'sheet') {
+      if (!n.googleAccountId || !n.spreadsheetId || !n.sheetName) errors.push({ nodeId: n.id, message: `"${label}": choose the Google account, sheet and tab.` });
+      if (!(n.columns || []).some(c => String(c || '').trim())) errors.push({ nodeId: n.id, message: `"${label}": add at least one column.` });
     }
     if (n.type === 'action' && !(n.actions || []).length) warnings.push({ nodeId: n.id, message: `"${label}": no actions configured.` });
   }
@@ -279,4 +290,80 @@ async function executeSubflowNode(client, executionId, node, context, { logStep,
     status === 'error' ? 'error' : 'success', status === 'error' ? `Sub-flow "${sub.name}" failed` : null);
 }
 
-module.exports = { validateWorkflow, executeAPINode, executeHandoffNode, executeAINode, executeDelayNode, executeSubflowNode, computeResumeAt, privateIp, assertPublicUrl };
+// ── Choice (ask a question with options 1..10, branch on the answer) ──────
+function choiceOptions(node) {
+  return (Array.isArray(node.options) ? node.options : [])
+    .map((o, i) => ({ id: String((o && o.id) || `o${i + 1}`), title: String((o && o.title) || '').trim() }))
+    .filter(o => o.title);
+}
+// Which option did the customer pick? Accepts a button/list tap (its title), the
+// number ("4", "4.", "option 4", "4️⃣"), or the option's words typed out.
+function matchChoice(options, text) {
+  const t = String(text || '').toLowerCase().replace(/️|⃣/g, '').trim();
+  if (!t) return null;
+  const norm = (x) => x.toLowerCase().replace(/[^\p{L}\p{N}]+/gu, ' ').trim();
+  const nt = norm(t);
+  const exact = options.find(o => norm(o.title) === nt);
+  if (exact) return exact;
+  const num = nt.match(/^(?:option |no |number )?(\d{1,2})$/);
+  if (num) return options[parseInt(num[1], 10) - 1] || null;
+  const inside = options.filter(o => norm(o.title).length >= 3 && (` ${nt} `).includes(` ${norm(o.title)} `));
+  return inside.length === 1 ? inside[0] : null;
+}
+async function executeChoiceNode(client, executionId, node, context, { executeMessageNode }) {
+  const opts = choiceOptions(node).slice(0, 10);
+  if (opts.length === 0) throw new Error('Choice: no options');
+  const question = String(node.question || '').trim();
+  const style = node.showAs || 'auto';
+  let msg;
+  if (style === 'text') {
+    msg = { directType: 'text', directData: { body: `${question}\n\n${opts.map((o, i) => `${i + 1}. ${o.title}`).join('\n')}\n\nReply with the number.` } };
+  } else if ((style === 'buttons' || style === 'auto') && opts.length <= 3) {
+    msg = { directType: 'quick_reply', directData: { body: question, buttons: opts.map(o => ({ id: o.id, title: o.title.slice(0, 20) })) } };
+  } else {
+    msg = { directType: 'list', directData: { body: question, button_text: String(node.menuLabel || 'Choose').slice(0, 20),
+      sections: [{ title: 'Options', rows: opts.map(o => ({ id: o.id, title: o.title.slice(0, 24) })) }] } };
+  }
+  return executeMessageNode(client, executionId, { ...node, type: 'message', messageMode: 'direct', ...msg,
+    waitForReply: true, waitTimeoutHours: node.waitTimeoutHours || 24 }, context);
+}
+// Called on the customer's reply to a Choice. Returns the edge handle to follow,
+// or 'again' to ask once more (wrong answer, up to 2 times), or 'other'.
+function resolveChoiceReply(node, context) {
+  const opts = choiceOptions(node);
+  const pick = matchChoice(opts, context.message_body);
+  context.vars = context.vars || {};
+  const triesKey = `__choice_tries_${node.id}`;
+  if (pick) {
+    const n = opts.indexOf(pick) + 1;
+    context.vars.choice = pick.title; context.vars.choice_number = String(n);
+    const key = String(node.saveAs || '').replace(/[^a-z0-9_]/gi, '_').toLowerCase();
+    if (key) context.vars[key] = pick.title;
+    delete context.vars[triesKey];
+    return { handle: `opt_${pick.id}`, pick, number: n };
+  }
+  const tries = parseInt(context.vars[triesKey] || '0', 10);
+  if (node.askAgain !== false && tries < 2) { context.vars[triesKey] = String(tries + 1); return { handle: 'again' }; }
+  delete context.vars[triesKey];
+  return { handle: 'other' };
+}
+
+// ── Google Sheet: add one row ─────────────────────────────────────────────
+async function executeSheetNode(client, executionId, node, context, { logStep, resolveVariables }) {
+  const values = (node.columns || []).map(c => resolveVariables(String(c == null ? '' : c), context));
+  const input = { spreadsheet: node.spreadsheetName || node.spreadsheetId, tab: node.sheetName, values };
+  try {
+    if (!node.googleAccountId || !node.spreadsheetId || !node.sheetName) throw new Error('Google sheet not chosen');
+    const googleSheets = require('../services/googleSheets');
+    const out = await googleSheets.append({ credentialId: node.googleAccountId, spreadsheetId: node.spreadsheetId, sheetName: node.sheetName, args: { values } });
+    const step = await logStep(client, executionId, node, input, { ok: true, updatedRange: out && (out.updatedRange || out.range) }, 'success');
+    step.__branch = 'success';
+    return step;
+  } catch (err) {
+    const step = await logStep(client, executionId, node, input, { ok: false }, 'error', `Google Sheet: ${err.message}`);
+    step.__branch = 'error';
+    return step; // the flow carries on (or follows a drawn "error" connection)
+  }
+}
+
+module.exports = { matchChoice, choiceOptions, executeChoiceNode, resolveChoiceReply, executeSheetNode, validateWorkflow, executeAPINode, executeHandoffNode, executeAINode, executeDelayNode, executeSubflowNode, computeResumeAt, privateIp, assertPublicUrl };

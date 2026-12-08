@@ -86,6 +86,7 @@ function resolveVariables(text, context) {
     // The customer's latest message — after a "wait for reply" step this is their answer.
     reply: context.message_body || '',
     message: context.message_body || '',
+    date: new Date().toLocaleString('en-IN', { timeZone: process.env.TZ || 'Asia/Kolkata' }),
   };
   // Map field id -> name so DB-loaded custom_fields (keyed by id, e.g. cf-city)
   // can be referenced by their normalized field name (e.g. {{city}}).
@@ -811,7 +812,7 @@ async function executeConditionNode(client, executionId, node, context) {
 }
 
 const X = require('./extraNodes');
-const H = () => ({ logStep, resolveVariables, executeAutomation });
+const H = () => ({ logStep, resolveVariables, executeAutomation, executeMessageNode });
 async function executeDelayNode(client, executionId, node, context) { return X.executeDelayNode(client, executionId, node, context, H()); }
 
 // Action kinds that don't have a real side-effect handler in this build.
@@ -1048,6 +1049,8 @@ const NODE_HANDLERS = {
   handoff: executeHandoffNode,
   ai: executeAINode,
   subflow: executeSubflowNode,
+  choice: (client, executionId, node, context) => X.executeChoiceNode(client, executionId, node, context, H()),
+  sheet: (client, executionId, node, context) => X.executeSheetNode(client, executionId, node, context, H()),
 };
 
 // ─── Graph Walker ────────────────────────────────────────────────────
@@ -1270,10 +1273,23 @@ async function resumeAutomation(client, executionId, record) {
     return null;
   }
   // Resume at the child of the paused node (a Message node with waitForReply).
-  const nextEdges = edges.filter(e =>
+  let nextEdges = edges.filter(e =>
     e.from === execRow.awaiting_node_id && (!e.fromHandle || e.fromHandle === 'default')
   );
   let startNodeId = nextEdges.length > 0 ? nextEdges[0].to : null;
+  // A Choice: follow the exit of the option the customer picked.
+  if (pausedNode.type === 'choice' && record.message_type !== 'resume') {
+    const r = X.resolveChoiceReply(pausedNode, context);
+    if (r.handle === 'again') startNodeId = pausedNode.id; // ask the same question again
+    else {
+      const ex = edges.find(e => e.from === pausedNode.id && e.fromHandle === r.handle);
+      startNodeId = ex ? ex.to : null;
+    }
+    try {
+      await logStep(client, executionId, { ...pausedNode, title: `${pausedNode.title || 'Choice'} — answer` },
+        { reply: context.message_body }, r.pick ? { picked: r.pick.title, number: r.number } : { picked: null, next: r.handle === 'again' ? 'asked again' : 'other answer' }, 'success');
+    } catch (e) { /* log only */ }
+  }
   if (!startNodeId) {
     // Paused with nothing downstream — just close it out
     await client.query(

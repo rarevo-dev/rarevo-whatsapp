@@ -483,13 +483,19 @@ const NT = {
   handoff: { bg:"#FDF0F0", border:"#E0B8B8", color:"#B04040", accent:"#A32D2D", label:"HUMAN HANDOFF", icon:IC.agent },
   ai:      { bg:"#F8F0F0", border:"#D0B0B0", color:"#8B3A3A", accent:"#A32D2D", label:"AI",            icon:IC.ai },
   subflow: { bg:"#F0E8E8", border:"#C0A0A0", color:"#6A2A2A", accent:"#791F1F", label:"SUB-FLOW",      icon:IC.flow },
+  choice:  { bg:"#FFF7ED", border:"#F0C9A0", color:"#9A4A12", accent:"#B45309", label:"CHOICE 1-2-3",  icon:IC.branch },
+  sheet:   { bg:"#EEF8F1", border:"#A8D5B5", color:"#1E6B3A", accent:"#15803D", label:"GOOGLE SHEET",  icon:IC.tpl },
 };
+// Options of a Choice block, each with a stable id (its exit is "opt_<id>").
+export const choiceOpts = (n) => (Array.isArray(n.options) ? n.options : []).filter(o => o && String(o.title || "").trim());
+const choiceHandles = (n) => [...choiceOpts(n).map(o => `opt_${o.id}`), "other"];
 
 const NODE_W = 240;
 export const nodeH = (n) => {
   if (n.type === "action") return Math.max(96, 44 + (n.actions?.length||0) * 54);
   if (n.type === "condition") return 118;
   if (n.type === "message") return 102;
+  if (n.type === "choice") return 110;
   return 96;
 };
 
@@ -527,7 +533,13 @@ export const getTriggerDisplay = (n) => {
   return { title: n.title, sub: n.sub };
 };
 
+const CHOICE_DEFAULTS = () => ({ question: "What are you looking for?", showAs: "auto", menuLabel: "Choose", saveAs: "",
+  options: [{ id: "o1", title: "Option 1" }, { id: "o2", title: "Option 2" }, { id: "o3", title: "Option 3" }] });
+const SHEET_DEFAULTS = () => ({ googleAccountId: "", spreadsheetId: "", spreadsheetName: "", sheetName: "",
+  columns: ["{{date}}", "{{name}}", "{{phone}}", "{{choice}}"] });
+
 export const outputHandlesOf = (n) => {
+  if (n.type === "choice") return choiceHandles(n);
   if (n.type === "condition") return ["yes","no"];
   if (n.type === "api") return ["success","error"];
   if (n.type === "message" && n.messageMode === "direct") {
@@ -546,6 +558,10 @@ export const outputHandlesOf = (n) => {
 export const handlePos = (n, kind, which="default") => {
   const h = nodeH(n);
   if (kind === "input") return { x: n.x + NODE_W/2, y: n.y };
+  if (n.type === "choice") {
+    const hs = choiceHandles(n); const idx = Math.max(0, hs.indexOf(which));
+    return { x: n.x + ((idx + 1) * NODE_W) / (hs.length + 1), y: n.y + h };
+  }
   const dd = n.directData || {};
   if (n.type === "message" && n.messageMode === "direct") {
     if (n.directType === "quick_reply" && Array.isArray(dd.buttons) && dd.buttons.length > 0 && typeof which === "string" && which.startsWith("btn:")) {
@@ -616,6 +632,8 @@ export const makeNode = (type, x, y, id, templates) => {
     handoff:    { title:"Human handoff", sub:"Assign to team member" },
     ai:         { title:"AI step", sub:"Let AI generate a response" },
     subflow:    { title:"Sub-flow", sub:"Run another automation" },
+    choice:     { title:"Ask: pick an option", sub:"Customer taps or types 1, 2, 3…" },
+    sheet:      { title:"Save to Google Sheet", sub:"Add the answers as a new row" },
   }[type] || { title: type, sub: "" };
   const base = { id, type, x, y, title: defs.title, sub: defs.sub };
   if (type === "trigger") return { ...base, triggerKind: "keyword", keyword: "", matchType: "exact", caseSensitive: false };
@@ -627,6 +645,8 @@ export const makeNode = (type, x, y, id, templates) => {
   if (type === "handoff") return { ...base, assignMode: "first_accept", assigned: [], priority: "high", slaValue: "15", slaUnit: "minutes", internalNote: "", notify: { wa:true, email:true, task:false } };
   if (type === "ai") return { ...base, aiTask: "lead_qualification", aiGoal: "", aiContext: "", aiSaveTo: "ai_answer", aiFallback: "continue" };
   if (type === "subflow") return { ...base, flowId: "", waitMode: "await" };
+  if (type === "choice") return { ...base, ...CHOICE_DEFAULTS() };
+  if (type === "sheet") return { ...base, ...SHEET_DEFAULTS() };
   return base;
 };
 
@@ -896,6 +916,7 @@ const FlowNode = ({ n, selected, onSelect, onStartDrag, onStartConnect, whatsapp
       {/* Output handles */}
       {outputHandlesOf(n).map(h => {
         const sidePos = { bottom:-6, left:`${(()=>{
+              if(n.type==="choice"){ const hs=choiceHandles(n); return ((Math.max(0,hs.indexOf(h))+1)*100)/(hs.length+1); }
               if(h==="yes"||h==="success")return 33.3;
               if(h==="no"||h==="error")return 66.7;
               if(typeof h==="string" && h.startsWith("btn:")){
@@ -918,7 +939,8 @@ const FlowNode = ({ n, selected, onSelect, onStartDrag, onStartConnect, whatsapp
         const labelPos = isBtnHandle
             ? { top:16, left:"50%", transform:"translateX(-50%)" }
             : { top:-16, left:"50%", transform:"translateX(-50%)" };
-        let labelText = h === "yes" ? "Yes"
+        let labelText = n.type === "choice" ? (h === "other" ? "Other" : String(choiceHandles(n).indexOf(h) + 1))
+          : h === "yes" ? "Yes"
           : h === "no" ? "No"
           : h === "success" ? "Success"
           : h === "error" ? "Error"
@@ -1124,6 +1146,8 @@ const BLOCK_GROUPS = [
   { title:"Logic", color:C.orange, items:[
     { name:"Condition",   type:"condition", icon:IC.branch, desc:"If / else branch",
       defaults:{ matchMode:"all", rules:[], summary:"Branch the flow based on contact data" } },
+    { name:"Ask: Pick an Option", type:"choice", icon:IC.branch, desc:"Options 1-2-3…, a path for each answer",
+      defaults:{ ...CHOICE_DEFAULTS(), title:"Ask: pick an option", sub:"Customer taps or types 1, 2, 3…" } },
     { name:"Smart Delay", type:"delay",     icon:IC.clock,  desc:"Wait minutes/hours/days",
       defaults:{ delayMode:"duration", waitValue:"10", waitUnit:"minutes", useContactTz:false, summary:"Pause the flow before continuing" } },
   ]},
@@ -1142,6 +1166,8 @@ const BLOCK_GROUPS = [
       defaults:{ actions:[{ kind:"End Sequence", value:"" }], summary:"Stop follow-up sequences" } },
   ]},
   { title:"API & Integrations", color:C.teal || C.blue, items:[
+    { name:"Save to Google Sheet", type:"sheet", icon:IC.tpl, desc:"Add the customer's answers as a row",
+      defaults:{ ...SHEET_DEFAULTS(), title:"Save to Google Sheet", sub:"Add the answers as a new row" } },
     { name:"API Request", type:"api", icon:IC.api || IC.cog, desc:"Call your system; branch on success/error",
       defaults:{ method:"GET", apiUrl:"", headers:{}, body:"", saveAs:"api", retries:1, timeoutMs:10000, onError:"continue" } },
   ]},
@@ -1264,6 +1290,132 @@ const TemplatePreview = ({ template }) => {
   );
 };
 
+
+/* Choice block: the question, its options (each gets its own exit on the canvas). */
+const ChoicePanel = ({ node, onUpdateNode, footer }) => {
+  const opts = Array.isArray(node.options) ? node.options : [];
+  const set = (patch) => onUpdateNode(node.id, patch);
+  const setOpt = (i, title) => set({ options: opts.map((o, j) => j === i ? { ...o, title } : o) });
+  const addOpt = () => {
+    let k = opts.length + 1; const ids = new Set(opts.map(o => o.id));
+    while (ids.has(`o${k}`)) k++;
+    set({ options: [...opts, { id: `o${k}`, title: `Option ${opts.length + 1}` }] });
+  };
+  const n = opts.filter(o => String(o.title || "").trim()).length;
+  const style = node.showAs || "auto";
+  const shown = style === "text" ? "numbered text (1, 2, 3…)" : (style !== "list" && n <= 3) ? "buttons" : "a menu list";
+  const tooLong = style === "buttons" && n > 3;
+  return (<>
+    <Field label="Question" hint="Use {{name}} to add the customer's name.">
+      <Textarea rows={3} value={node.question || ""} onChange={e => set({ question: e.target.value })} placeholder="What are you looking for?"/>
+    </Field>
+    <Field label={`Options (${opts.length}/10)`} hint="Each option gets its own exit — connect it to the next messages. The customer can tap it or type its number.">
+      <div style={{ display:"flex", flexDirection:"column", gap:5 }}>
+        {opts.map((o, i) => (
+          <div key={o.id} style={{ display:"flex", gap:6, alignItems:"center" }}>
+            <span style={{ width:20, fontSize:12, fontWeight:700, color:C.muted, textAlign:"right" }}>{i + 1}.</span>
+            <Input value={o.title || ""} maxLength={style === "text" ? 60 : 24} onChange={e => setOpt(i, e.target.value)} placeholder={`Option ${i + 1}`}/>
+            <Btn kind="ghost" size="sm" icon={IC.trash(11)} title="Remove option" disabled={opts.length <= 2} onClick={() => set({ options: opts.filter((_, j) => j !== i) })}/>
+          </div>
+        ))}
+        {opts.length < 10 && <Btn kind="ghost" size="sm" icon={IC.plus(11)} onClick={addOpt} style={{ alignSelf:"flex-start" }}>Add option</Btn>}
+      </div>
+    </Field>
+    <Field label="Show options as" hint={`Will be sent as ${shown}. WhatsApp allows 3 buttons; 4–10 options go in a menu list.`}>
+      <Select value={style} onChange={e => set({ showAs: e.target.value })}>
+        <option value="auto">Automatic (buttons up to 3, else menu)</option>
+        <option value="buttons">Buttons (max 3)</option>
+        <option value="list">Menu list (up to 10)</option>
+        <option value="text">Numbered text — customer types 1, 2, 3…</option>
+      </Select>
+    </Field>
+    {tooLong && <Alert kind="warn">Buttons allow only 3 options — this will be sent as a menu list.</Alert>}
+    {(style === "list" || (style === "auto" && n > 3) || tooLong) && (
+      <Field label="Menu button text"><Input value={node.menuLabel || ""} maxLength={20} onChange={e => set({ menuLabel: e.target.value })} placeholder="Choose"/></Field>
+    )}
+    <Field label="Save answer as (optional)" hint="The picked option is always available as {{choice}}. Give it a name to keep it too, e.g. interest → {{interest}}.">
+      <Input value={node.saveAs || ""} onChange={e => set({ saveAs: e.target.value.replace(/[^a-zA-Z0-9_]/g, "_").toLowerCase() })} placeholder="interest" style={{ fontFamily:"'DM Mono'" }}/>
+    </Field>
+    <Field label="Wrong answer">
+      <label style={{ display:"flex", gap:8, alignItems:"center", fontSize:12, color:C.text2 }}>
+        <input type="checkbox" checked={node.askAgain !== false} onChange={e => set({ askAgain: e.target.checked })}/>
+        Ask again (up to 2 times), then use the "Other" exit
+      </label>
+    </Field>
+    <Alert kind="info">The flow waits for the customer's answer (up to 24 hours), then follows the exit of the option they picked.</Alert>
+    {footer}
+  </>);
+};
+
+/* Google Sheet block: pick a connected Google account, spreadsheet and tab; one value per column. */
+const SheetPanel = ({ node, onUpdateNode, contactFields = [], footer }) => {
+  const set = (patch) => onUpdateNode(node.id, patch);
+  const [accounts, setAccounts] = useState(null);
+  const [files, setFiles] = useState([]);
+  const [tabs, setTabs] = useState([]);
+  const [err, setErr] = useState("");
+  const cols = Array.isArray(node.columns) ? node.columns : [];
+  useEffect(() => { api.googleIntegrations.list().then(setAccounts).catch(e => { setAccounts([]); setErr(e.message); }); }, []);
+  useEffect(() => {
+    setFiles([]); if (!node.googleAccountId) return;
+    api.googleIntegrations.listSpreadsheets(node.googleAccountId).then(setFiles).catch(e => setErr(e.message));
+  }, [node.googleAccountId]);
+  useEffect(() => {
+    setTabs([]); if (!node.googleAccountId || !node.spreadsheetId) return;
+    api.googleIntegrations.listTabs(node.googleAccountId, node.spreadsheetId).then(setTabs).catch(e => setErr(e.message));
+  }, [node.googleAccountId, node.spreadsheetId]);
+  const connect = async () => {
+    try { const { authUrl } = await api.googleIntegrations.authorize(); if (authUrl) window.location.href = authUrl; }
+    catch (e) { setErr(e.message); }
+  };
+  const vars = ["{{date}}", "{{name}}", "{{phone}}", "{{choice}}", "{{reply}}",
+    ...contactFields.map(f => `{{${String(f.name || "").trim().toLowerCase().replace(/[^a-z0-9]+/g, "_").replace(/^_|_$/g, "")}}}`).filter(v => v !== "{{}}")];
+  const letter = (i) => String.fromCharCode(65 + i);
+  return (<>
+    {err && <Alert kind="warn">{err}</Alert>}
+    <Field label="Google account">
+      {accounts && accounts.length === 0 ? (
+        <Btn kind="primary" size="sm" onClick={connect}>Connect Google account</Btn>
+      ) : (
+        <Select value={String(node.googleAccountId || "")} onChange={e => set({ googleAccountId: e.target.value ? Number(e.target.value) : "", spreadsheetId: "", spreadsheetName: "", sheetName: "" })} placeholder={accounts ? "Choose account…" : "Loading…"}>
+          {(accounts || []).map(a => <option key={a.id} value={String(a.id)}>{a.accountLabel || `Google account ${a.id}`}</option>)}
+        </Select>
+      )}
+    </Field>
+    {node.googleAccountId ? (
+      <Field label="Spreadsheet" hint="Make the sheet in Google Sheets first, with a header row (Date, Name, Phone…).">
+        <Select value={node.spreadsheetId || ""} onChange={e => { const f = files.find(x => x.id === e.target.value); set({ spreadsheetId: e.target.value, spreadsheetName: f ? f.name : "", sheetName: "" }); }} placeholder="Choose spreadsheet…">
+          {files.map(f => <option key={f.id} value={f.id}>{f.name}</option>)}
+        </Select>
+      </Field>
+    ) : null}
+    {node.spreadsheetId ? (
+      <Field label="Tab">
+        <Select value={node.sheetName || ""} onChange={e => set({ sheetName: e.target.value })} placeholder="Choose tab…">
+          {tabs.map(t => <option key={t.title} value={t.title}>{t.title}</option>)}
+        </Select>
+      </Field>
+    ) : null}
+    <Field label="Columns" hint="What goes in each column of the new row. Type text or pick a value.">
+      <div style={{ display:"flex", flexDirection:"column", gap:5 }}>
+        {cols.map((c, i) => (
+          <div key={i} style={{ display:"flex", gap:6, alignItems:"center" }}>
+            <span style={{ width:18, fontSize:11, fontWeight:700, color:C.muted, fontFamily:"'DM Mono'" }}>{letter(i)}</span>
+            <Input value={c} onChange={e => set({ columns: cols.map((x, j) => j === i ? e.target.value : x) })} style={{ fontFamily:"'DM Mono'", fontSize:11 }}/>
+            <select value="" onChange={e => e.target.value && set({ columns: cols.map((x, j) => j === i ? e.target.value : x) })} title="Pick a value" style={{ width:28, fontSize:11, border:`1.5px solid ${C.inputBorder}`, borderRadius:6, background:"#fff" }}>
+              <option value="">+</option>
+              {vars.map(v => <option key={v} value={v}>{v}</option>)}
+            </select>
+            <Btn kind="ghost" size="sm" icon={IC.trash(11)} title="Remove column" onClick={() => set({ columns: cols.filter((_, j) => j !== i) })}/>
+          </div>
+        ))}
+        {cols.length < 26 && <Btn kind="ghost" size="sm" icon={IC.plus(11)} onClick={() => set({ columns: [...cols, ""] })} style={{ alignSelf:"flex-start" }}>Add column</Btn>}
+      </div>
+    </Field>
+    <Alert kind="info">Each time a customer reaches this step, one new row is added. If Google fails, the flow still continues (see Logs).</Alert>
+    {footer}
+  </>);
+};
 
 const SettingsPanel = ({ node, nodes=[], edges=[], onUpdateNode=()=>{}, onDeleteNode=()=>{}, onDuplicateNode=()=>{}, onSaveAndClose=()=>{}, onToggleDisable=()=>{}, onDeleteButton=()=>{}, onSelectTemplate=()=>{}, onCreateTemplate=()=>{}, templates=[], teamMembers=[], tags=[], contactFields=[], otherAutomations=[], whatsappAccounts=[], assignableUsers=[], sampleContacts=[] }) => {
   const [editingTitle, setEditingTitle] = useState(false);
@@ -3145,6 +3297,23 @@ const SettingsPanel = ({ node, nodes=[], edges=[], onUpdateNode=()=>{}, onDelete
         <Btn kind="danger" icon={IC.trash(13)} onClick={()=>onDeleteNode(node.id)}>Delete</Btn>
       </div>
     </>);
+  }
+
+  else if (node.type === "choice") {
+    content = <ChoicePanel node={node} onUpdateNode={onUpdateNode} contactFields={contactFields} footer={
+      <div style={{ display:"flex", gap:6, marginTop:14 }}>
+        <Btn kind="primary" style={{ flex:1, justifyContent:"center" }} onClick={onSaveAndClose}>Save</Btn>
+        <Btn kind="ghost" icon={IC.copy(13)} onClick={()=>onDuplicateNode(node.id)}>Duplicate</Btn>
+        <Btn kind="danger" icon={IC.trash(13)} onClick={()=>onDeleteNode(node.id)}>Delete</Btn>
+      </div>}/>;
+  }
+  else if (node.type === "sheet") {
+    content = <SheetPanel node={node} onUpdateNode={onUpdateNode} contactFields={contactFields} footer={
+      <div style={{ display:"flex", gap:6, marginTop:14 }}>
+        <Btn kind="primary" style={{ flex:1, justifyContent:"center" }} onClick={onSaveAndClose}>Save</Btn>
+        <Btn kind="ghost" icon={IC.copy(13)} onClick={()=>onDuplicateNode(node.id)}>Duplicate</Btn>
+        <Btn kind="danger" icon={IC.trash(13)} onClick={()=>onDeleteNode(node.id)}>Delete</Btn>
+      </div>}/>;
   }
 
   if (content === null) {
