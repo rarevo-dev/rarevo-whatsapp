@@ -747,7 +747,9 @@ router.get('/saved-contacts', requireAction(['chats.view', 'customers.view']), a
     }
     const { rows } = await pool.query(`
       SELECT c.contact_number, COALESCE(NULLIF(c.name,''), NULLIF(c.profile_name,''), '+' || c.contact_number) AS name, c.tags, c.custom_fields, c.created_at, c.updated_at,
-             c.assigned_user_id, u.display_name AS assigned_user_name, u.role AS assigned_user_role
+             c.assigned_user_id,
+             (SELECT MAX(h.timestamp) FROM coexistence.chat_history h WHERE h.wa_number = c.wa_number AND h.contact_number = c.contact_number) AS last_message_at,
+             u.display_name AS assigned_user_name, u.role AS assigned_user_role
       FROM coexistence.contacts c
       LEFT JOIN coexistence.forgecrm_users u ON u.id = c.assigned_user_id
       WHERE c.wa_number = $1

@@ -646,6 +646,7 @@ export default function ContactsPage({ user, onNavigate }) {
                     <th key={cat.id} style={{ padding: '12px 16px', textAlign: 'left', fontWeight: 600, color: C.textSecondary, borderBottom: `1px solid ${C.border}` }}>{cat.name}</th>
                   ))}
                   <th style={{ padding: '12px 16px', textAlign: 'left', fontWeight: 600, color: C.textSecondary, borderBottom: `1px solid ${C.border}`, whiteSpace: 'nowrap' }}>Date added</th>
+                  <th style={{ padding: '12px 16px', textAlign: 'left', fontWeight: 600, color: C.textSecondary, borderBottom: `1px solid ${C.border}`, whiteSpace: 'nowrap' }}>Last message</th>
                   <th style={{ padding: '12px 16px', textAlign: 'right', fontWeight: 600, color: C.textSecondary, borderBottom: `1px solid ${C.border}` }}>Actions</th>
                 </tr>
               </thead>
@@ -684,6 +685,11 @@ export default function ContactsPage({ user, onNavigate }) {
                       })}
                       <td style={{ padding: '12px 16px', color: C.textSecondary, fontSize: 12, whiteSpace: 'nowrap' }} title={c.created_at ? new Date(c.created_at).toLocaleString() : ''}>
                         {c.created_at ? new Date(c.created_at).toLocaleDateString(undefined, { day: 'numeric', month: 'short', year: 'numeric' }) : '—'}
+                        {c.created_at && <div style={{ fontSize: 11, color: C.textMuted }}>{new Date(c.created_at).toLocaleTimeString(undefined, { hour: 'numeric', minute: '2-digit' })}</div>}
+                      </td>
+                      <td style={{ padding: '12px 16px', color: C.textSecondary, fontSize: 12, whiteSpace: 'nowrap' }} title={c.last_message_at ? new Date(c.last_message_at).toLocaleString() : ''}>
+                        {c.last_message_at ? new Date(c.last_message_at).toLocaleDateString(undefined, { day: 'numeric', month: 'short', year: 'numeric' }) : '—'}
+                        {c.last_message_at && <div style={{ fontSize: 11, color: C.textMuted }}>{new Date(c.last_message_at).toLocaleTimeString(undefined, { hour: 'numeric', minute: '2-digit' })}</div>}
                       </td>
                       <td style={{ padding: '12px 16px', textAlign: 'right' }}>
                         <button onClick={(e) => { e.stopPropagation(); openDetail(c, 'edit'); }} style={{
