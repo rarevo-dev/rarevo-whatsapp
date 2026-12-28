@@ -248,7 +248,7 @@ export default function BusinessTeamPage({ bizActions = [], user }) {
                       <td style={{ padding: '8px 10px' }}><span style={{ background: bg, color: fg, fontWeight: 700, fontSize: 11.5, padding: '2px 8px', borderRadius: 6 }}>{m.roleLabel}</span>{(m.grant.length + m.revoke.length) > 0 && m.role !== 'custom' && <span style={{ fontSize: 11, color: C.textMuted }}> · customised</span>}</td>
                       <td style={{ padding: '8px 10px' }}>{m.active ? <span style={{ color: '#166534', fontWeight: 700 }}>● Active</span> : <span style={{ color: '#B91C1C', fontWeight: 700 }}>● Deactivated</span>}{m.mustChangePassword && <div style={{ fontSize: 11, color: C.textMuted }}>must set password</div>}</td>
                       <td style={{ padding: '8px 10px', color: C.textSecondary, whiteSpace: 'nowrap' }}>{when(m.lastLoginAt)}</td>
-                      <td style={{ padding: '8px 10px', color: C.textSecondary }}>{m.workload.assignedContacts} customers · {m.workload.openDeals} open deals</td>
+                      <td style={{ padding: '8px 10px', color: C.textSecondary }}>{m.workload.assignedContacts} customers</td>
                       <td style={{ padding: '8px 10px' }}>{manage && !self && (
                         <span style={{ display: 'flex', gap: 5, flexWrap: 'wrap' }}>
                           <button title="Edit role and details" style={btn()} onClick={() => setModal({ type: 'edit', member: m })}><Pencil size={12} /></button>

@@ -90,9 +90,9 @@ export default function CustomerPage({ phone, user, bizActions = [], navigate })
         {d.agentRuns.length > 0 && <Section title="AI agent replies" count={d.agentRuns.length}>
           {d.agentRuns.map(r => <Row key={r.id} left={r.reply || r.agent} right={<Pill tone={toneOf(r.status)}>{r.status}</Pill>} sub={`${r.agent || ''} · ${when(r.started_at)}${r.error_message ? ` · ${r.error_message}` : ''}`} />)}
         </Section>}
-        <Section title="Deals" count={d.deals.length} empty="No deals.">
+        {d.deals.length > 0 && <Section title="Deals" count={d.deals.length} empty="No deals.">
           {d.deals.map(x => <Row key={x.id} left={<b>{x.title}</b>} right={<Pill tone={toneOf(x.status)}>{x.status}</Pill>} sub={[x.pipeline && `${x.pipeline} → ${x.stage}`, x.value != null && `${x.currency || ''} ${Number(x.value).toLocaleString()}`].filter(Boolean).join(' · ')} />)}
-        </Section>
+        </Section>}
         <Section title="Campaigns received" count={d.campaigns.length} empty="No campaigns sent to this customer.">
           {d.campaigns.map(x => <Row key={`${x.id}-${x.sent_at}`} left={x.name || `Broadcast #${x.id}`} right={<Pill tone={toneOf(x.status)}>{x.status}</Pill>} sub={`${when(x.sent_at)}${x.error_message ? ` · ${x.error_message}` : ''}`} />)}
         </Section>

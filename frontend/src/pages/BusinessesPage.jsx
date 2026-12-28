@@ -187,6 +187,7 @@ function AddBusinessWizard({ onClose, onCreated, onAddAnother, canPickTeam }) {
   const [users, setUsers] = useState([]);
   const [memberIds, setMemberIds] = useState([]);
   const [catalog, setCatalog] = useState([]);
+  const [extra, setExtra] = useState({ presets: [], supportTeam: [] });
   const [features, setFeatures] = useState([]); // options this business is shown
   const [makeLogin, setMakeLogin] = useState(true);
   const [login, setLogin] = useState({ name: '', email: '', password: '' });
@@ -196,7 +197,7 @@ function AddBusinessWizard({ onClose, onCreated, onAddAnother, canPickTeam }) {
 
   useEffect(() => {
     api.businesses.automationTemplates().then(setTemplates).catch(() => {});
-    api.permissionCatalog().then(c => { setCatalog(c.features || []); setFeatures((c.features || []).filter(f => f.basic).map(f => f.key)); }).catch(e => setError(errMsg(e)));
+    api.permissionCatalog().then(c => { setCatalog(c.features || []); setExtra({ presets: c.presets || [], supportTeam: c.supportTeam || [] }); setFeatures((c.features || []).filter(f => f.basic).map(f => f.key)); }).catch(e => setError(errMsg(e)));
     if (canPickTeam) api.users.list().then(u => setUsers((Array.isArray(u) ? u : u.users || []).filter(x => x.isActive !== false && x.role !== 'admin'))).catch(() => {});
   }, [canPickTeam]);
 
@@ -364,8 +365,8 @@ function AddBusinessWizard({ onClose, onCreated, onAddAnother, canPickTeam }) {
 
       {step === 3 && (
         <>
-          <div style={{ fontSize: 13, color: C.textSecondary, marginBottom: 10, lineHeight: 1.5 }}>Choose what this business can see after login. Admin settings are never shown. You can change this later.</div>
-          <OptionPicker catalog={catalog} value={features} onChange={setFeatures} />
+          <div style={{ fontSize: 13, color: C.textSecondary, marginBottom: 10, lineHeight: 1.5 }}>What does this business need Rarevo for? Pick the closest one, then add or remove single options. Admin settings are never shown.</div>
+          <OptionPicker {...extra} catalog={catalog} value={features} onChange={setFeatures} />
         </>
       )}
 
@@ -864,7 +865,6 @@ function BusinessCard({ b, isAdmin, onOpen, onAction, storage }) {
         <Stat value={fmt(b.stats.contacts)} label="Contacts" />
         <Stat value={fmt(b.stats.messages7d)} label="Messages, 7 days" />
         <Stat value={`${fmt(on)} of ${fmt(total)}`} label={total > 0 && !on ? 'Automations, all off' : 'Automations on'} warn={total > 0 && !on} />
-        <Stat value={fmt(b.stats.openDeals)} label="Open deals" />
       </dl>
 
       <div style={{ fontSize: 13, color: C.textSecondary, minWidth: 0 }}>
@@ -901,7 +901,7 @@ const PAGE_CSS = `
   grid-template-columns: minmax(250px, 1.2fr) minmax(170px, .7fr) minmax(430px, 1.6fr) minmax(210px, .9fr) auto; }
 .rv-biz-name { display: flex; gap: 14px; align-items: center; min-width: 0; }
 .rv-biz-meta { grid-column: 1 / -1; display: grid; gap: 8px; min-width: 0; }
-.rv-biz-stats { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; margin: 0; }
+.rv-biz-stats { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; margin: 0; }
 .rv-biz-actions { display: flex; gap: 8px; justify-content: flex-end; }
 .rv-tiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 12px; margin-bottom: 12px; }
 @container (max-width: 1500px) {

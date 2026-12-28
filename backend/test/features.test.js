@@ -34,7 +34,9 @@ test('options that share an action are told apart', () => {
 test('a list is cleaned: unknown names refused, needed options added', () => {
   assert.equal(F.cleanFeatures(['chats', 'nope']), null);
   assert.equal(F.cleanFeatures('chats'), null);
-  assert.deepEqual(F.cleanFeatures(['support-desk', 'support-desk']), ['chats', 'support-desk']);
+  assert.deepEqual(F.cleanFeatures(['support-desk', 'support-desk']), ['chats', 'support-desk', 'support', 'business-team']);
+  assert.deepEqual(F.visibleFeatures(['chats', 'pipelines']), ['chats']); // an option that was removed
+  for (const p of F.PRESETS) assert.deepEqual(new Set(F.cleanFeatures(p.features)), new Set(p.features), p.key);
 });
 test('definitions match the permissions, the menu and the database default', () => {
   for (const f of F.FEATURES) for (const a of f.actions) assert.ok(ACTIONS.includes(a), `${f.key}: ${a}`);

@@ -1,10 +1,10 @@
 import {
   Home, Zap, LayoutTemplate, MessageCircle, Users,
-  Megaphone, Target, Image as ImageIcon, Info, KanbanSquare, Bot,
+  Megaphone, Target, Image as ImageIcon, Info, Bot,
   ChevronLeft, ChevronRight, Building2, ArrowLeft, ClipboardList, HardDrive, Shield, Inbox, ListChecks, BarChart3, AlertTriangle, Headset, FileText,
 } from 'lucide-react';
 import { C, FONT } from '../constants.js';
-import { api } from '../api.js';
+import { OPTION_LOOK } from './OptionStatus.jsx';
 
 // `need`: business actions (any of) that make a page useful. Platform admins see everything.
 export const NAV_ITEMS = [
@@ -16,7 +16,6 @@ export const NAV_ITEMS = [
   { id: 'leads', label: 'Leads', Icon: Inbox, need: ['customers.view'], group: 'Work' },
   { id: 'submissions', label: 'Applications', Icon: FileText, need: ['customers.view'], group: 'Work' },
   { id: 'records', label: 'Records', Icon: ClipboardList, need: ['customers.view'], group: 'Work' },
-  { id: 'pipelines', label: 'Pipelines', Icon: KanbanSquare, need: ['customers.view'], group: 'Work' },
   { id: 'follow-ups', label: 'Follow-ups', Icon: ListChecks, need: ['automations.view', 'customers.view'], group: 'Work' },
   // Grow: automation and marketing
   { id: 'chatbot-builder', label: 'Automations', Icon: Zap, need: ['automations.view'], group: 'Grow' },
@@ -41,7 +40,7 @@ export const canOpen = (item, { admin, actions, features }) => admin || ((!item.
 const BADGE_TEXT = { chats: 'unread', 'support-desk': 'waiting for support', submissions: 'new' };
 const show = (n) => (n > 99 ? '99+' : String(n));
 
-export default function Sidebar({ phone = false, counts = {}, activePage, onPageChange, collapsed, setCollapsed, user, business, bizActions, bizFeatures, onAllBusinesses }) {
+export default function Sidebar({ phone = false, counts = {}, activePage, onPageChange, collapsed, setCollapsed, user, business, bizActions, bizFeatures, optionStates = {}, onAllBusinesses }) {
   // Platform admins see every page. Other members see the pages their role in THIS business
   // allows (bizActions from /me/permissions). Before that loads, fall back to user.pages.
   const visibleItems = user?.role === 'admin'
@@ -87,6 +86,7 @@ export default function Sidebar({ phone = false, counts = {}, activePage, onPage
           const active = activePage === item.id;
           const newGroup = item.group && item.group !== visibleItems[i - 1]?.group;
           const badge = counts[item.id] > 0 ? show(counts[item.id]) : null;
+          const state = optionStates[item.id]?.state; const look = state && state !== 'ok' && !badge ? OPTION_LOOK[state] : null;
           return (
             <div key={item.id}>
               {newGroup && (collapsed
@@ -120,6 +120,7 @@ export default function Sidebar({ phone = false, counts = {}, activePage, onPage
                   <item.Icon size={16} strokeWidth={active ? 2.4 : 2} />
                 </span>
                 {!collapsed && <span style={{ letterSpacing: '-.01em', flex: 1 }}>{item.label}</span>}
+                {look && <span role="img" aria-label={look.label} title={look.label} style={{ width: 8, height: 8, borderRadius: '50%', background: look.dot, flexShrink: 0, ...(collapsed ? { position: 'absolute', top: 7, right: 9 } : {}) }} />}
                 {badge && (collapsed
                   ? <span aria-label={`${badge} ${BADGE_TEXT[item.id]}`} style={{ position: 'absolute', top: 2, right: 2, minWidth: 18, height: 18, padding: '0 4px', borderRadius: 9, background: C.primary, color: '#fff', fontSize: 11, fontWeight: 800, display: 'inline-flex', alignItems: 'center', justifyContent: 'center', boxSizing: 'border-box' }}>{badge}</span>
                   : <span aria-label={`${badge} ${BADGE_TEXT[item.id]}`} style={{ minWidth: 20, height: 18, padding: '0 6px', borderRadius: 9, background: C.primary, color: '#fff', fontSize: 10.5, fontWeight: 800, display: 'inline-flex', alignItems: 'center', justifyContent: 'center' }}>{badge}</span>)}

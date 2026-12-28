@@ -9,7 +9,9 @@ function parseHash() {
 }
 
 function buildHash(parts) {
-  return '#/' + parts
+  // navigate('chats/91…/91…') and navigate('chats', '91…', '91…') mean the same.
+  const list = parts.length === 1 ? String(parts[0] ?? '').split('/') : parts;
+  return '#/' + list
     .filter(p => p != null && p !== '')
     .map(p => encodeURIComponent(String(p)))
     .join('/');

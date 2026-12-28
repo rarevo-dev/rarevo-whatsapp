@@ -8,6 +8,17 @@ const { assertContactAccess } = require('../middleware/access');
 
 const router = Router();
 
+const EXT = { 'image/jpeg': 'jpg', 'image/png': 'png', 'image/webp': 'webp', 'image/gif': 'gif', 'video/mp4': 'mp4', 'video/3gpp': '3gp', 'audio/ogg': 'ogg', 'audio/mpeg': 'mp3', 'audio/mp4': 'm4a', 'audio/aac': 'aac', 'audio/amr': 'amr', 'application/pdf': 'pdf' };
+/** The name a saved file gets: the customer's own file name, else "photo 919876543210 2026-12-28.jpg". */
+function downloadName(row) {
+  if (row.media_filename) return row.media_filename;
+  const ext = EXT[String(row.media_mime_type || '').split(';')[0].trim().toLowerCase()];
+  if (row.message_type === 'document' && row.message_body) return /\.\w{2,5}$/.test(row.message_body) || !ext ? row.message_body : `${row.message_body}.${ext}`;
+  const kind = { image: 'photo', sticker: 'sticker', video: 'video', audio: 'audio', voice: 'voice' }[row.message_type] || 'file';
+  const day = row.timestamp ? new Date(row.timestamp).toISOString().slice(0, 10) : '';
+  return `${[kind, row.contact_number, day].filter(Boolean).join(' ')}${ext ? `.${ext}` : ''}`;
+}
+
 function resolveSafe(absPath) {
   if (!absPath) return null;
   const resolved = path.resolve(absPath);
@@ -21,7 +32,7 @@ router.get('/media/:messageId', async (req, res) => {
     const { messageId } = req.params;
     const { rows } = await pool.query(
       `SELECT message_id, message_type, media_storage_path, media_mime_type,
-              media_status, media_filename, message_body, wa_number, contact_number
+              media_status, media_filename, message_body, wa_number, contact_number, timestamp
          FROM coexistence.chat_history
         WHERE message_id = $1`,
       [messageId]
@@ -41,7 +52,7 @@ router.get('/media/:messageId', async (req, res) => {
     }
     const mime = row.media_mime_type || 'application/octet-stream';
     const total = fs.statSync(abs).size;
-    const fname0 = row.media_filename || row.message_body || `${messageId}`;
+    const fname0 = downloadName(row);
     // Only plain media/PDF are shown inline; anything else (e.g. an HTML file a customer sent)
     // downloads with a neutral type so it can never run as a page on this site.
     const inline = serveHeaders(res, mime, fname0, { download: req.query.download === '1' });
@@ -52,7 +63,7 @@ router.get('/media/:messageId', async (req, res) => {
     if (inline && row.message_type === 'document') {
       const fname = row.media_filename || row.message_body || `${messageId}`;
       res.setHeader('Content-Disposition',
-        `${req.query.download === '1' ? 'attachment' : 'inline'}; filename="${fname.replace(/[^\w. -]/g, '_')}"`);
+        `inline; filename="${fname.replace(/[^\w. -]/g, '_')}"`);
     }
 
     const range = req.headers.range;
@@ -97,4 +108,4 @@ router.post('/media/:messageId/retry', async (req, res) => {
   }
 });
 
-module.exports = { router };
+module.exports = { router, downloadName };

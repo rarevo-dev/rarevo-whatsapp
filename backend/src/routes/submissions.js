@@ -1,6 +1,7 @@
 // Answers collected by automations: applications, bookings, enquiries.
 //   GET   /submissions?form=&status=&q=&page=    list + form names
 //   PATCH /submissions/:id                       change status
+//   DELETE /submissions/:id                      remove one
 //   GET   /nav-counts                            numbers for the menu badges
 //   GET   /submissions/export?form=              Excel file
 const { Router } = require('express');
@@ -35,7 +36,7 @@ router.get('/nav-counts', wrap(async (req, res) => {
   const can = (a) => isAdmin(req.user) || !!(req.businessActions && holdsAny(req.businessActions, a));
   const own = filters({ user: req.user, businessRole: req.businessRole, businessActions: req.businessActions, canSeeAll: req.canSeeAll, query: { status: 'new' } });
   const [support, applications] = await Promise.all([
-    can(['chats.view', 'chats.reply']) ? require('../services/chatRequests').listForUser(req.user, { limit: 200 }).then(r => r.length) : 0,
+    can(['chats.view', 'chats.reply']) && routeAllowed('GET', '/support-desk', isAdmin(req.user) ? null : req.business?.features) ? require('../services/chatRequests').listForUser(req.user, { limit: 200 }).then(r => r.length) : 0,
     can('customers.view') && routeAllowed('GET', '/submissions', isAdmin(req.user) ? null : req.business?.features) ? pool.query(`SELECT COUNT(*)::int AS n FROM coexistence.flow_submissions s WHERE ${own.where}`, own.params).then(r => r.rows[0].n) : 0,
   ]);
   res.json({ support, applications });
@@ -61,6 +62,12 @@ router.patch('/submissions/:id', requireAction('customers.edit'), wrap(async (re
   const n = params.length;
   const { rowCount } = await pool.query(
     `UPDATE coexistence.flow_submissions s SET status = $${n + 1}, updated_at = NOW() WHERE ${where} AND s.id = $${n + 2}`, [...params, status, parseInt(req.params.id, 10) || 0]);
+  return rowCount ? res.json({ ok: true }) : res.status(404).json({ error: 'Not found' });
+}));
+
+router.delete('/submissions/:id', requireAction(['customers.archive']), wrap(async (req, res) => {
+  const { where, params } = filters({ user: req.user, businessRole: req.businessRole, businessActions: req.businessActions, canSeeAll: req.canSeeAll, query: {} });
+  const { rowCount } = await pool.query(`DELETE FROM coexistence.flow_submissions s WHERE ${where} AND s.id = $${params.length + 1}`, [...params, parseInt(req.params.id, 10) || 0]);
   return rowCount ? res.json({ ok: true }) : res.status(404).json({ error: 'Not found' });
 }));
 

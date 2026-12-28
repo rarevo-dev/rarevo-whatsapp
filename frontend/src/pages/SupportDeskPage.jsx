@@ -6,6 +6,7 @@ import { useCallback, useEffect, useState } from 'react';
 import { Headset, Clock, FileText, ListChecks, Globe, MousePointerClick, RefreshCw, AlertTriangle, CheckCircle2 } from 'lucide-react';
 import { C, FONT, PAGE_WIDTH } from '../constants.js';
 import { api } from '../api.js';
+import SoundSwitch from '../components/SoundSwitch.jsx';
 import MyWorkPanel from '../components/MyWorkPanel.jsx';
 
 const card = { background: C.cardBg, border: `1px solid ${C.border}`, borderRadius: 12, padding: 16 };
@@ -71,6 +72,7 @@ export default function SupportDeskPage({ user }) {
           <h1 style={{ margin: 0, fontSize: 22, color: C.text }}>Hi {name || 'there'} 👋</h1>
           <div style={{ fontSize: 12.5, color: C.textMuted }}>Logged in as <b style={{ color: '#15803D' }}>{role}</b>{d?.me?.seesAll ? ' · you see all chats' : ' · your chats'}</div>
         </div>
+        <SoundSwitch />
         <button onClick={load} style={{ border: `1px solid ${C.border}`, background: 'transparent', borderRadius: 6, height: 30, padding: '0 10px', cursor: 'pointer', display: 'flex', alignItems: 'center', gap: 5, fontSize: 12, color: C.textSecondary, fontFamily: FONT }}><RefreshCw size={12} /> Refresh</button>
       </div>
 

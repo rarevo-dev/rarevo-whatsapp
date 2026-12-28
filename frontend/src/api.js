@@ -49,6 +49,8 @@ export const api = {
   // What the signed-in user may do in the currently selected business.
   myPermissions: () => req('/me/permissions'),
   supportDesk: () => req('/support-desk'),
+  optionStatus: () => req('/option-status'), // which options work now, why not, what to do
+  whatsappBilling: () => req('/whatsapp-billing'),
   health: {
     overview: () => req('/health/overview'),
     issues: (businessId, { source = '', status = 'open', q = '' } = {}) =>
@@ -68,6 +70,7 @@ export const api = {
   submissions: {
     list: (params) => req(`/submissions?${new URLSearchParams(params)}`),
     setStatus: (id, status) => req(`/submissions/${id}`, { method: 'PATCH', body: JSON.stringify({ status }) }),
+    remove: (id) => req(`/submissions/${id}`, { method: 'DELETE' }),
   },
   // Ready-made automations and message templates.
   library: {
@@ -302,7 +305,7 @@ export const api = {
     create: (data) => req('/broadcasts', { method: 'POST', body: JSON.stringify(data) }),
     update: (id, data) => req(`/broadcasts/${id}`, { method: 'PUT', body: JSON.stringify(data) }),
     delete: (id) => req(`/broadcasts/${id}`, { method: 'DELETE' }),
-    send: (id) => req(`/broadcasts/${id}/send`, { method: 'POST' }),
+    send: (id, repeat = false) => req(`/broadcasts/${id}/send`, { method: 'POST', body: JSON.stringify({ repeat }) }),
     retryFailed: (id) => req(`/broadcasts/${id}/retry-failed`, { method: 'POST' }),
     schedule: (id, data) => req(`/broadcasts/${id}/schedule`, { method: 'POST', body: JSON.stringify(data) }),
     unschedule: (id) => req(`/broadcasts/${id}/unschedule`, { method: 'POST' }),
@@ -320,6 +323,7 @@ export const api = {
     rescan: (days = 30) => req('/marketing/categories/rescan', { method: 'POST', body: JSON.stringify({ days }) }),
     testMessage: (text) => req('/marketing/categories/test', { method: 'POST', body: JSON.stringify({ text }) }),
     categoryContacts: (id, days = 30) => req(`/marketing/categories/${id}/contacts?days=${days}`),
+    sortAds: () => req('/marketing/ads/sort', { method: 'POST' }),
     ads: (days = 30) => req(`/marketing/ads?days=${days}`),
     renameAd: (adId, data) => req(`/marketing/ads/${encodeURIComponent(adId)}`, { method: 'PUT', body: JSON.stringify(data) }),
     numbers: (params) => req(`/marketing/numbers?${new URLSearchParams(params)}`),

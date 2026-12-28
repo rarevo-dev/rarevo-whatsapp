@@ -17,17 +17,16 @@ const AUTOMATION = ['automations.view', 'automations.edit', 'automations.toggle'
 const FEATURES = [
   { key: 'home', group: 'Work', label: 'Home', hint: 'Summary numbers and charts', actions: ['dashboard.view', 'analytics.view'] },
   { key: 'chats', group: 'Work', label: 'Chats', hint: 'Read and reply to customers', actions: CHAT },
-  { key: 'support-desk', group: 'Work', label: 'Support desk', hint: 'Customers waiting for a person. Also turns on Chats', actions: CHAT, needs: ['chats'] },
+  { key: 'support-desk', group: 'Work', label: 'Support desk', hint: 'Customers waiting for a person, with a sound', actions: CHAT, needs: ['chats', 'support', 'business-team'] },
   { key: 'contacts', group: 'Work', label: 'Contacts', hint: 'Customer list, import and export', actions: CUSTOMER },
   { key: 'leads', group: 'Work', label: 'Leads', hint: 'Leads and website forms', actions: [...CUSTOMER, 'settings.edit'] },
   { key: 'submissions', group: 'Work', label: 'Applications', hint: 'Answers collected by automations', actions: CUSTOMER },
   { key: 'records', group: 'Work', label: 'Records', hint: 'Message history and export', actions: CUSTOMER },
-  { key: 'pipelines', group: 'Work', label: 'Pipelines', hint: 'Deals and their stages', actions: [...CUSTOMER, 'settings.edit'] },
-  { key: 'follow-ups', group: 'Work', label: 'Follow-ups', hint: 'Timed messages after a lead arrives', actions: [...AUTOMATION, 'customers.view', 'customers.edit'] },
-  { key: 'chatbot-builder', group: 'Grow', label: 'Automations', hint: 'Create and change automatic replies', actions: AUTOMATION },
-  { key: 'ai-agent-builder', group: 'Grow', label: 'AI Agents', hint: 'AI that answers customers', actions: ['agents.view', 'agents.edit', 'agents.logs'] },
-  { key: 'marketing', group: 'Grow', label: 'Marketing', hint: 'Ad and message results', actions: ['automations.view', 'automations.edit', ...CAMPAIGN, 'customers.view', 'customers.export'] },
-  { key: 'bulk-message', group: 'Grow', label: 'Broadcasts', hint: 'Message many customers at once (Meta charges for these)', actions: CAMPAIGN },
+  { key: 'follow-ups', group: 'Work', label: 'Follow-ups', hint: 'Timed messages after a lead arrives', actions: [...AUTOMATION, 'customers.view', 'customers.edit'], goesWith: ['leads', 'template-builder'] },
+  { key: 'chatbot-builder', group: 'Grow', label: 'Automations', hint: 'Create and change automatic replies', actions: AUTOMATION, goesWith: ['chats', 'submissions'] },
+  { key: 'ai-agent-builder', group: 'Grow', label: 'AI Agents', hint: 'AI that answers customers', actions: ['agents.view', 'agents.edit', 'agents.logs'], goesWith: ['chats', 'integrations'] },
+  { key: 'marketing', group: 'Grow', label: 'Marketing', hint: 'Ad and message results', actions: ['automations.view', 'automations.edit', ...CAMPAIGN, 'customers.view', 'customers.export'], goesWith: ['contacts', 'chatbot-builder'] },
+  { key: 'bulk-message', group: 'Grow', label: 'Broadcasts', hint: 'Message many customers at once (Meta charges for these)', actions: CAMPAIGN, goesWith: ['contacts', 'template-builder', 'media-library'] },
   { key: 'template-builder', group: 'Grow', label: 'Templates', hint: 'Messages Meta must approve', actions: ['campaigns.view', 'campaigns.create'] },
   { key: 'media-library', group: 'Grow', label: 'Media', hint: 'Saved photos and files', actions: ['campaigns.create'] },
   { key: 'reports', group: 'Business', label: 'Reports', hint: 'Business reports and downloads', actions: ['reports.view', 'reports.export', 'analytics.view', 'usage.view'] },
@@ -39,6 +38,15 @@ const FEATURES = [
   { key: 'integrations', group: 'Settings', label: 'Integrations', hint: 'Google Sheets, AI keys and website login codes', actions: ['integrations.manage'] },
 ];
 const BY_KEY = new Map(FEATURES.map(f => [f.key, f]));
+// Several people sharing the chats. The Super Admin turns these on and off together.
+const SUPPORT_TEAM = ['support-desk', 'support', 'business-team'];
+// Ready-made choices when creating a business.
+const PRESETS = [
+  { key: 'basic', label: 'Reply to customers', hint: 'One person answers chats and follows leads', features: ['home', 'chats', 'contacts', 'leads', 'submissions', 'reports'] },
+  { key: 'support', label: 'Support team', hint: 'Several people share the chats', features: ['home', 'chats', 'support-desk', 'support', 'business-team', 'contacts', 'leads', 'submissions', 'records', 'reports'] },
+  { key: 'marketing', label: 'Ads and offers', hint: 'Automatic replies, broadcasts and ad results', features: ['home', 'chats', 'contacts', 'leads', 'submissions', 'follow-ups', 'chatbot-builder', 'marketing', 'bulk-message', 'template-builder', 'media-library', 'reports'] },
+  { key: 'codes', label: 'Website login codes', hint: 'Only OTP codes for their website', features: ['home', 'template-builder', 'integrations'] },
+];
 const DEFAULT_FEATURES = ['home', 'chats', 'contacts', 'leads', 'submissions', 'reports'];
 
 /** Stored value → Set, or null for "no limit". */
@@ -68,14 +76,15 @@ const RULES = [
   { at: 'leads imports lead-forms', any: ['leads'], read: ['follow-ups'] },
   { at: 'submissions', any: ['submissions'] },
   { at: 'records', any: ['records'] },
-  { at: 'pipelines stages deals', any: ['pipelines'] },
+  { at: 'pipelines stages deals', any: [] }, // Pipelines is no longer offered; saved deals stay in the database
+  { at: 'chat-requests my-work', any: ['support-desk'] },
   { at: 'customers', any: ['contacts', 'leads', 'chats', 'submissions', 'records'] },
   { at: 'follow-ups follow-up-enrollments', any: ['follow-ups'], read: ['chatbot-builder'] },
   { at: 'chatbots executions automation-library automation-activity chatbot-stats', any: ['chatbot-builder'], read: ['marketing'] },
   { at: 'ad-stats ad-category', any: ['chatbot-builder', 'marketing'] },
   { at: 'marketing', any: ['marketing'], read: ['chatbot-builder'] },
   { at: 'agents', any: ['ai-agent-builder'], read: ['chatbot-builder'] },
-  { at: 'broadcasts category-audience', any: ['bulk-message'] },
+  { at: 'broadcasts category-audience whatsapp-billing', any: ['bulk-message'] },
   { at: 'templates template-library', any: ['template-builder'], read: ['bulk-message', 'chatbot-builder', 'follow-ups'] },
   { at: 'media-library', any: ['media-library', 'template-builder', 'bulk-message', 'chatbot-builder'], read: ['chats', 'contacts'] },
   { at: 'reports/team', any: ['support', 'business-team', 'reports'] },
@@ -104,6 +113,9 @@ function routeAllowed(method, path, stored) {
   return rule.read === true || (rule.read || []).some(k => on.has(k));
 }
 
-const featureCatalog = () => FEATURES.map(({ key, group, label, hint, needs }) => ({ key, group, label, hint, needs: needs || [], basic: DEFAULT_FEATURES.includes(key) }));
+const featureCatalog = () => FEATURES.map(({ key, group, label, hint, needs, goesWith }) => ({ key, group, label, hint, needs: needs || [], goesWith: goesWith || [], basic: DEFAULT_FEATURES.includes(key) }));
 
-module.exports = { FEATURES, DEFAULT_FEATURES, featureSet, cleanFeatures, capActions, routeAllowed, featureCatalog };
+/** Stored value cleaned of options that no longer exist; null stays null (no limit). */
+const visibleFeatures = (stored) => { const on = featureSet(stored); return on ? FEATURES.map(f => f.key).filter(k => on.has(k)) : null; };
+
+module.exports = { PRESETS, SUPPORT_TEAM, visibleFeatures, FEATURES, DEFAULT_FEATURES, featureSet, cleanFeatures, capActions, routeAllowed, featureCatalog };

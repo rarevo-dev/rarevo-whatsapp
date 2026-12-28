@@ -4,6 +4,7 @@
 const { Router } = require('express');
 const { isAdmin, ACTIONS } = require('../permissions');
 
+const { visibleFeatures } = require('../features');
 const router = Router();
 
 router.get('/me/permissions', (req, res) => {
@@ -13,7 +14,7 @@ router.get('/me/permissions', (req, res) => {
     role: admin ? 'platform_admin' : req.businessRole,
     actions: admin ? ACTIONS : [...(req.businessActions || [])],
     // Options approved for this business; null = no limit (see features.js).
-    features: admin || !Array.isArray(req.business?.features) ? null : req.business.features,
+    features: admin ? null : visibleFeatures(req.business?.features),
   });
 });
 

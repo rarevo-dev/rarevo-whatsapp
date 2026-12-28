@@ -34,6 +34,8 @@ function LeadsList({ meta, canEdit, canAssign, onImport, onOpenCustomer }) {
   const [d, setD] = useState(null);
   const [err, setErr] = useState('');
   const [add, setAdd] = useState(false);
+  const [edit, setEdit] = useState(null);
+  const remove = async (l) => { if (!window.confirm(`Delete the lead ${l.name || l.phone}? The contact and the chat stay.`)) return; try { await api.leads.remove(l.id); load(); } catch (e) { setErr(e.message); } };
   const load = useCallback(() => {
     const p = Object.fromEntries(Object.entries(f).filter(([, v]) => v !== '' && v != null));
     api.leads.list(p).then(setD).catch(e => setErr(e.message));
@@ -61,7 +63,7 @@ function LeadsList({ meta, canEdit, canAssign, onImport, onOpenCustomer }) {
         ) : (
           <div style={{ maxHeight: '62vh', overflow: 'auto' }}>
             <table style={{ width: '100%', minWidth: 1000, borderCollapse: 'collapse', fontSize: 12.5 }}>
-              <thead><tr>{['Enquiry', 'Customer', 'Source', 'Product / requirement', 'Status', 'Assigned', 'Tags'].map(h => <th key={h} style={th}>{h}</th>)}</tr></thead>
+              <thead><tr>{['Enquiry', 'Customer', 'Source', 'Product / requirement', 'Status', 'Assigned', 'Tags', ...(canEdit ? [''] : [])].map((h, i) => <th key={i} style={th}>{h}</th>)}</tr></thead>
               <tbody>{d.leads.map(l => (
                 <tr key={l.id} data-lead={l.id} style={{ borderTop: `1px solid ${C.border}` }}>
                   <td style={{ ...td, whiteSpace: 'nowrap' }} title={l.enquiry_raw ? `As written: ${l.enquiry_raw}` : ''}>{fmtWhen(l.enquiry_at)}</td>
@@ -71,6 +73,7 @@ function LeadsList({ meta, canEdit, canAssign, onImport, onOpenCustomer }) {
                   <td style={td}>{canEdit ? <select aria-label="Lead status" style={{ ...inp, padding: '3px 6px' }} value={l.status} onChange={e => update(l.id, { status: e.target.value })}>{meta.statuses.map(s => <option key={s}>{s}</option>)}</select> : <Pill s={l.status} />}</td>
                   <td style={td}>{canAssign ? <select aria-label="Assign" style={{ ...inp, padding: '3px 6px' }} value={l.assigned_user_id || ''} onChange={e => update(l.id, { assigned_user_id: e.target.value || null })}><option value="">Unassigned</option>{meta.members.map(m => <option key={m.id} value={m.id}>{m.name}</option>)}</select> : (l.assigned_name || '—')}</td>
                   <td style={td}>{(l.tags || []).join(', ')}</td>
+                  {canEdit && <td style={{ ...td, whiteSpace: 'nowrap', textAlign: 'right' }}><button style={{ ...btn(), padding: '0 9px' }} onClick={() => setEdit(l)}>Edit</button> <button aria-label={`Delete ${l.name || l.phone}`} style={{ ...btn(), padding: '0 9px', color: '#B91C1C' }} onClick={() => remove(l)}>Delete</button></td>}
                 </tr>))}</tbody>
             </table>
           </div>)}
@@ -78,19 +81,20 @@ function LeadsList({ meta, canEdit, canAssign, onImport, onOpenCustomer }) {
       {d && d.pages > 1 && <div style={{ display: 'flex', gap: 10, justifyContent: 'center', alignItems: 'center', fontSize: 12.5 }}>
         <button style={btn()} disabled={f.page <= 1} onClick={() => set('page', f.page - 1)}>‹ Prev</button> Page {d.page} of {d.pages} · {d.total} leads
         <button style={btn()} disabled={f.page >= d.pages} onClick={() => set('page', f.page + 1)}>Next ›</button></div>}
+      {edit && <AddLead lead={edit} meta={meta} canAssign={canAssign} onClose={() => setEdit(null)} onSaved={() => { setEdit(null); load(); }} />}
       {add && <AddLead meta={meta} canAssign={canAssign} onClose={() => setAdd(false)} onSaved={() => { setAdd(false); load(); }} />}
     </div>);
 }
 
-function AddLead({ meta, canAssign, onClose, onSaved }) {
-  const [v, setV] = useState({ name: '', phone: '', email: '', enquiry_date: new Date().toISOString().slice(0, 10), enquiry_time: new Date().toTimeString().slice(0, 5), source: '', product: '', requirement: '', status: 'new', assigned_user_id: '', notes: '' });
+function AddLead({ lead = null, meta, canAssign, onClose, onSaved }) {
+  const [v, setV] = useState(() => ({ ...{ name: '', phone: '', email: '', enquiry_date: new Date().toISOString().slice(0, 10), enquiry_time: new Date().toTimeString().slice(0, 5), source: '', product: '', requirement: '', status: 'new', assigned_user_id: '', notes: '' }, ...Object.fromEntries(Object.entries(lead || {}).map(([k, x]) => [k, x ?? ''])) }));
   const [err, setErr] = useState('');
-  const save = async () => { setErr(''); try { await api.leads.create({ ...v, assigned_user_id: v.assigned_user_id || undefined }); onSaved(); } catch (e) { setErr(e.message); } };
+  const save = async () => { setErr(''); try { if (lead) await api.leads.update(lead.id, Object.fromEntries(['name', 'phone', 'email', 'source', 'product', 'requirement', 'status', ...(canAssign ? ['assigned_user_id'] : [])].filter(k => String(v[k] ?? '') !== String(lead[k] ?? '')).map(k => [k, v[k] === '' && k === 'assigned_user_id' ? null : v[k]]))); else await api.leads.create({ ...v, assigned_user_id: v.assigned_user_id || undefined }); onSaved(); } catch (e) { setErr(e.message); } };
   const F = (k, label, type = 'text') => (<><label style={lbl} htmlFor={`l-${k}`}>{label}</label><input id={`l-${k}`} type={type} style={{ ...inp, width: '100%' }} value={v[k]} onChange={e => setV({ ...v, [k]: e.target.value })} /></>);
   return (
-    <Modal title="Add lead" onClose={onClose}>
+    <Modal title={lead ? 'Edit lead' : 'Add lead'} onClose={onClose}>
       {F('name', 'Customer name')}{F('phone', 'Phone (with or without country code)')}{F('email', 'Email', 'email')}
-      <div style={{ display: 'flex', gap: 8 }}><div style={{ flex: 1 }}>{F('enquiry_date', 'Enquiry date', 'date')}</div><div style={{ flex: 1 }}>{F('enquiry_time', 'Time', 'time')}</div></div>
+      {!lead && <div style={{ display: 'flex', gap: 8 }}><div style={{ flex: 1 }}>{F('enquiry_date', 'Enquiry date', 'date')}</div><div style={{ flex: 1 }}>{F('enquiry_time', 'Time', 'time')}</div></div>}
       {F('source', 'Lead source')}{F('product', 'Product / service')}{F('requirement', 'Requirement')}
       <label style={lbl} htmlFor="l-st">Status</label><select id="l-st" style={{ ...inp, width: '100%' }} value={v.status} onChange={e => setV({ ...v, status: e.target.value })}>{meta.statuses.map(s => <option key={s}>{s}</option>)}</select>
       {canAssign && <><label style={lbl} htmlFor="l-as">Assign to</label><select id="l-as" style={{ ...inp, width: '100%' }} value={v.assigned_user_id} onChange={e => setV({ ...v, assigned_user_id: e.target.value })}><option value="">Unassigned</option>{meta.members.map(m => <option key={m.id} value={m.id}>{m.name}</option>)}</select></>}

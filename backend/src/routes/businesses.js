@@ -25,7 +25,7 @@
 const { Router } = require('express');
 const pool = require('../db');
 const { ACTIONS, normalizeBusinessRole, effectiveBusinessActions, cleanOverrides } = require('../permissions');
-const { cleanFeatures, capActions, routeAllowed, DEFAULT_FEATURES } = require('../features');
+const { visibleFeatures, cleanFeatures, capActions, routeAllowed, DEFAULT_FEATURES } = require('../features');
 const { checkLogin, addMember } = require('../services/memberAccount');
 const { syncMemberships, parseDesired } = require('../services/memberAccess');
 const { encrypt, maskSecret, decrypt } = require('../util/crypto');
@@ -99,7 +99,7 @@ function businessShape(b) {
     maxTeamMembers: b.max_team_members ?? null,
     crmConnected: b.crm_connected, crmSettings: b.crm_settings || {},
     createdAt: b.created_at, updatedAt: b.updated_at,
-    features: Array.isArray(b.features) ? b.features : null,
+    features: visibleFeatures(b.features),
   };
 }
 
@@ -153,7 +153,7 @@ async function upsertAccount(db, businessId, { phoneNumberId, wabaId, accessToke
           SET display_name=$1, display_phone_number=$2, waba_id=$3, meta_app_id=COALESCE($4, meta_app_id),
               access_token_encrypted=$5,
               verify_token_encrypted=COALESCE($6, verify_token_encrypted),
-              is_active=TRUE, health_status='unknown', meta_status=NULL, meta_checked_at=NULL, last_error_message=NULL, updated_at=NOW()
+              is_active=TRUE, health_status='unknown', meta_status=NULL, meta_checked_at=NULL, meta_billing=NULL, last_error_message=NULL, updated_at=NOW()
         WHERE id=$7 RETURNING *`,
       [displayName, meta.displayPhoneNumber, String(wabaId).trim(), metaAppId?.trim() || null,
        encrypt(String(accessToken).trim()),

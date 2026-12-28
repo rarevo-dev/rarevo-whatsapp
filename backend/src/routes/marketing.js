@@ -183,11 +183,17 @@ router.get('/marketing/categories/:id/contacts', VIEW, async (req, res) => {
 });
 
 // ── Meta ads (Click-to-WhatsApp) with your own names ─────────────────────
+// Give every ad without a category one, from the words in the ad.
+router.post('/marketing/ads/sort', EDIT, async (req, res) => {
+  try { res.json(await require('../services/adLeads').sortAds()); } catch (err) { fail(res, err, 'sort the ads'); }
+});
+
 router.get('/marketing/ads', VIEW, async (req, res) => {
   try {
     const d = days(req.query.days);
     const { rows: ads } = await pool.query(
       `SELECT COALESCE(r.source_id, '') AS ad_id, an.name, an.campaign, an.notes,
+              t.id AS tag_id, t.name AS tag_name, t.color AS tag_color, COALESCE(ac.auto, FALSE) AS tag_auto, (ac.ad_id IS NULL) AS unsorted,
               MAX(r.headline) AS headline, MAX(r.body) AS body, MAX(r.source_url) AS url,
               MAX(r.source_type) AS source_type, MAX(r.media_type) AS media_type,
               COUNT(*)::int AS messages, COUNT(DISTINCT r.contact_number)::int AS contacts,
@@ -195,8 +201,10 @@ router.get('/marketing/ads', VIEW, async (req, res) => {
               (ARRAY_AGG(r.message_body ORDER BY r.created_at DESC) FILTER (WHERE r.message_body IS NOT NULL))[1] AS sample_text
          FROM coexistence.ad_referrals r
          LEFT JOIN coexistence.ad_names an ON an.source_id = r.source_id
+         LEFT JOIN coexistence.ad_categories ac ON ac.ad_id = r.source_id
+         LEFT JOIN coexistence.tags t ON t.id = ac.tag_id
         WHERE r.created_at > NOW() - ($1::int * INTERVAL '1 day')
-        GROUP BY 1, an.name, an.campaign, an.notes ORDER BY contacts DESC LIMIT 200`, [d]);
+        GROUP BY 1, an.name, an.campaign, an.notes, t.id, t.name, t.color, ac.auto, ac.ad_id ORDER BY contacts DESC LIMIT 200`, [d]);
     const { rows: [tot] } = await pool.query(
       `SELECT COUNT(*)::int AS messages, COUNT(DISTINCT contact_number)::int AS contacts
          FROM coexistence.ad_referrals WHERE created_at > NOW() - ($1::int * INTERVAL '1 day')`, [d]);

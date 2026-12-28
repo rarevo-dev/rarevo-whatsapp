@@ -6,6 +6,8 @@ import { Headset, X, Check } from 'lucide-react';
 import { api } from '../api.js';
 import { C, FONT } from '../constants.js';
 import { useServerEvents } from '../hooks/useServerEvents.js';
+import { playAlert, soundOn } from '../alertSound.js';
+import SoundSwitch from './SoundSwitch.jsx';
 
 const EVENTS = ['chat-request', 'chat-request-closed'];
 
@@ -14,19 +16,6 @@ function ago(ts) {
   if (s < 60) return `${s}s`;
   if (s < 3600) return `${Math.floor(s / 60)}m`;
   return `${Math.floor(s / 3600)}h ${Math.floor((s % 3600) / 60)}m`;
-}
-
-function beep() {
-  try {
-    const ctx = new (window.AudioContext || window.webkitAudioContext)();
-    [0, 0.18].forEach((t) => {
-      const o = ctx.createOscillator(); const g = ctx.createGain();
-      o.frequency.value = 880; g.gain.value = 0.08;
-      o.connect(g); g.connect(ctx.destination);
-      o.start(ctx.currentTime + t); o.stop(ctx.currentTime + t + 0.12);
-    });
-    setTimeout(() => ctx.close().catch(() => {}), 600);
-  } catch { /* sound is optional */ }
 }
 
 export default function ChatRequestPopup({ businessId, onOpenChat }) {
@@ -41,7 +30,7 @@ export default function ChatRequestPopup({ businessId, onOpenChat }) {
     const fresh = list.filter(r => !known.current.has(r.id));
     fresh.forEach(r => known.current.add(r.id));
     if (alert && fresh.length) {
-      beep();
+      if (soundOn()) playAlert();
       if (document.hidden && 'Notification' in window && Notification.permission === 'granted') {
         const r = fresh[0];
         try { new Notification('Customer waiting', { body: `${r.contactName || `+${r.contactNumber}`}${r.reason ? ` · ${r.reason}` : ''}` }); } catch { /* ignore */ }
@@ -83,12 +72,20 @@ export default function ChatRequestPopup({ businessId, onOpenChat }) {
     } finally { setBusy(null); }
   };
 
+  // Ring again every 10 seconds until someone accepts, the card is hidden, or the sound is off.
+  const waitingCount = items.filter(r => !hidden.has(r.id)).length;
+  useEffect(() => {
+    if (!waitingCount) return undefined;
+    const t = setInterval(() => { if (soundOn()) playAlert(); }, 10000);
+    return () => clearInterval(t);
+  }, [waitingCount]);
+
   const visible = items.filter(r => !hidden.has(r.id)).slice(0, 3);
   const more = items.filter(r => !hidden.has(r.id)).length - visible.length;
   if (!visible.length && !toast) return null;
 
   return (
-    <div style={{ position: 'fixed', right: 18, bottom: 18, zIndex: 1000, display: 'flex', flexDirection: 'column', gap: 10, width: 330, fontFamily: FONT }}>
+    <div style={{ position: 'fixed', right: 18, bottom: 18, zIndex: 1000, display: 'flex', flexDirection: 'column', gap: 10, width: 'min(330px, calc(100vw - 36px))', fontFamily: FONT }}>
       {toast && (
         <div role="status" style={{ background: '#111', color: '#fff', borderRadius: 6, padding: '10px 12px', fontSize: 13, boxShadow: '0 6px 20px rgba(0,0,0,.25)' }}>{toast}</div>
       )}
@@ -114,6 +111,7 @@ export default function ChatRequestPopup({ businessId, onOpenChat }) {
           }}><Check size={15} />{busy === r.id ? 'Accepting…' : 'Accept & open chat'}</button>
         </div>
       ))}
+      {visible.length > 0 && <div style={{ display: 'flex', justifyContent: 'flex-end' }}><SoundSwitch compact /></div>}
       {more > 0 && <div style={{ fontSize: 12, textAlign: 'right', color: C.textMuted }}>+{more} more waiting — see Home → My work</div>}
       <style>{'@keyframes crpop{from{transform:translateY(12px);opacity:0}to{transform:none;opacity:1}}'}</style>
     </div>

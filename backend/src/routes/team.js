@@ -22,7 +22,7 @@ const { permissionCatalog, normalizeBusinessRole, cleanOverrides } = require('..
 const { passwordProblem } = require('../util/passwordPolicy');
 const { syncMemberships, parseDesired, hasAssignments } = require('../services/memberAccess');
 
-const { featureCatalog } = require('../features');
+const { featureCatalog, PRESETS, SUPPORT_TEAM } = require('../features');
 const router = Router();
 const MEMBER_ROLE = 'bda_sales'; // regular (non-admin) team member
 
@@ -56,7 +56,7 @@ async function loadMembers(where = '', params = []) {
   });
 }
 
-router.get('/permissions/catalog', authMiddleware, (req, res) => res.json({ ...permissionCatalog(), ...(req.user.role === 'admin' ? { features: featureCatalog() } : {}) }));
+router.get('/permissions/catalog', authMiddleware, (req, res) => res.json({ ...permissionCatalog(), ...(req.user.role === 'admin' ? { features: featureCatalog(), presets: PRESETS, supportTeam: SUPPORT_TEAM } : {}) }));
 
 router.get('/team', adminOnly, async (req, res) => {
   try { res.json(await loadMembers()); }

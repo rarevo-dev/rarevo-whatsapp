@@ -8,6 +8,7 @@ import {
 import { C, FONT } from '../constants.js';
 import { api } from '../api.js';
 import { usePolling } from '../hooks/usePolling.js';
+import OptionList from '../components/OptionStatus.jsx';
 import useBizActions from '../hooks/useBizActions.js';
 import { getBusinessId } from '../tenant.js';
 
@@ -210,7 +211,7 @@ function FunnelBars({ funnel, onAction }) {
   const stages = funnel.stages || [];
   const max = Math.max(1, ...stages.map(s => s.count));
   if (stages.length === 0) {
-    return <EmptyState icon={Users} title="No lead stages yet" hint="Tag your contacts (e.g. New, Interested, Won) and your pipeline appears here." action="Go to Contacts" onAction={onAction} />;
+    return <EmptyState icon={Users} title="No lead stages yet" hint="Add leads and set their status on the Leads page." action="Go to Leads" onAction={onAction} />;
   }
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: 11 }}>
@@ -218,7 +219,7 @@ function FunnelBars({ funnel, onAction }) {
         <div key={i} style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
           <div style={{ width: 120, fontSize: 12, color: C.textSecondary, fontFamily: FONT, fontWeight: 600, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }} title={s.name}>{s.name}</div>
           <div style={{ flex: 1, height: 22, background: C.pageBg, borderRadius: 6, overflow: 'hidden' }}>
-            <div title={`${s.name}: ${fmt(s.count)} contacts`} style={{
+            <div title={`${s.name}: ${fmt(s.count)} leads`} style={{
               width: `${(s.count / max) * 100}%`, height: '100%', background: s.color || C.primary,
               borderRadius: 6, minWidth: s.count > 0 ? 4 : 0, transition: 'width .3s ease',
             }} />
@@ -238,7 +239,7 @@ function arcPath(cx, cy, R, r, a0, a1) {
   const [x2, y2] = polar(cx, cy, r, a1), [x3, y3] = polar(cx, cy, r, a0);
   return `M${x0},${y0} A${R},${R} 0 ${large} 1 ${x1},${y1} L${x2},${y2} A${r},${r} 0 ${large} 0 ${x3},${y3} Z`;
 }
-function TagDonut({ data, onAction }) {
+function TagDonut({ data, people, onAction }) {
   const [hover, setHover] = useState(-1);
   const total = data.reduce((s, d) => s + d.count, 0);
   if (total === 0) {
@@ -266,8 +267,8 @@ function TagDonut({ data, onAction }) {
             <title>{`${s.name}: ${fmt(s.count)} (${Math.round((s.count / total) * 100)}%)`}</title>
           </path>
         ))}
-        <text x={cx} y={cy - 4} textAnchor="middle" fontSize="22" fontWeight="600" fill={C.text} fontFamily="DM Mono">{fmt(total)}</text>
-        <text x={cx} y={cy + 14} textAnchor="middle" fontSize="10" fill={C.textMuted} fontFamily="DM Sans">tagged</text>
+        <text x={cx} y={cy - 4} textAnchor="middle" fontSize="22" fontWeight="600" fill={C.text} fontFamily="DM Mono">{fmt(people ?? total)}</text>
+        <text x={cx} y={cy + 14} textAnchor="middle" fontSize="10" fill={C.textMuted} fontFamily="DM Sans">people</text>
       </svg>
       <div style={{ flex: 1, minWidth: 140, display: 'flex', flexDirection: 'column', gap: 7 }}>
         {data.map((d, i) => (
@@ -278,6 +279,7 @@ function TagDonut({ data, onAction }) {
             <span style={{ color: C.text, fontFamily: FONT, fontVariantNumeric: 'tabular-nums', fontWeight: 600 }}>{fmt(d.count)}</span>
           </div>
         ))}
+        {people != null && people < total && <div style={{ fontSize: 12, color: C.textSecondary, fontFamily: FONT }}>Some people have more than one tag.</div>}
       </div>
     </div>
   );
@@ -294,7 +296,7 @@ function AutomationStat({ label, value, color }) {
 }
 
 // ── Page ───────────────────────────────────────────────────────────────
-export default function HomePage({ user, onPageChange }) {
+export default function HomePage({ user, onPageChange, options = [], canOpenPage = () => true }) {
   const [range, setRange] = useState('7d');
   const [detailTile, setDetailTile] = useState(null);
   const { data, loading, error } = usePolling(() => api.dashboard(range), 60000, [range]);
@@ -359,8 +361,9 @@ export default function HomePage({ user, onPageChange }) {
 
       {/* One place for everything that needs action */}
       <AttentionBox perms={perms} />
+      <OptionList options={options} onOpen={go} canOpenPage={canOpenPage} />
       {/* Team members who handle chats get their own queue first. */}
-      {user?.role !== 'admin' && perms.can('chats.reply') && <div style={{ marginBottom: 22 }}><MyWorkPanel /></div>}
+      {user?.role !== 'admin' && perms.can('chats.reply') && perms.sees('support-desk') && <div style={{ marginBottom: 22 }}><MyWorkPanel /></div>}
 
       {/* Error */}
       {error && (
@@ -414,20 +417,20 @@ export default function HomePage({ user, onPageChange }) {
           <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(320px, 100%), 1fr))', gap: 16, marginBottom: 16 }}>
             <Card>
               <SectionTitle icon={Users}>
-                Lead stages{data.funnel?.categoryName ? ` · ${data.funnel.categoryName}` : ''}
+                Lead stages
               </SectionTitle>
-              <FunnelBars funnel={data.funnel || { stages: [] }} onAction={has('contacts', 'customers.view') ? () => go('contacts') : null} />
+              <FunnelBars funnel={data.funnel || { stages: [] }} onAction={has('leads', 'customers.view') ? () => go('leads') : null} />
             </Card>
             <Card>
               <SectionTitle icon={Trophy}>Contacts by tag</SectionTitle>
-              <TagDonut data={data.tagDistribution || []} onAction={has('contacts', 'customers.view') ? () => go('contacts') : null} />
+              <TagDonut people={data.taggedPeople} data={data.tagDistribution || []} onAction={has('contacts', 'customers.view') ? () => go('contacts') : null} />
             </Card>
           </div>
 
           {/* Automation + Broadcasts (admin) */}
           {(data.automations || data.broadcasts) && (
             <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(320px, 100%), 1fr))', gap: 16, marginBottom: 16 }}>
-              {data.automations && (
+              {data.automations && has('chatbot-builder', 'automations.view') && (
                 <Card>
                   <SectionTitle icon={Zap} right={
                     <button onClick={() => go('chatbot-builder')} style={{ border: 'none', background: 'none', color: C.primary, cursor: 'pointer', fontSize: 12, fontWeight: 600, fontFamily: FONT }}>View all →</button>
@@ -444,7 +447,7 @@ export default function HomePage({ user, onPageChange }) {
                   </div>
                 </Card>
               )}
-              {data.broadcasts && (
+              {data.broadcasts && has('bulk-message', 'campaigns.view') && (
                 <Card>
                   <SectionTitle icon={Megaphone} right={
                     <button onClick={() => go('bulk-message')} style={{ border: 'none', background: 'none', color: C.primary, cursor: 'pointer', fontSize: 12, fontWeight: 600, fontFamily: FONT }}>View all →</button>
@@ -460,8 +463,8 @@ export default function HomePage({ user, onPageChange }) {
                             <div style={{ fontSize: 11, color: C.textMuted }}>{shortDate(b.createdAt)} · {b.messageType}</div>
                           </div>
                           <div style={{ textAlign: 'right', fontFamily: FONT, fontVariantNumeric: 'tabular-nums', fontSize: 12 }}>
-                            <span style={{ color: C.green, fontWeight: 600 }}>{fmt(b.sent)}</span>
-                            <span style={{ color: C.textMuted }}> / {fmt(b.recipients)}</span>
+                            {b.status === 'DRAFT' ? <span style={{ color: C.textMuted }}>Draft, {fmt(b.recipients)} people</span> : <><span style={{ color: C.green, fontWeight: 600 }}>{fmt(b.sent)}</span>
+                            <span style={{ color: C.textMuted }}> of {fmt(b.recipients)} sent</span></>}
                             {b.failed > 0 && <span style={{ color: C.primary, fontWeight: 600 }}> · {fmt(b.failed)}✕</span>}
                           </div>
                         </div>
@@ -531,7 +534,7 @@ function NewMenu({ items, onPick }) {
 function AttentionBox({ perms }) {
   const bid = Number(getBusinessId());
   const canErrors = perms.can('errors.view');
-  const canChats = perms.can('chats.reply');
+  const canChats = perms.can('chats.reply') && perms.sees('support-desk');
   const { data: health } = usePolling(() => (canErrors ? api.health.overview() : Promise.resolve(null)), 60000, [bid, canErrors]);
   const { data: reqs } = usePolling(() => (canChats ? api.chatRequests.list() : Promise.resolve(null)), 30000, [bid, canChats]);
   const b = health?.businesses?.find(x => x.id === bid);

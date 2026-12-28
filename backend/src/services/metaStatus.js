@@ -135,6 +135,20 @@ async function tell(a, id, status) {
     dedupeKey: `meta:${id}:${status.level}:${new Date().toISOString().slice(0, 13)}` });
 }
 
+/**
+ * May this number start chats (broadcasts) now? Returns null when it may, else the reason.
+ * A stored block is asked again first, so fixing the payment works at once.
+ */
+async function blockedReason(accountId, opts) {
+  const { rows } = await pool.query('SELECT * FROM coexistence.whatsapp_accounts WHERE id = $1', [accountId]);
+  if (!rows[0] || !BAD_LEVELS.includes(rows[0].meta_status?.level)) return null;
+  const now = await checkAccount(rows[0], opts);
+  const s = now.checked ? now : rows[0].meta_status;
+  if (!BAD_LEVELS.includes(s.level)) return null;
+  const r = s.reasons.find(x => x.blocks) || s.reasons[0];
+  return r ? `${r.title}. ${r.fix}` : s.title;
+}
+
 let running = false;
 /** Every connected number of every open business, one after another. */
 async function checkAll(opts) {
@@ -149,4 +163,4 @@ async function checkAll(opts) {
   } finally { running = false; }
 }
 
-module.exports = { describe, fromError, checkAccount, checkAll, BAD_LEVELS };
+module.exports = { blockedReason, describe, fromError, checkAccount, checkAll, BAD_LEVELS };

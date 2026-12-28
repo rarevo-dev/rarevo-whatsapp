@@ -2,6 +2,7 @@ import { useState, useRef, useMemo, useEffect } from 'react';
 import { Check, CheckCheck, FileText, Image as ImageIcon, Video, Music, MapPin, Phone, Download, AlertCircle, Loader2, Mic, ExternalLink, Reply, Copy, ChevronDown, Forward, Star, Info, Ban } from 'lucide-react';
 import { C, CHAT, FONT, MONO, formatTime, APP_ZOOM, appRect } from '../constants.js';
 import { api } from '../api.js';
+import { getBusinessId } from '../tenant.js';
 
 const MEDIA_TYPES = new Set(['image', 'video', 'audio', 'voice', 'document', 'sticker']);
 
@@ -423,7 +424,8 @@ export default function MessageBubble({ message, isOutgoing, senderAvatarUrl, co
   };
 
   const mediaSrc = message.message_id
-    ? `/api/media/${encodeURIComponent(message.message_id)}?v=${retryNonce}`
+    // Images and links cannot send the business in a header, so it goes in the address.
+    ? `/api/media/${encodeURIComponent(message.message_id)}?v=${retryNonce}&businessId=${encodeURIComponent(getBusinessId() || '')}`
     : null;
   const mediaStatus = message.media_status;
   const hasMedia = MEDIA_TYPES.has(message.message_type);
@@ -453,6 +455,13 @@ export default function MessageBubble({ message, isOutgoing, senderAvatarUrl, co
     return <MediaPlaceholder Icon={Icon} label={label} />;
   };
 
+  // Saves the file on the person's own computer or phone.
+  const saveLink = mediaStatus === 'stored' && mediaSrc && (
+    <a href={`${mediaSrc}&download=1`} download onClick={e => e.stopPropagation()} style={{ display: 'inline-flex', alignItems: 'center', gap: 6, marginTop: 6, fontSize: 13, fontWeight: 600, fontFamily: FONT, color: C.purple, textDecoration: 'none' }}>
+      <Download size={14} /> Download{message.media_size_bytes ? ` (${formatBytes(message.media_size_bytes)})` : ''}
+    </a>
+  );
+
   const renderContent = () => {
     const type = message.message_type?.toLowerCase();
 
@@ -475,6 +484,7 @@ export default function MessageBubble({ message, isOutgoing, senderAvatarUrl, co
                 />
               ),
             })}
+            {saveLink && <div>{saveLink}</div>}
             {message.message_body && (
               <div style={{ fontSize: 13, marginTop: 6, whiteSpace: 'pre-wrap', wordBreak: 'break-word' }}>{renderRichText(message.message_body)}</div>
             )}
@@ -492,6 +502,7 @@ export default function MessageBubble({ message, isOutgoing, senderAvatarUrl, co
                 </video>
               ),
             })}
+            {saveLink && <div>{saveLink}</div>}
             {message.message_body && (
               <div style={{ fontSize: 13, marginTop: 6, whiteSpace: 'pre-wrap', wordBreak: 'break-word' }}>{renderRichText(message.message_body)}</div>
             )}
@@ -502,13 +513,13 @@ export default function MessageBubble({ message, isOutgoing, senderAvatarUrl, co
       case 'voice': {
         if (mediaStatus === 'stored' && mediaSrc) {
           return (
-            <VoiceMessagePlayer
+            <div><VoiceMessagePlayer
               src={mediaSrc}
               message={message}
               isOutgoing={isOutgoing}
               senderAvatarUrl={senderAvatarUrl}
               contactName={contactName}
-            />
+            />{saveLink}</div>
           );
         }
         return (
@@ -537,8 +548,8 @@ export default function MessageBubble({ message, isOutgoing, senderAvatarUrl, co
             {mediaStatus === 'stored' ? (
               <a
                 href={`${mediaSrc}&download=1`}
-                target="_blank"
-                rel="noopener noreferrer"
+                download
+                aria-label={`Download ${filename}`}
                 style={{
                   display: 'flex', alignItems: 'center', gap: 10, padding: '8px 6px',
                   textDecoration: 'none', color: C.text, minWidth: 220,

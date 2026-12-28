@@ -161,6 +161,14 @@ apiRouter.use(crmAuth);
 
 const digits = (s) => String(s || '').replace(/\D/g, '');
 
+/** The one category to file this person under: the ad's, while they still have it; else the newest one. */
+function mainCategory(c) {
+  const tags = (Array.isArray(c.tags) ? c.tags : []).filter(t => t && t.name);
+  const ad = c.ad_tag && tags.find(t => String(t.id) === String(c.ad_tag));
+  if (ad) return ad.name;
+  return [...tags].sort((a, b) => String(b.addedAt || '').localeCompare(String(a.addedAt || '')))[0]?.name || null;
+}
+
 function leadShape(c) {
   return {
     id: Number(c.id),
@@ -168,6 +176,11 @@ function leadShape(c) {
     number: c.contact_number,
     whatsappNumber: c.wa_number,
     tags: Array.isArray(c.tags) ? c.tags : [],
+    // Where the person came from, and the ad when it was one.
+    source: c.lead_source || (c.ad ? 'Meta ads' : 'WhatsApp'),
+    category: c.lead_category || null,
+    mainCategory: mainCategory(c),
+    ad: c.ad || null,
     lastMessage: c.last_message ?? undefined,
     lastMessageAt: c.last_message_at ?? undefined,
     messageCount: c.message_count ?? undefined,
@@ -179,8 +192,15 @@ const LEAD_SELECT = `
   SELECT c.id, c.wa_number, c.contact_number, c.name, c.profile_name, c.tags, c.created_at, c.updated_at,
          (SELECT h.message_body FROM coexistence.chat_history h WHERE h.contact_number=c.contact_number AND h.wa_number=c.wa_number ORDER BY h.timestamp DESC LIMIT 1) AS last_message,
          (SELECT MAX(h.timestamp) FROM coexistence.chat_history h WHERE h.contact_number=c.contact_number AND h.wa_number=c.wa_number) AS last_message_at,
-         (SELECT COUNT(*)::int FROM coexistence.chat_history h WHERE h.contact_number=c.contact_number AND h.wa_number=c.wa_number) AS message_count
-    FROM coexistence.contacts c`;
+         (SELECT COUNT(*)::int FROM coexistence.chat_history h WHERE h.contact_number=c.contact_number AND h.wa_number=c.wa_number) AS message_count,
+         (SELECT a.tag_id FROM coexistence.ad_referrals r JOIN coexistence.ad_categories a ON a.ad_id = r.source_id
+           WHERE r.contact_number = c.contact_number AND r.wa_number = c.wa_number ORDER BY r.created_at LIMIT 1) AS ad_tag,
+         l.source AS lead_source, l.category AS lead_category,
+         (SELECT jsonb_build_object('id', r.source_id, 'name', COALESCE(n.name, r.headline), 'campaign', n.campaign, 'text', LEFT(r.body, 300), 'url', r.source_url, 'at', r.created_at)
+            FROM coexistence.ad_referrals r LEFT JOIN coexistence.ad_names n ON n.source_id = r.source_id
+           WHERE r.contact_number = c.contact_number AND r.wa_number = c.wa_number ORDER BY r.created_at LIMIT 1) AS ad
+    FROM coexistence.contacts c
+    LEFT JOIN LATERAL (SELECT source, category FROM coexistence.leads WHERE phone = c.contact_number ORDER BY id LIMIT 1) l ON TRUE`;
 
 apiRouter.get('/ping', async (req, res) => {
   const { rows } = await pool.query('SELECT id, name FROM coexistence.businesses WHERE id=$1', [req.crmBusinessId]);

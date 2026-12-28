@@ -285,14 +285,16 @@ router.put('/ad-category', requireAction(['automations.edit', 'campaigns.create'
     const tagId = req.body?.tagId ? String(req.body.tagId) : null;
     if (!/^[\w-]{1,64}$/.test(adId)) return res.status(400).json({ error: 'Invalid ad ID' });
     if (!tagId) {
-      await pool.query('DELETE FROM coexistence.ad_categories WHERE ad_id = $1', [adId]);
+      // Remembered as "No category", so the ad is not sorted automatically again.
+      await pool.query(`INSERT INTO coexistence.ad_categories (ad_id, tag_id) VALUES ($1, '')
+        ON CONFLICT (business_id, ad_id) DO UPDATE SET tag_id = '', auto = FALSE, updated_at = NOW()`, [adId]);
       return res.json({ ok: true, category: null, tagged: 0 });
     }
     const { rows: t } = await pool.query('SELECT id, name, color, category_id FROM coexistence.tags WHERE id = $1', [tagId]);
     if (!t[0]) return res.status(404).json({ error: 'Category not found' });
     await pool.query(
       `INSERT INTO coexistence.ad_categories (ad_id, tag_id) VALUES ($1,$2)
-       ON CONFLICT (business_id, ad_id) DO UPDATE SET tag_id = EXCLUDED.tag_id, updated_at = NOW()`, [adId, tagId]);
+       ON CONFLICT (business_id, ad_id) DO UPDATE SET tag_id = EXCLUDED.tag_id, auto = FALSE, updated_at = NOW()`, [adId, tagId]);
     const { rows: people } = await pool.query(
       'SELECT DISTINCT wa_number, contact_number FROM coexistence.ad_referrals WHERE source_id = $1', [adId]);
     const CT = require('../services/contactTags');

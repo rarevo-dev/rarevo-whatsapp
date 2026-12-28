@@ -2,6 +2,7 @@ import { useState, useEffect } from 'react';
 import { Send, ArrowLeft, Trash2, Loader2, Clock, Users, Phone, FileText, Repeat, X, CheckCircle, Eye, Search, Plus, Play, Music, RotateCcw } from 'lucide-react';
 import { api } from '../api.js';
 import { C, FONT, formatDate, formatTime, maskPhone, darkenColor } from '../constants.js';
+import MessagingCost, { CostEstimate, useMessagingCost } from '../components/MessagingCost.jsx';
 import MaskedNumber from '../components/MaskedNumber.jsx';
 import WhatsAppPreview from '../components/WhatsAppPreview.jsx';
 import DeleteConfirmModal from '../components/DeleteConfirmModal.jsx';
@@ -254,6 +255,7 @@ function formatSentTo(log) {
 }
 
 export default function BulkMessagePage({ onNavigate }) {
+  const cost = useMessagingCost();
   const [view, setView] = useState('list'); // 'list' | 'detail'
   const [broadcasts, setBroadcasts] = useState([]);
   const [filterStatus, setFilterStatus] = useState('all');
@@ -270,6 +272,7 @@ export default function BulkMessagePage({ onNavigate }) {
 
   // ─── New Broadcast Modal State ──────────────────────────────────────────────
   const [newBroadcastModal, setNewBroadcastModal] = useState(false);
+  const [editingId, setEditingId] = useState(null); // a draft being changed
   const [newBroadcastFrom, setNewBroadcastFrom] = useState('');
   const [newBroadcastTemplateId, setNewBroadcastTemplateId] = useState('');
   const [newBroadcastName, setNewBroadcastName] = useState('');
@@ -376,6 +379,7 @@ export default function BulkMessagePage({ onNavigate }) {
   // Reset modal state when closed
   const closeNewBroadcastModal = () => {
     setNewBroadcastModal(false);
+    setEditingId(null);
     setNewBroadcastFrom('');
     setNewBroadcastTemplateId('');
     setNewBroadcastName('');
@@ -395,6 +399,19 @@ export default function BulkMessagePage({ onNavigate }) {
     setContactSearch('');
     setContactFilterTagIds([]);
   };
+
+  const editDraft = (b) => {
+    const list = Array.isArray(b.recipient_numbers) ? b.recipient_numbers : [];
+    setEditingId(b.id);
+    setSelectedNumber(b.from_number); setNewBroadcastFrom(b.from_number);
+    setNewBroadcastName(b.name || ''); setNewBroadcastTemplateId(b.template_id ? String(b.template_id) : '');
+    setNewBroadcastMessageType(b.message_type || 'template'); setNewBroadcastVariableMapping(b.variable_mapping || {});
+    setNewBroadcastBody(b.body || ''); setNewBroadcastUrl(b.url || ''); setNewBroadcastCaption(b.caption || '');
+    setNewBroadcastMediaLibraryId(b.media_library_id ? String(b.media_library_id) : '');
+    setSelectedContactNumbers(new Set(list.map(r => String(typeof r === 'string' ? r : r.contact_number))));
+    setNewBroadcastModal(true);
+  };
+  const saveDraft = (payload) => (editingId ? api.broadcasts.update(editingId, payload) : api.broadcasts.create(payload));
 
   const loadBroadcasts = async () => {
     setLoading(true);
@@ -528,7 +545,7 @@ export default function BulkMessagePage({ onNavigate }) {
     if (!selectedBroadcast) return;
     setRepeatSending(true);
     try {
-      const data = await api.broadcasts.send(selectedBroadcast.id);
+      const data = await api.broadcasts.send(selectedBroadcast.id, !['DRAFT', 'SCHEDULED'].includes(selectedBroadcast.status));
       setSelectedBroadcast(data);
       setRepeatModal(false);
       setRepeatTestNumber('');
@@ -723,7 +740,8 @@ export default function BulkMessagePage({ onNavigate }) {
       }
       // Header image (template media header) / media-type broadcast attachment.
       if (newBroadcastMediaLibraryId) payload.media_library_id = newBroadcastMediaLibraryId;
-      const broadcast = await api.broadcasts.create(payload);
+      const broadcast = await saveDraft(payload);
+      setEditingId(broadcast.id); // later saves change this draft instead of making a second one
       await api.broadcasts.test(broadcast.id, newBroadcastTestNumber.trim());
       alert(`Test message sent to ${newBroadcastTestNumber.trim()}`);
     } catch (err) {
@@ -760,7 +778,8 @@ export default function BulkMessagePage({ onNavigate }) {
       // Header image (template media header) / media-type broadcast attachment.
       if (newBroadcastMediaLibraryId) payload.media_library_id = newBroadcastMediaLibraryId;
       if (status === 'SCHEDULED') payload.status = 'DRAFT';
-      const broadcast = await api.broadcasts.create(payload);
+      const broadcast = await saveDraft(payload);
+      setEditingId(broadcast.id);
       if (status === 'SCHEDULED') {
         const useCats = scheduleByCategory && contactFilterTagIds.length > 0;
         await api.broadcasts.schedule(broadcast.id, { scheduledAt: new Date(scheduleAt).toISOString(), audienceTagIds: useCats ? contactFilterTagIds : [] });
@@ -805,6 +824,7 @@ export default function BulkMessagePage({ onNavigate }) {
             <Plus size={16} /> New Broadcast
           </button>
         </div>
+        <MessagingCost {...cost} />
 
         {/* Filter Tabs + bulk-delete */}
         <div style={{ display: 'flex', gap: 12, marginBottom: 20, alignItems: 'center', flexWrap: 'wrap' }}>
@@ -914,7 +934,8 @@ export default function BulkMessagePage({ onNavigate }) {
                         <span style={{ color: C.textMuted }}>—</span>
                       )}
                     </td>
-                    <td style={{ padding: '12px 16px', textAlign: 'right' }}>
+                    <td style={{ padding: '12px 16px', textAlign: 'right', whiteSpace: 'nowrap' }}>
+                      {b.status === 'DRAFT' && <button onClick={(e) => { e.stopPropagation(); editDraft(b); }} style={{ border: `1px solid ${C.border}`, background: C.cardBg, color: C.text, borderRadius: 6, padding: '4px 10px', marginRight: 8, cursor: 'pointer', fontSize: 13, fontWeight: 600, fontFamily: FONT }}>Edit</button>}
                       <button
                         onClick={(e) => { e.stopPropagation(); setDeleteModal({ open: true, broadcast: b }); }}
                         style={{
@@ -1367,9 +1388,10 @@ export default function BulkMessagePage({ onNavigate }) {
                 </div>
               </div>
 
+              <CostEstimate data={cost.data} people={selectedRecipients} number={newBroadcastFrom} category={newBroadcastMessageType === 'template' ? selectedTemplate?.category : 'service'} />
               {/* Footer Buttons */}
               <div style={{
-                display: 'flex', gap: 10, justifyContent: 'flex-end',
+                display: 'flex', gap: 10, justifyContent: 'flex-end', flexWrap: 'wrap',
                 padding: '16px 24px 20px', borderTop: `1px solid ${C.border}`, flexShrink: 0,
               }}>
                 <button onClick={closeNewBroadcastModal} style={{

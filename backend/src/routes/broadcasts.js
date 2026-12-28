@@ -318,7 +318,7 @@ router.post('/broadcasts', requireAction(['campaigns.create', 'campaigns.send'])
           from_number,
           JSON.stringify(recipient_numbers || []),
           template_id || null,
-          status || 'DRAFT',
+          'DRAFT', // becomes SENDING / SENT only by really sending it
           test_number || null,
           name || null,
           JSON.stringify(variable_mapping || {}),
@@ -435,7 +435,9 @@ const sendBroadcast = (retryFailed) => async (req, res) => {
     );
     if (bRows.length === 0) return res.status(404).json({ error: 'Broadcast not found' });
     const broadcast = bRows[0];
-    if (!retryFailed && ['SENDING', 'SENT'].includes(broadcast.status)) return res.status(409).json({ error: 'This broadcast was already sent.' });
+    // "Repeat broadcast" sends a finished one again on purpose; a plain second Send never does.
+    const repeat = !retryFailed && req.body?.repeat === true && broadcast.status === 'SENT';
+    if (!retryFailed && !repeat && ['SENDING', 'SENT'].includes(broadcast.status)) return res.status(409).json({ error: 'This broadcast was already sent.' });
     if (broadcast.message_type === 'template' && broadcast.t_status !== 'APPROVED') return res.status(400).json({ error: 'Meta has not approved this template yet, so it cannot be sent.' });
     const template = broadcast.message_type === 'template'
       ? { id: broadcast.t_id, name: broadcast.t_name, language: broadcast.t_language, body: broadcast.t_body,
@@ -445,6 +447,9 @@ const sendBroadcast = (retryFailed) => async (req, res) => {
 
     const { account, error } = await resolveAccount({ fromPhoneNumber: broadcast.from_number });
     if (error) return res.status(400).json({ error });
+    // Meta would refuse every message, so do not start.
+    const blocked = await require('../services/metaStatus').blockedReason(account.id);
+    if (blocked) return res.status(409).json({ error: `Not sent: Meta is blocking broadcasts. ${blocked}`, code: 'META_BLOCKED' });
 
     let recipients = Array.isArray(broadcast.recipient_numbers) ? broadcast.recipient_numbers : [];
     if (recipients.length === 0) return res.status(400).json({ error: 'No recipients selected' });
@@ -525,8 +530,8 @@ const sendBroadcast = (retryFailed) => async (req, res) => {
 
     // Only one click (or one person) can start it: a second Send must not message everyone again.
     const { rowCount: mine } = await pool.query(
-      `UPDATE coexistence.broadcasts SET status = 'SENDING', updated_at = NOW() WHERE id = $1 AND ($2 OR status NOT IN ('SENDING','SENT'))`,
-      [req.params.id, retryFailed]
+      `UPDATE coexistence.broadcasts SET status = 'SENDING', updated_at = NOW() WHERE id = $1 AND ($2 OR status NOT IN ('SENDING','SENT') OR ($3 AND status = 'SENT'))`,
+      [req.params.id, retryFailed, repeat]
     );
     if (!mine) return res.status(409).json({ error: 'This broadcast was already sent.' });
 

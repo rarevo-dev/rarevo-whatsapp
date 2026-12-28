@@ -25,10 +25,11 @@ import BulkMessagePage from './pages/BulkMessagePage.jsx';
 import AdminSettingsPage from './pages/AdminSettingsPage.jsx';
 import MediaLibraryPage from './pages/MediaLibraryPage.jsx';
 import AboutUsPage from './pages/AboutUsPage.jsx';
-import PipelinesPage from './pages/PipelinesPage.jsx';
 import AiAgentBuilderPage from './pages/AiAgentBuilderPage.jsx';
 import BusinessesPage from './pages/BusinessesPage.jsx';
 import BusinessPicker from './pages/BusinessPicker.jsx';
+import { HelpButton, HelpPanel, useHelp } from './components/PageHelp.jsx';
+import { OptionBanner } from './components/OptionStatus.jsx';
 import RecordsPage from './pages/RecordsPage.jsx';
 import TeamPage from './pages/TeamPage.jsx';
 import SupportPage from './pages/SupportPage.jsx';
@@ -40,7 +41,7 @@ import { getBusinessId, setBusinessId, onBusinessChange } from './tenant.js';
 
 const VALID_PAGES = new Set([
   'home', 'chatbot-builder', 'template-builder', 'chats', 'records',
-  'contacts', 'pipelines', 'bulk-message', 'admin-settings', 'media-library', 'about',
+  'contacts', 'bulk-message', 'admin-settings', 'media-library', 'about',
   'ai-agent-builder', 'businesses', 'team', 'health', 'storage', 'business-storage', 'business-team', 'leads',
   'follow-ups', 'marketing', 'reports', 'platform-reports', 'customer', 'support', 'support-desk', 'submissions',
 ]);
@@ -77,6 +78,19 @@ export default function App() {
     return () => { cancelled = true; };
   }, [user, businessId]);
 
+  // Which options work now, and why not (menu dots, the bar on each page, the list on Home).
+  const [options, setOptions] = useState([]);
+  useEffect(() => {
+    setOptions([]);
+    if (!user || !businessId) return undefined;
+    let cancelled = false;
+    const load = () => { if (document.visibilityState !== 'hidden') api.optionStatus().then(r => { if (!cancelled) setOptions(r.options || []); }).catch(() => {}); };
+    load();
+    const t = setInterval(load, 60000);
+    return () => { cancelled = true; clearInterval(t); };
+  }, [user, businessId]);
+  const optionStates = Object.fromEntries(options.map(o => [o.key, o]));
+
   const counts = useNavCounts(user ? businessId : null, user?.role === 'admin' || (Array.isArray(bizActions) && bizActions.includes('chats.view')));
 
   // Load the selected business (name for the switcher/sidebar). If it is gone or
@@ -105,6 +119,7 @@ export default function App() {
     : (businessId ? 'home' : 'businesses');
   const subParts = routeParts.slice(1);
   const setPage = (p) => navigate(p);
+  const [helpOpen, setHelpOpen] = useHelp(page);
   const hasSidebar = !['admin-settings', 'businesses', 'team', 'health', 'storage', 'platform-reports'].includes(page);
 
   // Normalize empty hash to #/home so reload always shows a valid URL
@@ -123,6 +138,7 @@ export default function App() {
 
   // First page this person may open here (Home may not be one of the approved options).
   const firstPage = Array.isArray(bizActions) ? (NAV_ITEMS.find(i => canOpen(i, { actions: bizActions, features: bizFeatures }))?.id || 'about') : 'home';
+  const canOpenPage = (id) => { const item = NAV_ITEMS.find(i => i.id === id); return !!item && canOpen(item, { admin: user?.role === 'admin', actions: bizActions, features: bizFeatures }); };
   const showSettings = user?.role === 'admin' || !bizFeatures || bizFeatures.includes('settings') || bizFeatures.includes('integrations');
 
   // Page guard: non-admins can only reach pages granted to them (user.pages).
@@ -274,10 +290,9 @@ export default function App() {
       case 'records': return <RecordsPage navigate={navigate} />;
       case 'team': return <TeamPage user={user} navigate={navigate} />;
       case 'health': return <HealthPage user={user} navigate={navigate} subParts={subParts} onOpenBusiness={openBusiness} />;
-      case 'home': return <HomePage user={user} onPageChange={setPage} />;
+      case 'home': return <HomePage user={user} onPageChange={setPage} options={options} canOpenPage={canOpenPage} />;
       case 'chats': return <ChatsPage subParts={subParts} navigate={navigate} user={user} />;
       case 'contacts': return <ContactsPage user={user} onNavigate={navigate} canBroadcast={isPlatformAdmin || !bizFeatures || bizFeatures.includes('bulk-message')} />;
-      case 'pipelines': return <PipelinesPage user={user} />;
       case 'template-builder': return <TemplateBuilderPage subParts={subParts} navigate={navigate} />;
       case 'media-library': return <MediaLibraryPage />;
       case 'bulk-message': return <BulkMessagePage onNavigate={navigate} />;
@@ -285,7 +300,7 @@ export default function App() {
       case 'ai-agent-builder': return <AiAgentBuilderPage user={user} navigate={navigate} />;
       case 'about': return <AboutUsPage />;
       case 'admin-settings': return <AdminSettingsPage onLogout={handleLogout} onNavigate={setPage} subParts={subParts} navigate={navigate} user={user} bizFeatures={isPlatformAdmin ? null : bizFeatures} />;
-      default: return <HomePage user={user} onPageChange={setPage} />;
+      default: return <HomePage user={user} onPageChange={setPage} options={options} canOpenPage={canOpenPage} />;
     }
   };
 
@@ -311,7 +326,7 @@ export default function App() {
       />
       <PasswordBanner user={user} onChange={() => setPwOpen(true)} />
       {/* Team members who can reply get the live "Customer waiting → Accept" popup. */}
-      {!isPlatformAdmin && businessId && Array.isArray(bizActions) && bizActions.includes('chats.reply') && (
+      {businessId && Array.isArray(bizActions) && bizActions.includes('chats.reply') && (isPlatformAdmin || !bizFeatures || bizFeatures.includes('support-desk')) && (
         <ChatRequestPopup businessId={businessId} onOpenChat={(wa, contact) => navigate('chats', wa, contact)} />
       )}
       {pwOpen && <ChangePasswordModal onClose={() => setPwOpen(false)} onChanged={() => setUser(u => (u ? { ...u, mustChangePassword: false } : u))} />}
@@ -329,6 +344,7 @@ export default function App() {
             business={business}
             bizActions={bizActions}
             bizFeatures={bizFeatures}
+            optionStates={optionStates}
             onAllBusinesses={singleBusiness ? null : allBusinesses}
           />
         )}
@@ -343,9 +359,11 @@ export default function App() {
               <span>{business.accounts?.[0]?.displayPhoneNumber ? `+${business.accounts[0].displayPhoneNumber}` : 'WhatsApp not connected'}</span>
               {business.status === 'paused' && <span style={{ fontWeight: 700 }}>· Paused — automations, AI agents and sending are off</span>}
               <span style={{ flex: 1 }} />
-              <span className="rv-phone-hide">Everything on this screen belongs to this business only</span>
+              <HelpButton page={page} open={helpOpen} onToggle={() => setHelpOpen(o => !o)} />
             </div>
           )}
+          {business && businessId && helpOpen && <HelpPanel page={page} onClose={() => setHelpOpen(false)} />}
+          {businessId && <OptionBanner option={optionStates[page === 'admin-settings' && subParts[0] === 'integrations' ? 'integrations' : page]} onOpen={setPage} canOpenPage={canOpenPage} />}
           <div key={businessId || 'none'} style={{ flex: 1, display: 'flex', flexDirection: 'column', minHeight: 0, overflow: 'auto' }}>{renderPage()}</div>
         </div>
       </div>

@@ -17,22 +17,40 @@ export function CopyButton({ value, children }) {
 }
 
 /** Tick list of everything a business can be shown. value: array of option keys. */
-export function OptionPicker({ catalog, value, onChange }) {
+export function OptionPicker({ catalog, value, onChange, presets = [], supportTeam = [] }) {
   const on = new Set(value);
+  const put = (set) => onChange(catalog.map(x => x.key).filter(k => set.has(k)));
+  const same = (list) => list.length === on.size && list.every(k => on.has(k));
+  const team = supportTeam.length > 0 && on.has('support-desk');
+  const setTeam = (yes) => { const next = new Set(on); supportTeam.forEach(k => (yes ? next.add(k) : next.delete(k))); if (yes) next.add('chats'); put(next); };
   const toggle = (f) => {
     const next = new Set(on);
     if (next.has(f.key)) {
       next.delete(f.key);
       catalog.filter(x => x.needs.includes(f.key)).forEach(x => next.delete(x.key)); // cannot work without it
-    } else { next.add(f.key); f.needs.forEach(k => next.add(k)); }
+    } else { next.add(f.key); [...f.needs, ...f.goesWith].forEach(k => next.add(k)); } // turning one on also shows what it works with
     onChange(catalog.map(x => x.key).filter(k => next.has(k)));
   };
   const groups = [...new Set(catalog.map(f => f.group))];
   return (
     <div>
+      {presets.length > 0 && (
+        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 200px), 1fr))', gap: 8, marginBottom: 14 }}>
+          {presets.map(p => { const sel = same(p.features); return (
+            <button key={p.key} type="button" aria-pressed={sel} onClick={() => onChange(catalog.map(x => x.key).filter(k => p.features.includes(k)))} style={{ textAlign: 'left', padding: '10px 12px', borderRadius: 8, cursor: 'pointer', fontFamily: FONT, border: `1.5px solid ${sel ? C.primary : C.border}`, background: sel ? C.primaryLight : C.cardBg }}>
+              <span style={{ display: 'block', fontSize: 14, fontWeight: 700, color: C.text }}>{p.label}</span><span style={{ fontSize: 12.5, color: C.textSecondary }}>{p.hint}</span>
+            </button>); })}
+        </div>
+      )}
+      {supportTeam.length > 0 && (
+        <label style={{ ...box, display: 'flex', gap: 12, alignItems: 'flex-start', marginBottom: 14, cursor: 'pointer' }}>
+          <input type="checkbox" role="switch" checked={team} onChange={e => setTeam(e.target.checked)} style={{ marginTop: 3, width: 18, height: 18, flexShrink: 0 }} />
+          <span><span style={{ display: 'block', fontSize: 14, fontWeight: 700, color: C.text }}>Support team: several people share the chats</span>
+            <span style={{ fontSize: 12.5, color: C.textSecondary }}>{team ? 'On. Waiting customers ring for the whole team, and the first to accept gets the chat. Turn it off if one person answers everything.' : 'Off. One person answers. Turn it on to show Support desk, Support tools and Team, with a sound for waiting customers.'}</span></span>
+        </label>
+      )}
       <div style={{ display: 'flex', gap: 8, alignItems: 'center', flexWrap: 'wrap', marginBottom: 10 }}>
         <span style={{ ...small, flex: 1 }}>{on.size} of {catalog.length} shown</span>
-        <button type="button" onClick={() => onChange(catalog.filter(f => f.basic).map(f => f.key))} style={btn(false)}>Basic set</button>
         <button type="button" onClick={() => onChange(catalog.map(f => f.key))} style={btn(false)}>All</button>
         <button type="button" onClick={() => onChange([])} style={btn(false)}>None</button>
       </div>
@@ -42,7 +60,7 @@ export function OptionPicker({ catalog, value, onChange }) {
           <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 230px), 1fr))', gap: 6 }}>
             {catalog.filter(f => f.group === g).map(f => (
               <label key={f.key} style={{ display: 'flex', gap: 10, alignItems: 'flex-start', padding: '9px 11px', borderRadius: 8, cursor: 'pointer', border: `1px solid ${on.has(f.key) ? C.primary : C.border}`, background: on.has(f.key) ? C.primaryLight : C.cardBg }}>
-                <input type="checkbox" checked={on.has(f.key)} onChange={() => toggle(f)} style={{ marginTop: 3 }} />
+                <input type="checkbox" checked={on.has(f.key)} onChange={() => toggle(f)} style={{ marginTop: 3, flexShrink: 0 }} />
                 <span><span style={{ display: 'block', fontSize: 14, fontWeight: 600, color: C.text }}>{f.label}</span><span style={{ fontSize: 12.5, color: C.textSecondary }}>{f.hint}</span></span>
               </label>
             ))}
@@ -86,6 +104,7 @@ export function LoginDetails({ slug, email, password, existing }) {
 export default function BusinessAccess({ biz, onSaved }) {
   const [d, setD] = useState(null);
   const [catalog, setCatalog] = useState([]);
+  const [extra, setExtra] = useState({ presets: [], supportTeam: [] });
   const [team, setTeam] = useState([]);
   const [opts, setOpts] = useState([]);
   const [form, setForm] = useState(null); // new login
@@ -97,7 +116,7 @@ export default function BusinessAccess({ biz, onSaved }) {
   const loadTeam = () => api.businessTeam.list(biz.id).then(r => setTeam(r.members));
   useEffect(() => {
     Promise.all([api.businesses.get(biz.id), api.permissionCatalog(), api.businessTeam.list(biz.id)]).then(([b, cat, t]) => {
-      setD(b); setCatalog(cat.features || []); setTeam(t.members);
+      setD(b); setCatalog(cat.features || []); setExtra({ presets: cat.presets || [], supportTeam: cat.supportTeam || [] }); setTeam(t.members);
       // Nothing chosen yet: everything except settings is ticked, ready to be reduced.
       setOpts(b.features || (cat.features || []).filter(f => f.group !== 'Settings').map(f => f.key));
     }).catch(e => setErr(e.message));
@@ -161,7 +180,7 @@ export default function BusinessAccess({ biz, onSaved }) {
 
       <h3 style={h3}>Options this business can see</h3>
       <p style={{ ...small, margin: '0 0 10px' }}>{d.features ? 'Only ticked options appear, and the server refuses the rest.' : 'Nothing is saved yet, so this business still sees everything its people\'s roles allow. Untick what it should not see, then save.'}</p>
-      <OptionPicker catalog={catalog} value={opts} onChange={(v) => { setOpts(v); setMsg(''); }} />
+      <OptionPicker {...extra} catalog={catalog} value={opts} onChange={(v) => { setOpts(v); setMsg(''); }} />
       <div style={{ display: 'flex', gap: 10, alignItems: 'center', flexWrap: 'wrap' }}>
         <button style={btn(true, !!busy || !opts.length || !changed)} disabled={!!busy || !opts.length || !changed} onClick={saveOptions}>{busy === 'options' ? 'Saving…' : 'Save options'}</button>
         {msg && <span role="status" style={{ ...small, color: C.green }}>{msg}</span>}

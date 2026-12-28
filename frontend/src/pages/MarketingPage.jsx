@@ -205,17 +205,23 @@ function CategoriesTab({ days, automations, onEdit, onNew, reloadKey, navigate }
 
 function AdsTab({ days, onMakeCategory }) {
   const [data, setData] = useState(null); const [err, setErr] = useState(''); const [edit, setEdit] = useState(null);
+  const [tags, setTags] = useState([]); const [busy, setBusy] = useState(''); const [note, setNote] = useState('');
+  useEffect(() => { api.tags.list().then(r => setTags(Array.isArray(r) ? r : r.tags || [])).catch(() => {}); }, []);
+  const setCategory = async (a, tagId) => { setBusy(a.ad_id); setErr(''); try { const r = await api.chatbots.setAdCategory(a.ad_id, tagId || null); setNote(tagId ? `Saved. ${num(r.tagged)} customers were moved into this category.` : 'Saved. This ad gives no category.'); load(); } catch (e) { setErr(e.message); } finally { setBusy(''); } };
+  const sortNow = async () => { setBusy('sort'); setErr(''); try { const r = await api.marketing.sortAds(); setNote(r.sorted ? `${num(r.sorted)} ads sorted, ${num(r.people)} customers put in a category.` : 'No ad could be sorted by its words. Choose the category yourself.'); load(); } catch (e) { setErr(e.message); } finally { setBusy(''); } };
   const load = useCallback(() => { setErr(''); api.marketing.ads(days).then(setData).catch(e => setErr(e.message)); }, [days]);
   useEffect(() => { load(); }, [load]);
   const save = async () => { try { await api.marketing.renameAd(edit.ad_id, { name: edit.name, campaign: edit.campaign }); setEdit(null); load(); } catch (e) { setErr(e.message); } };
   return (<>
     <Err e={err} />
     {!data ? <Empty>Loading…</Empty> : <>
-      <div style={{ fontSize: 12.5, color: C.textSecondary, marginBottom: 10 }}><b style={{ color: C.text }}>{num(data.totals.contacts)}</b> customers · <b style={{ color: C.text }}>{num(data.totals.messages)}</b> messages from Click-to-WhatsApp ads. Meta often sends no ad name (e.g. Status ads) — give each ad your own name.</div>
+      <div style={{ fontSize: 12.5, color: C.textSecondary, marginBottom: 10 }}><b style={{ color: C.text }}>{num(data.totals.contacts)}</b> customers · <b style={{ color: C.text }}>{num(data.totals.messages)}</b> messages from ads. Every new customer gets the category of the ad, and your CRM receives the category and the ad name.</div>
+      {data.ads.some(a => a.unsorted) && <div style={{ ...card, padding: '10px 14px', marginBottom: 10, display: 'flex', gap: 10, alignItems: 'center', flexWrap: 'wrap', fontSize: 13 }}><span style={{ flex: '1 1 240px' }}>{(n => `${n} ${n === 1 ? 'ad has' : 'ads have'} no category yet.`)(data.ads.filter(a => a.unsorted).length)}</span><button style={btn('primary')} disabled={busy === 'sort'} onClick={sortNow}>{busy === 'sort' ? 'Sorting…' : 'Sort by the ad text'}</button></div>}
+      {note && <div role="status" style={{ fontSize: 13, color: '#065F46', marginBottom: 10 }}>{note}</div>}
       {!data.ads.length ? <div style={card}><Empty>No customers came from a Meta ad in this period.</Empty></div> :
         <div style={{ ...card, overflowX: 'auto' }}>
           <table style={{ width: '100%', borderCollapse: 'collapse', minWidth: 900 }}>
-            <thead><tr><th style={th}>Ad</th><th style={th}>Ad ID</th><th style={th}>Customers</th><th style={th}>Messages</th><th style={th}>First → last</th><th style={th}>What customers sent</th><th style={{ ...th, textAlign: 'right' }}> </th></tr></thead>
+            <thead><tr><th style={th}>Ad</th><th style={th}>Category for customers</th><th style={th}>Customers</th><th style={th}>Messages</th><th style={th}>First → last</th><th style={th}>What customers sent</th><th style={{ ...th, textAlign: 'right' }}> </th></tr></thead>
             <tbody>{data.ads.map(a => (
               <tr key={a.ad_id}>
                 <td style={{ ...td, minWidth: 220 }}>{edit && edit.ad_id === a.ad_id ? <div style={{ display: 'grid', gap: 6 }}>
@@ -225,13 +231,17 @@ function AdsTab({ days, onMakeCategory }) {
                   : <><div style={{ display: 'flex', gap: 6, alignItems: 'center' }}><b>{a.name || a.headline || (a.source_type === 'ad' ? 'Meta ad' : 'Ad')}</b><button aria-label="Rename ad" style={{ border: 'none', background: 'none', cursor: 'pointer', color: C.textMuted, padding: 2 }} onClick={() => setEdit({ ad_id: a.ad_id, name: a.name || a.headline || '', campaign: a.campaign || '' })}><Pencil size={13} /></button></div>
                     {a.campaign && <div style={{ fontSize: 11.5, color: C.textSecondary }}>{a.campaign}</div>}
                     {a.name && a.headline && <div style={{ fontSize: 11.5, color: C.textMuted }}>Meta: {a.headline}</div>}
+                    {a.body && <div style={{ fontSize: 12, color: C.textSecondary, maxWidth: 320 }}>{a.body.slice(0, 110)}{a.body.length > 110 ? '…' : ''}</div>}
+                    {a.ad_id && <div style={{ fontSize: 12, color: C.textMuted }}>ID {a.ad_id}</div>}
                     {a.url && <a href={a.url} target="_blank" rel="noreferrer" style={{ fontSize: 11.5, color: C.primary, display: 'inline-flex', gap: 3, alignItems: 'center' }}>Open ad <ExternalLink size={11} /></a>}</>}</td>
-                <td style={{ ...td, fontFamily: 'monospace' }}>{a.ad_id || '—'}</td>
+                <td style={{ ...td, minWidth: 170 }}>{a.ad_id && <select aria-label={`Category for ${a.name || a.headline || a.ad_id}`} style={{ ...inp, width: '100%' }} disabled={busy === a.ad_id} value={a.tag_id || ''} onChange={e => setCategory(a, e.target.value)}>
+                  <option value="">No category</option>{tags.map(t => <option key={t.id} value={t.id}>{t.category_name && t.category_name.toLowerCase() !== String(t.name).toLowerCase() ? `${t.category_name}: ${t.name}` : t.name}</option>)}</select>}
+                  {a.tag_id && <div style={{ fontSize: 12, color: C.textSecondary, marginTop: 4 }}>{a.tag_auto ? 'Chosen from the ad text' : 'Chosen by you'}</div>}</td>
                 <td style={td}><b>{num(a.contacts)}</b></td>
                 <td style={td}>{num(a.messages)}</td>
                 <td style={{ ...td, whiteSpace: 'nowrap' }}>{fmt(a.first_at)}<br />{fmt(a.last_at)}</td>
                 <td style={{ ...td, maxWidth: 260 }}>{a.sample_text || <span style={{ color: C.textMuted }}>—</span>}</td>
-                <td style={{ ...td, textAlign: 'right' }}>{a.sample_text && <button style={sm()} onClick={() => onMakeCategory({ name: a.name || 'Ad ' + a.ad_id, kind: 'marketing', samples: [a.sample_text], notes: `Meta ad ${a.ad_id}` })}><Tags size={12} />Make category</button>}</td>
+                <td style={{ ...td, textAlign: 'right' }}>{a.sample_text && <button style={sm()} onClick={() => onMakeCategory({ name: a.name || 'Ad ' + a.ad_id, kind: 'marketing', samples: [a.sample_text], notes: `Meta ad ${a.ad_id}` })}><Tags size={12} />Auto-reply for this</button>}</td>
               </tr>))}</tbody></table>
         </div>}
     </>}
@@ -284,10 +294,16 @@ function NumbersTab({ categories, ads, navigate }) {
   </>);
 }
 
-const TABS = [['formats', 'Repeated messages', Sparkles], ['categories', 'Categories', Tags], ['ads', 'Meta ads', Megaphone], ['numbers', 'Numbers', Phone]];
+const TABS = [['ads', 'Meta ads', Megaphone], ['formats', 'Repeated messages', Sparkles], ['categories', 'Message categories', Tags], ['numbers', 'Phone numbers', Phone]];
+const ABOUT = {
+  ads: 'Which ad brought each customer. Give the ad a name you know with the pencil, and choose the category its customers get.',
+  formats: 'Messages that many customers send in the same words, such as the ready text of an ad or a QR code. Press Make a category to answer them all in one way.',
+  categories: 'Groups of similar messages. Choose an automation that answers each group. Edit, pause or delete a group here; the chats stay.',
+  numbers: 'Phone numbers with message counts. Filter by ad or category, then download the list.',
+};
 
 export default function MarketingPage({ navigate }) {
-  const [tab, setTab] = useState('formats');
+  const [tab, setTab] = useState('ads');
   const [days, setDays] = useState(30);
   const [sum, setSum] = useState(null);
   const [automations, setAutomations] = useState([]);
@@ -307,19 +323,20 @@ export default function MarketingPage({ navigate }) {
       <div style={{ display: 'flex', alignItems: 'flex-start', gap: 12, flexWrap: 'wrap', marginBottom: 16 }}>
         <div style={{ flex: 1, minWidth: 260 }}>
           <h1 style={{ margin: 0, fontSize: 24, color: C.text, display: 'flex', alignItems: 'center', gap: 10 }}><Target size={22} />Marketing</h1>
-          <p style={{ margin: '4px 0 0', fontSize: 13, color: C.textSecondary }}>Find messages many customers send in the same words (ads, QR codes, links), sort them into categories, reply automatically and pull customer numbers.</p>
+          <p style={{ margin: '4px 0 0', fontSize: 13, color: C.textSecondary }}>See which ad or message brought each customer, and answer each kind of customer in its own way.</p>
         </div>
         <select aria-label="Period" style={inp} value={days} onChange={e => setDays(Number(e.target.value))}>{PERIODS.map(([d, l]) => <option key={d} value={d}>{l}</option>)}</select>
       </div>
       <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit,minmax(170px,1fr))', gap: 10, marginBottom: 16 }}>
         {kpi('Customer messages', sum ? num(sum.messages) : '…', sum ? `${num(sum.contacts)} customers` : '')}
-        {kpi('In a category', sum ? `${pct}%` : '…', sum ? `${num(sum.categorised)} messages · ${num(sum.categorised_contacts)} customers` : '')}
-        {kpi('From Meta ads', sum ? num(sum.ad_contacts) : '…', sum ? `customers · ${num(sum.ads)} ads` : '')}
-        {kpi('Categories', sum ? num(sum.categories) : '…', 'active')}
+        {kpi('From Meta ads', sum ? num(sum.ad_contacts) : '…', sum ? `of ${num(sum.contacts)} customers, from ${num(sum.ads)} ads` : '')}
+        {kpi('Messages sorted', sum ? (sum.categories ? `${pct}%` : 'Not used') : '…', sum ? (sum.categories ? `${num(sum.categorised)} messages from ${num(sum.categorised_contacts)} customers` : 'make a message category to start') : '')}
+        {kpi('Message categories', sum ? num(sum.categories) : '…', 'switched on')}
       </div>
       <div role="tablist" style={{ display: 'flex', gap: 0, borderBottom: `1px solid ${C.border}`, marginBottom: 16, overflowX: 'auto' }}>
         {TABS.map(([id, label, Icon]) => <button key={id} role="tab" aria-selected={tab === id} onClick={() => setTab(id)} style={{ border: 'none', borderBottom: `2px solid ${tab === id ? C.primary : 'transparent'}`, background: tab === id ? C.primaryLight : 'transparent', color: tab === id ? C.text : C.textSecondary, fontWeight: 700, fontSize: 13, padding: '10px 16px', cursor: 'pointer', display: 'inline-flex', alignItems: 'center', gap: 7, fontFamily: FONT, whiteSpace: 'nowrap', flexShrink: 0 }}><Icon size={15} />{label}</button>)}
       </div>
+      <p style={{ margin: '0 0 14px', fontSize: 13.5, lineHeight: 1.5, color: C.textSecondary, maxWidth: 820 }}>{ABOUT[tab]}</p>
       {msg && <div role="status" style={{ background: '#ECFDF5', border: '1px solid #A7F3D0', color: '#065F46', borderRadius: 6, padding: '8px 12px', fontSize: 12.5, marginBottom: 12 }}>{msg}</div>}
       {tab === 'formats' && <FormatsTab days={days} reloadKey={reloadKey} onMakeCategory={(init) => setEditing(init)} />}
       {tab === 'categories' && <CategoriesTab days={days} automations={automations} reloadKey={reloadKey} onEdit={setEditing} onNew={() => setEditing({})} navigate={navigate ? go : null} />}

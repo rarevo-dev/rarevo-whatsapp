@@ -194,6 +194,7 @@ app.use('/api', require('./routes/customers').router);
 app.use('/api', require('./routes/exports').router);
 app.use('/api', require('./routes/usage').router);
 app.use('/api', meRouter);
+app.use('/api', require('./routes/optionStatus').router); // what works, why not, and Meta's prices
 app.use('/api', categoriesRouter);
 app.use('/api', contactFieldsRouter);
 app.use('/api', uploadsRouter);

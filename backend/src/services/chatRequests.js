@@ -13,7 +13,7 @@ const pool = require('../db');
 const bus = require('../events');
 const { getBusinessId } = require('../tenant');
 const P = require('../permissions');
-const { capActions } = require('../features');
+const { capActions, featureSet } = require('../features');
 
 const emit = (event, payload) => { try { bus.emit(event, payload); } catch { /* best-effort */ } };
 const err = (status, message, extra = {}) => Object.assign(new Error(message), { status, expose: true, ...extra });
@@ -48,6 +48,13 @@ function announce(businessId, request, candidates) {
   }).catch(() => {});
 }
 
+/** Does this business share chats between several people? (Super Admin: Login and options → Support team) */
+async function teamSupportOn(businessId) {
+  const { rows } = await require('../tenant').runAsPlatform(() => pool.query('SELECT features FROM coexistence.businesses WHERE id = $1', [businessId]));
+  const on = featureSet(rows[0]?.features);
+  return !on || on.has('support-desk');
+}
+
 async function openRequest({ waNumber, contactNumber, reason = null, source = 'agent', candidateUserIds = [] }) {
   const businessId = getBusinessId();
   const allowed = await eligibleUserIds(businessId);
@@ -68,6 +75,15 @@ async function openRequest({ waNumber, contactNumber, reason = null, source = 'a
     `SELECT COALESCE(name, profile_name) AS name FROM coexistence.contacts WHERE wa_number = $1 AND contact_number = $2`,
     [waNumber, contactNumber]);
   const contactName = c[0]?.name || null;
+
+  // No support team: there is nobody to choose between, so just tell the people who answer chats.
+  if (!(await teamSupportOn(businessId))) {
+    const who = contactName ? `${contactName} (+${contactNumber})` : `+${contactNumber}`;
+    require('./notifications').notify({ businessId, userIds: candidates, superAdmins: !candidates.length, kind: 'chat_request', severity: 'warning',
+      title: `Customer wants to talk to you: ${who}`, body: reason ? `Reason: ${reason}` : 'Open the chat to reply.', link: `chats/${waNumber}/${contactNumber}`,
+      dedupeKey: `chat_direct:${waNumber}:${contactNumber}:${new Date().toISOString().slice(0, 13)}` }).catch(() => {});
+    return { request: null, created: true, direct: true };
+  }
 
   const { rows: ins } = await pool.query(
     `INSERT INTO coexistence.chat_requests (wa_number, contact_number, contact_name, reason, source, candidate_user_ids, notified_at)

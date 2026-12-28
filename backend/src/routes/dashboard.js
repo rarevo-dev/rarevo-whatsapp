@@ -24,7 +24,6 @@ const RANGE_DAYS = { '7d': 7, '30d': 30, '90d': 90 };
 // The tag category that defines a "lead" — drives the New Leads + Open
 // Conversations KPIs. Configurable so each deployment can point at its own
 // category name instead of being locked to the literal "Lead Source".
-const LEAD_SOURCE_CATEGORY = process.env.LEAD_SOURCE_CATEGORY || 'Lead Source';
 
 // Replace /*SCOPE*/ markers with the connected-account + per-user clauses.
 //   kind 'contacts' → filters on the contacts alias `c`
@@ -77,6 +76,18 @@ function pct(cur, prev) {
   return Math.round(((cur - prev) / prev) * 100);
 }
 
+const LEAD_AT = 'COALESCE(l.enquiry_at, l.created_at)';
+const LEAD_STAGES = [['new', 'New', '#2563eb'], ['contacted', 'Contacted', '#0891b2'], ['qualified', 'Interested', '#7c3aed'], ['proposal', 'Quote sent', '#d97706'], ['won', 'Won', '#16a34a'], ['lost', 'Lost', '#6b7280']];
+// Per customer in the last $1 days: first and last message from them, last one to them.
+const CONVERSATIONS = `
+  SELECT ch.wa_number, ch.contact_number,
+         min(ch.timestamp) FILTER (WHERE ch.direction = 'incoming' AND ch.message_type NOT IN ('status','reaction')) AS first_in,
+         max(ch.timestamp) FILTER (WHERE ch.direction = 'incoming' AND ch.message_type NOT IN ('status','reaction')) AS last_in,
+         max(ch.timestamp) FILTER (WHERE ch.direction = 'outgoing' AND COALESCE(ch.status, '') <> 'failed') AS last_out
+    FROM coexistence.chat_history ch
+   WHERE ch.timestamp >= NOW() - ($1 * INTERVAL '1 day') /*SCOPE*/
+   GROUP BY ch.wa_number, ch.contact_number`;
+
 router.get('/dashboard', requireAction('dashboard.view'), async (req, res) => {
   try {
     const admin = seesAllChats(req);
@@ -92,15 +103,6 @@ router.get('/dashboard', requireAction('dashboard.view'), async (req, res) => {
       return rows;
     };
 
-    // Resolve the "Lead Source" category id (case-insensitive). A "lead" is a
-    // contact tagged under this category — drives the New Leads + Open
-    // Conversations cards.
-    const { rows: lsRows } = await pool.query(
-      `SELECT id FROM coexistence.categories WHERE LOWER(name) = LOWER($1) ORDER BY created_at LIMIT 1`,
-      [LEAD_SOURCE_CATEGORY]
-    );
-    const leadSourceCatId = lsRows[0]?.id || null;
-
     // ── Contacts (totals + new this/prev period) ──────────────────────
     const [contactRow] = await q(
       `SELECT
@@ -113,31 +115,23 @@ router.get('/dashboard', requireAction('dashboard.view'), async (req, res) => {
       [days], 'contacts'
     );
 
-    // ── New leads: contacts tagged under "Lead Source", new this/prev ──
-    let leadRow = { new_in_range: 0, prev_new: 0 };
-    if (leadSourceCatId) {
-      [leadRow] = await q(
-        `SELECT
-           count(DISTINCT c.id) FILTER (WHERE c.created_at >= NOW() - ($1 * INTERVAL '1 day'))::int AS new_in_range,
-           count(DISTINCT c.id) FILTER (WHERE c.created_at >= NOW() - ($1 * INTERVAL '1 day') * 2
-                              AND c.created_at <  NOW() - ($1 * INTERVAL '1 day'))::int AS prev_new
-         FROM coexistence.contacts c,
-              jsonb_array_elements(COALESCE(c.tags, '[]'::jsonb)) t
-         WHERE (t->>'category_id') = $2 /*SCOPE*/`,
-        [days, leadSourceCatId], 'contacts'
-      );
-    }
+    // ── New leads: the same list the Leads page shows, by enquiry date ──
+    const leadScope = admin ? '' : 'AND l.assigned_user_id = $2';
+    const { rows: [leadRow] } = await pool.query(
+      `SELECT count(*) FILTER (WHERE ${LEAD_AT} >= NOW() - ($1 * INTERVAL '1 day'))::int AS new_in_range,
+              count(*) FILTER (WHERE ${LEAD_AT} >= NOW() - ($1 * INTERVAL '1 day') * 2 AND ${LEAD_AT} < NOW() - ($1 * INTERVAL '1 day'))::int AS prev_new
+         FROM coexistence.leads l WHERE TRUE ${leadScope}`, admin ? [days] : [days, uid]);
 
     // ── Messages + active conversations (this/prev period) ────────────
     const [msgRow] = await q(
       `SELECT
          count(DISTINCT (ch.wa_number, ch.contact_number))
            FILTER (WHERE ch.timestamp >= NOW() - ($1 * INTERVAL '1 day'))::int AS active_convos,
-         count(*) FILTER (WHERE ch.direction='outgoing'
+         count(*) FILTER (WHERE ch.direction='outgoing' AND COALESCE(ch.status, '') <> 'failed'
                             AND ch.timestamp >= NOW() - ($1 * INTERVAL '1 day'))::int AS sent,
          count(*) FILTER (WHERE ch.direction='incoming'
                             AND ch.timestamp >= NOW() - ($1 * INTERVAL '1 day'))::int AS received,
-         count(*) FILTER (WHERE ch.direction='outgoing'
+         count(*) FILTER (WHERE ch.direction='outgoing' AND COALESCE(ch.status, '') <> 'failed'
                             AND ch.timestamp >= NOW() - ($1 * INTERVAL '1 day') * 2
                             AND ch.timestamp <  NOW() - ($1 * INTERVAL '1 day'))::int AS prev_sent
        FROM coexistence.chat_history ch
@@ -145,93 +139,24 @@ router.get('/dashboard', requireAction('dashboard.view'), async (req, res) => {
       [days], 'chat'
     );
 
-    // ── Response rate: inbound conversations that got a reply ──────────
+    // ── Replies: customers who wrote, who got an answer after that, and who still waits ──
     const [respRow] = await q(
-      `WITH conv AS (
-         SELECT ch.wa_number, ch.contact_number,
-                bool_or(ch.direction='incoming') AS has_in,
-                bool_or(ch.direction='outgoing') AS has_out
-         FROM coexistence.chat_history ch
-         WHERE ch.timestamp >= NOW() - ($1 * INTERVAL '1 day') /*SCOPE*/
-         GROUP BY ch.wa_number, ch.contact_number
-       )
-       SELECT count(*) FILTER (WHERE has_in)::int AS inbound_convos,
-              count(*) FILTER (WHERE has_in AND has_out)::int AS replied_convos
-       FROM conv`,
+      `WITH conv AS (${CONVERSATIONS})
+       SELECT count(*) FILTER (WHERE first_in IS NOT NULL)::int AS inbound_convos,
+              count(*) FILTER (WHERE last_out > first_in)::int AS replied_convos,
+              count(*) FILTER (WHERE last_in IS NOT NULL AND (last_out IS NULL OR last_in > last_out))::int AS waiting
+         FROM conv`,
       [days], 'chat'
     );
+    const openRow = { open_convos: respRow.waiting };
 
-    // ── Open conversations: unread incoming newer than last read, AND the
-    //    contact is tagged under the "Lead Source" category ──────────────
-    let openRow = { open_convos: 0 };
-    if (leadSourceCatId) {
-      [openRow] = await q(
-        `WITH last_in AS (
-           SELECT ch.wa_number, ch.contact_number, max(ch.timestamp) AS last_in_ts
-           FROM coexistence.chat_history ch
-           WHERE ch.direction='incoming' /*SCOPE*/
-           GROUP BY ch.wa_number, ch.contact_number
-         )
-         SELECT count(*)::int AS open_convos
-         FROM last_in li
-         LEFT JOIN coexistence.conversation_reads r
-           ON r.wa_number = li.wa_number AND r.contact_number = li.contact_number
-         WHERE (r.last_read_at IS NULL OR li.last_in_ts > r.last_read_at)
-           AND EXISTS (
-             SELECT 1 FROM coexistence.contacts lc,
-                  jsonb_array_elements(COALESCE(lc.tags, '[]'::jsonb)) lt
-              WHERE lc.wa_number = li.wa_number
-                AND lc.contact_number = li.contact_number
-                AND (lt->>'category_id') = $1
-           )`,
-        [leadSourceCatId], 'chat'
-      );
-    }
-
-    // ── Lead funnel: pick a tag category (override via ?funnelCategory) ─
-    let funnelCategoryId = (req.query.funnelCategory || '').trim() || null;
-    if (!funnelCategoryId) {
-      const top = await q(
-        `SELECT (t->>'category_id') AS cat_id, count(DISTINCT c.id) AS cnt
-         FROM coexistence.contacts c,
-              jsonb_array_elements(COALESCE(c.tags, '[]'::jsonb)) t
-         WHERE (t->>'category_id') IS NOT NULL /*SCOPE*/
-         GROUP BY 1
-         ORDER BY cnt DESC NULLS LAST
-         LIMIT 1`,
-        [], 'contacts'
-      );
-      funnelCategoryId = top[0]?.cat_id || null;
-    }
-
-    let funnel = { categoryId: null, categoryName: null, stages: [], total: 0 };
-    if (funnelCategoryId) {
-      const stages = await q(
-        `SELECT t->>'name' AS name,
-                COALESCE(t->>'color', '#dc2626') AS color,
-                count(DISTINCT c.id)::int AS count
-         FROM coexistence.contacts c,
-              jsonb_array_elements(COALESCE(c.tags, '[]'::jsonb)) t
-         WHERE (t->>'category_id') = $1 /*SCOPE*/
-         GROUP BY 1, 2
-         ORDER BY count DESC`,
-        [funnelCategoryId], 'contacts'
-      );
-      const { rows: catRows } = await pool.query(
-        `SELECT name FROM coexistence.categories WHERE id = $1`, [funnelCategoryId]
-      );
-      funnel = {
-        categoryId: funnelCategoryId,
-        categoryName: catRows[0]?.name || null,
-        stages,
-        total: stages.reduce((s, r) => s + r.count, 0),
-      };
-    }
-    // All categories for a future selector
-    const { rows: allCats } = await pool.query(
-      `SELECT id, name FROM coexistence.categories ORDER BY name`
-    );
-    funnel.categories = allCats;
+    // ── Lead stages: the status set on the Leads page ──────────────────
+    const { rows: stageRows } = await pool.query(
+      `SELECT l.status, count(*)::int AS count FROM coexistence.leads l ${admin ? '' : 'WHERE l.assigned_user_id = $1'} GROUP BY 1`, admin ? [] : [uid]);
+    const byStage = new Map(stageRows.map(r => [r.status, r.count]));
+    const stages = LEAD_STAGES.map(([key, name, color]) => ({ name, color, count: byStage.get(key) || 0 }));
+    const total = stages.reduce((n, r) => n + r.count, 0);
+    const funnel = { stages: total ? stages : [], total };
 
     // ── Tag distribution (top 8 across visible contacts) ──────────────
     const tagDistribution = await q(
@@ -246,6 +171,11 @@ router.get('/dashboard', requireAction('dashboard.view'), async (req, res) => {
        LIMIT 8`,
       [], 'contacts'
     );
+
+    // People with at least one tag. One person can have several, so the tag counts add up to more.
+    const [taggedRow] = await q(
+      `SELECT count(*)::int AS n FROM coexistence.contacts c
+        WHERE jsonb_typeof(c.tags) = 'array' AND jsonb_array_length(c.tags) > 0 /*SCOPE*/`, [], 'contacts');
 
     // ── Build KPI tiles (5 common + 1 role-specific) ──────────────────
     const responseRate = respRow.inbound_convos > 0
@@ -264,22 +194,22 @@ router.get('/dashboard', requireAction('dashboard.view'), async (req, res) => {
       {
         key: 'newLeads', label: 'New Leads', value: leadRow.new_in_range, unit: '',
         delta: pct(leadRow.new_in_range, leadRow.prev_new), sub: `in last ${days}d`,
-        tooltip: `New contacts tagged under the “${LEAD_SOURCE_CATEGORY}” category in the selected period.`,
+        tooltip: 'Leads whose enquiry date is in this period (see the Leads page).',
       },
       {
-        key: 'open', label: 'Open Conversations', value: openRow.open_convos, unit: '',
-        delta: null, sub: 'awaiting reply',
-        tooltip: `Conversations awaiting a reply where the contact is tagged under the “${LEAD_SOURCE_CATEGORY}” category.`,
+        key: 'open', label: 'Waiting for a reply', value: openRow.open_convos, unit: '',
+        delta: null, sub: `wrote in last ${days}d`,
+        tooltip: 'Customers whose last message in this period has no answer yet.',
       },
       {
         key: 'sent', label: 'Messages Sent', value: msgRow.sent, unit: '',
         delta: pct(msgRow.sent, msgRow.prev_sent), sub: `${msgRow.received} received`,
-        tooltip: 'Outbound WhatsApp messages in the period. Change compares vs the previous period.',
+        tooltip: 'WhatsApp messages sent in the period, without failed ones. Change compares vs the previous period.',
       },
       {
         key: 'response', label: 'Response Rate', value: responseRate, unit: '%',
         delta: null, sub: `${respRow.replied_convos}/${respRow.inbound_convos} replied`,
-        tooltip: 'Share of inbound conversations that received at least one reply in the period.',
+        tooltip: 'Of the customers who wrote in this period, how many got an answer afterwards. Automatic replies count.',
       },
     ];
 
@@ -317,15 +247,15 @@ router.get('/dashboard', requireAction('dashboard.view'), async (req, res) => {
       const [bcSummary] = (await pool.query(
         `SELECT count(*)::int AS campaigns
          FROM coexistence.broadcasts
-         WHERE created_at >= NOW() - ($1 * INTERVAL '1 day')`,
+         WHERE status <> 'DRAFT' AND created_at >= NOW() - ($1 * INTERVAL '1 day')`,
         [days]
       )).rows;
       const recent = (await pool.query(
         `SELECT b.id, b.name, b.message_type AS "messageType", b.status,
                 b.created_at AS "createdAt",
-                count(*) FILTER (WHERE l.action='BROADCAST')::int AS recipients,
-                count(*) FILTER (WHERE l.action='BROADCAST' AND l.status='SENT')::int AS sent,
-                count(*) FILTER (WHERE l.action='BROADCAST' AND l.status='FAILED')::int AS failed
+                COALESCE(jsonb_array_length(CASE WHEN jsonb_typeof(b.recipient_numbers) = 'array' THEN b.recipient_numbers END), 0)::int AS recipients,
+                count(*) FILTER (WHERE l.action='BROADCAST' AND l.retried_at IS NULL AND lower(l.status) IN ('sent','delivered','read'))::int AS sent,
+                count(*) FILTER (WHERE l.action='BROADCAST' AND l.retried_at IS NULL AND lower(l.status)='failed')::int AS failed
          FROM coexistence.broadcasts b
          LEFT JOIN coexistence.broadcast_logs l ON l.broadcast_id = b.id
          GROUP BY b.id
@@ -370,6 +300,7 @@ router.get('/dashboard', requireAction('dashboard.view'), async (req, res) => {
       kpis,
       funnel,
       tagDistribution,
+      taggedPeople: taggedRow.n,
       automations,
       broadcasts,
       alerts,
@@ -400,13 +331,6 @@ router.get('/dashboard/details', requireAction('dashboard.view'), async (req, re
       const { rows } = await pool.query(built.sql, built.params);
       return rows;
     };
-    const leadCat = async () => {
-      const { rows } = await pool.query(
-        `SELECT id FROM coexistence.categories WHERE LOWER(name) = LOWER($1) ORDER BY created_at LIMIT 1`,
-        [LEAD_SOURCE_CATEGORY]
-      );
-      return rows[0]?.id || null;
-    };
     // Reusable display-name expression for a contacts alias.
     const nameExpr = (a) => `COALESCE(NULLIF(${a}.name,''), NULLIF(${a}.profile_name,''), ${a}.contact_number)`;
 
@@ -428,43 +352,21 @@ router.get('/dashboard/details', requireAction('dashboard.view'), async (req, re
       }
       case 'newLeads': {
         title = `New leads · last ${days}d`;
-        const cat = await leadCat();
-        if (cat) items = await q(
-          `SELECT ${nameExpr('c')} AS primary, c.contact_number AS secondary,
-                  to_char(c.created_at, 'DD Mon YYYY') AS meta
-             FROM coexistence.contacts c
-            WHERE c.created_at >= NOW() - ($2 * INTERVAL '1 day')
-              AND EXISTS (SELECT 1 FROM jsonb_array_elements(COALESCE(c.tags,'[]'::jsonb)) t
-                           WHERE (t->>'category_id') = $1)
-              /*SCOPE*/
-            ORDER BY c.created_at DESC LIMIT ${LIMIT}`,
-          [cat, days], 'contacts'
-        );
+        ({ rows: items } = await pool.query(
+          `SELECT COALESCE(NULLIF(l.name,''), l.phone) AS primary, l.phone AS secondary, to_char(${LEAD_AT}, 'DD Mon YYYY') AS meta
+             FROM coexistence.leads l WHERE ${LEAD_AT} >= NOW() - ($1 * INTERVAL '1 day') ${admin ? '' : 'AND l.assigned_user_id = $2'}
+            ORDER BY ${LEAD_AT} DESC LIMIT ${LIMIT}`, admin ? [days] : [days, uid]));
         break;
       }
       case 'open': {
-        title = `Open conversations · ${LEAD_SOURCE_CATEGORY}`;
-        const cat = await leadCat();
-        if (cat) items = await q(
-          `WITH last_in AS (
-             SELECT ch.wa_number, ch.contact_number, max(ch.timestamp) AS last_in_ts
-             FROM coexistence.chat_history ch
-             WHERE ch.direction='incoming' /*SCOPE*/
-             GROUP BY 1, 2
-           )
-           SELECT ${nameExpr('c')} AS primary, li.contact_number AS secondary,
-                  to_char(li.last_in_ts, 'DD Mon, HH24:MI') AS meta
-           FROM last_in li
-           LEFT JOIN coexistence.conversation_reads r
-             ON r.wa_number = li.wa_number AND r.contact_number = li.contact_number
-           LEFT JOIN coexistence.contacts c
-             ON c.wa_number = li.wa_number AND c.contact_number = li.contact_number
-           WHERE (r.last_read_at IS NULL OR li.last_in_ts > r.last_read_at)
-             AND EXISTS (SELECT 1 FROM coexistence.contacts lc, jsonb_array_elements(COALESCE(lc.tags,'[]'::jsonb)) lt
-                          WHERE lc.wa_number = li.wa_number AND lc.contact_number = li.contact_number
-                            AND (lt->>'category_id') = $1)
-           ORDER BY li.last_in_ts DESC LIMIT ${LIMIT}`,
-          [cat], 'chat'
+        title = `Waiting for a reply · last ${days}d`;
+        items = await q(
+          `WITH conv AS (${CONVERSATIONS})
+           SELECT ${nameExpr('c')} AS primary, conv.contact_number AS secondary, to_char(conv.last_in, 'DD Mon, HH24:MI') AS meta
+             FROM conv LEFT JOIN coexistence.contacts c ON c.wa_number = conv.wa_number AND c.contact_number = conv.contact_number
+            WHERE conv.last_in IS NOT NULL AND (conv.last_out IS NULL OR conv.last_in > conv.last_out)
+            ORDER BY conv.last_in DESC LIMIT ${LIMIT}`,
+          [days], 'chat'
         );
         break;
       }
@@ -477,7 +379,7 @@ router.get('/dashboard/details', requireAction('dashboard.view'), async (req, re
              FROM coexistence.chat_history ch
              LEFT JOIN coexistence.contacts c
                ON c.wa_number = ch.wa_number AND c.contact_number = ch.contact_number
-            WHERE ch.direction='outgoing'
+            WHERE ch.direction='outgoing' AND COALESCE(ch.status, '') <> 'failed'
               AND ch.timestamp >= NOW() - ($1 * INTERVAL '1 day') /*SCOPE*/
             ORDER BY ch.timestamp DESC LIMIT ${LIMIT}`,
           [days], 'chat'
@@ -487,22 +389,12 @@ router.get('/dashboard/details', requireAction('dashboard.view'), async (req, re
       case 'response': {
         title = `Inbound conversations · last ${days}d`;
         items = await q(
-          `WITH conv AS (
-             SELECT ch.wa_number, ch.contact_number,
-                    bool_or(ch.direction='incoming') AS has_in,
-                    bool_or(ch.direction='outgoing') AS has_out,
-                    max(ch.timestamp) AS last_ts
-             FROM coexistence.chat_history ch
-             WHERE ch.timestamp >= NOW() - ($1 * INTERVAL '1 day') /*SCOPE*/
-             GROUP BY 1, 2
-           )
+          `WITH conv AS (${CONVERSATIONS})
            SELECT ${nameExpr('c')} AS primary, conv.contact_number AS secondary,
-                  CASE WHEN conv.has_out THEN 'Replied' ELSE 'No reply' END AS meta
-           FROM conv
-           LEFT JOIN coexistence.contacts c
-             ON c.wa_number = conv.wa_number AND c.contact_number = conv.contact_number
-           WHERE conv.has_in
-           ORDER BY conv.has_out ASC, conv.last_ts DESC LIMIT ${LIMIT}`,
+                  CASE WHEN conv.last_out > conv.first_in THEN 'Replied' ELSE 'No reply' END AS meta
+             FROM conv LEFT JOIN coexistence.contacts c ON c.wa_number = conv.wa_number AND c.contact_number = conv.contact_number
+            WHERE conv.first_in IS NOT NULL
+            ORDER BY (conv.last_out > conv.first_in) ASC NULLS FIRST, conv.last_in DESC LIMIT ${LIMIT}`,
           [days], 'chat'
         );
         break;

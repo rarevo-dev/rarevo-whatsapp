@@ -226,6 +226,7 @@ router.put('/whatsapp-accounts/:id', adminOnly, async (req, res) => {
         push('health_status', 'unknown');
         push('meta_status', null);
         push('meta_checked_at', null);
+        push('meta_billing', null);
         push('last_error_message', null);
       }
       if (verifyToken !== undefined) push('verify_token_encrypted', encrypt((verifyToken || '').trim()));

@@ -30,6 +30,10 @@ export default function SubmissionsPage({ navigate, bizActions = [], isAdmin }) 
   const change = async (item, next) => {
     try { await api.submissions.setStatus(item.id, next); refreshNavCounts(); await load(); } catch (e) { setErr(e.message); }
   };
+  const remove = async (item) => {
+    if (!window.confirm(`Delete the answers of ${item.name || `+${item.contactNumber}`}? The chat stays.`)) return;
+    try { await api.submissions.remove(item.id); refreshNavCounts(); await load(); } catch (e) { setErr(e.message); }
+  };
   const pages = data ? Math.max(1, Math.ceil(data.total / data.pageSize)) : 1;
   const filtered = form || status || search;
 
@@ -76,6 +80,7 @@ export default function SubmissionsPage({ navigate, bizActions = [], isAdmin }) 
                   <select aria-label={`Status of ${s.name || s.contactNumber}`} disabled={!can('customers.edit')} value={s.status} onChange={e => change(s, e.target.value)} style={input}>
                     {Object.entries(STATUS).map(([k, v]) => <option key={k} value={k}>{v}</option>)}
                   </select>
+                  {can('customers.archive') && <button onClick={() => remove(s)} style={{ ...input, cursor: 'pointer', color: '#B91C1C', fontWeight: 700 }}>Delete</button>}
                 </div>
                 <dl style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(190px, 1fr))', gap: '10px 18px', margin: '12px 0 0' }}>
                   {(s.answers || []).map((a, i) => (
