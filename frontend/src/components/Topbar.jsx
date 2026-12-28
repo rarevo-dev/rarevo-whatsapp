@@ -1,6 +1,6 @@
 import { useState, useRef, useEffect } from 'react';
 import NotificationBell from './NotificationBell.jsx';
-import { Info, LogOut, Settings, AlertTriangle, Building2, ChevronDown, Check, KeyRound } from 'lucide-react';
+import { Menu, Info, LogOut, Settings, AlertTriangle, Building2, ChevronDown, Check, KeyRound } from 'lucide-react';
 import { C, FONT } from '../constants.js';
 import RarevoMark from './RarevoMark.jsx';
 import { api } from '../api.js';
@@ -23,11 +23,11 @@ function BusinessSwitcher({ business, onSelect, onAll }) {
     return () => clearTimeout(t);
   }, [open, sq]);
   return (
-    <div ref={ref} style={{ position: 'relative', marginLeft: 14 }}>
+    <div ref={ref} style={{ position: 'relative', marginLeft: 14, minWidth: 0 }}>
       <button onClick={() => setOpen(o => !o)} style={{
         height: 36, borderRadius: 6, padding: '0 12px', background: C.headerSurface, border: `1.5px solid ${C.headerBorder}`,
         cursor: 'pointer', display: 'flex', alignItems: 'center', gap: 8, color: C.headerText, fontFamily: FONT, fontSize: 13, fontWeight: 700,
-        maxWidth: 280,
+        maxWidth: 'min(280px, 100%)',
       }}>
         <Building2 size={15} />
         <span style={{ whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{business ? business.name : 'All businesses'}</span>
@@ -61,7 +61,7 @@ function BusinessSwitcher({ business, onSelect, onAll }) {
   );
 }
 
-export default function Topbar({ user, onLogout, onNavigate, business, onSelectBusiness, onAllBusinesses, onChangePassword, onOpenLink, showErrors }) {
+export default function Topbar({ user, onLogout, onNavigate, business, onSelectBusiness, onAllBusinesses, onChangePassword, onOpenLink, showErrors, onMenu }) {
   const [userOpen, setUserOpen] = useState(false);
   const [unhealthyAccounts, setUnhealthyAccounts] = useState([]);
   const ref = useRef(null);
@@ -118,13 +118,16 @@ export default function Topbar({ user, onLogout, onNavigate, business, onSelectB
       zIndex: 100,
       position: 'relative',
     }}>
-      {/* Logo area — aligns with sidebar */}
+      {onMenu && (
+        <button onClick={onMenu} aria-label="Menu" style={{ width: 44, height: 44, marginLeft: 6, border: 'none', background: 'transparent', cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center', color: C.headerText, flexShrink: 0 }}><Menu size={22} /></button>
+      )}
+      {/* Logo area: lines up with the sidebar; hidden on phones where the menu button is shown */}
       <button
         onClick={() => onNavigate('businesses')}
-        className="rv-logo"
+        className={onMenu ? 'rv-logo' : undefined}
         aria-label="Rarevo WhatsApp, all businesses"
         style={{
-          minWidth: 224,
+          minWidth: 'min(224px, 14vw)',
           flexShrink: 0,
           display: 'flex',
           alignItems: 'center',
@@ -138,7 +141,7 @@ export default function Topbar({ user, onLogout, onNavigate, business, onSelectB
         }}
       >
         <RarevoMark size={34} />
-        <div style={{ lineHeight: 1.1 }}>
+        <div className="rv-phone-hide" style={{ lineHeight: 1.1 }}>
           <div style={{
             fontSize: 16,
             fontWeight: 900,
@@ -181,6 +184,7 @@ export default function Topbar({ user, onLogout, onNavigate, business, onSelectB
       <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
         {/* About Us */}
         <button
+          className="rv-phone-hide"
           onClick={() => onNavigate('about')}
           title="About Us"
           style={{

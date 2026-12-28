@@ -126,7 +126,10 @@ export function formatDate(ts) {
 // The whole UI is rendered at this scale (see #root in index.css), so the app looks the
 // same at 100% browser zoom as it used to at 80%. Mouse/rect coordinates from the browser
 // are in screen pixels; convert them with these helpers before using them as style values.
-export const APP_ZOOM = 0.8;
+// Phones are drawn at full size, so text stays readable and buttons are easy to tap.
+export const PHONE_QUERY = '(max-width: 760px)';
+export const APP_ZOOM = typeof window !== 'undefined' && window.matchMedia && window.matchMedia(PHONE_QUERY).matches ? 1 : 0.8;
+if (typeof document !== 'undefined') document.documentElement.style.setProperty('--app-zoom', String(APP_ZOOM));
 export const toApp = (v) => v / APP_ZOOM;
 export function appRect(el) {
   if (!el) return null;
@@ -134,3 +137,6 @@ export function appRect(el) {
   return { left: r.left / APP_ZOOM, top: r.top / APP_ZOOM, right: r.right / APP_ZOOM, bottom: r.bottom / APP_ZOOM,
     width: r.width / APP_ZOOM, height: r.height / APP_ZOOM, x: r.x / APP_ZOOM, y: r.y / APP_ZOOM };
 }
+
+// Every full page uses this, so wide screens are filled and very wide ones stay readable.
+export const PAGE_WIDTH = { width: '100%', maxWidth: 2200, margin: '0 auto', boxSizing: 'border-box' };

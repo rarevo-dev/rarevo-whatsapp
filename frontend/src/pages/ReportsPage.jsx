@@ -93,7 +93,7 @@ function BusinessReport({ d, exportHref }) {
       <Stat label="Conversations" value={n(cv.conversations)} sub={`${n(cv.incoming)} in · ${n(cv.outgoing)} out${cv.failed ? ` · ${n(cv.failed)} failed` : ''}`} />
       <Stat label="Storage used" value={bytes(d.storage.usedBytes)} sub={d.storage.limitBytes ? `of ${bytes(d.storage.limitBytes)} (${d.storage.pct ?? 0}%)` : ''} />
     </div>
-    <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(420px, 1fr))', gap: 12 }}>
+    <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(420px, 100%), 1fr))', gap: 12 }}>
       <Section title="Customer growth" id="customer-growth" exportHref={exportHref}><DayBars data={d.customers.daily} series={[{ key: 'new_customers', label: 'New customers', color: S1 }]} /></Section>
       <Section title="Enquiry trend" id="enquiry-trend" exportHref={exportHref}><DayBars data={d.enquiries.daily} series={[{ key: 'enquiries', label: 'Enquiries', color: S1 }]} /></Section>
       <Section title="WhatsApp conversations" id="conversations" exportHref={exportHref}><DayBars data={cv.daily} series={[{ key: 'incoming', label: 'Received', color: S1 }, { key: 'outgoing', label: 'Sent', color: S2 }]} /></Section>

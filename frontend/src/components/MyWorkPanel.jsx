@@ -63,7 +63,7 @@ export default function MyWorkPanel() {
         <Stat icon={CheckCircle2} label="Accepted today" value={s.accepted_today} tone={{ bg: '#EDE9FE', fg: '#6D28D9' }} />
       </div>
       <div style={{ display: 'flex', gap: 12, flexWrap: 'wrap' }}>
-        <div style={{ ...card, flex: 1, minWidth: 300 }}>
+        <div style={{ ...card, flex: 1, minWidth: 'min(300px, 100%)' }}>
           <div style={{ fontWeight: 800, fontSize: 13.5, marginBottom: 10, color: C.text }}>Waiting to be accepted</div>
           {!data ? <div style={{ fontSize: 12.5, color: C.textMuted }}>Loading…</div>
             : data.pending.length === 0 ? <div style={{ fontSize: 12.5, color: C.textMuted }}>Nobody is waiting. New requests pop up on your screen.</div>
@@ -77,7 +77,7 @@ export default function MyWorkPanel() {
               </div>
             ))}
         </div>
-        <div style={{ ...card, flex: 1.4, minWidth: 320 }}>
+        <div style={{ ...card, flex: 1.4, minWidth: 'min(320px, 100%)' }}>
           <div style={{ fontWeight: 800, fontSize: 13.5, marginBottom: 10, color: C.text }}>My chats</div>
           {!data ? <div style={{ fontSize: 12.5, color: C.textMuted }}>Loading…</div>
             : data.chats.length === 0 ? <div style={{ fontSize: 12.5, color: C.textMuted }}>No chats assigned to you yet. Accept a waiting customer to start.</div>

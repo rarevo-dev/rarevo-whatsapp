@@ -64,7 +64,7 @@ export default function ContactList({ waNumber, width = 380, selectedContact, on
 
   return (
     <div style={{
-      width, minWidth: width,
+      width, minWidth: width === '100%' ? 0 : width,
       background: 'var(--c-cardBg)',
       borderRight: `1px solid ${C.borderDark}`,
       display: 'flex', flexDirection: 'column',

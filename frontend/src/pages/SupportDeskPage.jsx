@@ -4,7 +4,7 @@
 // website forms, and follow-ups due today. Refreshes every 30 seconds.
 import { useCallback, useEffect, useState } from 'react';
 import { Headset, Clock, FileText, ListChecks, Globe, MousePointerClick, RefreshCw, AlertTriangle, CheckCircle2 } from 'lucide-react';
-import { C, FONT } from '../constants.js';
+import { C, FONT, PAGE_WIDTH } from '../constants.js';
 import { api } from '../api.js';
 import MyWorkPanel from '../components/MyWorkPanel.jsx';
 
@@ -23,7 +23,7 @@ const ROLE = { support_agent: 'Support team', sales_agent: 'Sales team', supervi
 
 function Section({ icon: Icon, title, count, tone = '#1D4ED8', children, empty }) {
   return (
-    <section style={{ ...card, flex: 1, minWidth: 320 }}>
+    <section style={{ ...card, flex: 1, minWidth: 'min(320px, 100%)' }}>
       <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 8 }}>
         <Icon size={15} color={tone} />
         <div style={{ fontWeight: 800, fontSize: 13.5, color: C.text, flex: 1 }}>{title}</div>
@@ -64,7 +64,7 @@ export default function SupportDeskPage({ user }) {
   const jump = (sel) => { const el = document.querySelector(sel); if (el) el.scrollIntoView({ behavior: 'smooth', block: 'start' }); };
 
   return (
-    <div style={{ padding: '22px 28px', fontFamily: FONT, display: 'flex', flexDirection: 'column', gap: 16, maxWidth: 1400 }}>
+    <div style={{ padding: '22px 28px', fontFamily: FONT, display: 'flex', flexDirection: 'column', gap: 16, ...PAGE_WIDTH }}>
       <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
         <span style={{ width: 42, height: 42, borderRadius: 10, background: '#DCFCE7', color: '#15803D', display: 'grid', placeItems: 'center' }}><Headset size={20} /></span>
         <div style={{ flex: 1 }}>
@@ -93,12 +93,12 @@ export default function SupportDeskPage({ user }) {
 
       {d && (<>
         <div style={{ display: 'flex', gap: 16, flexWrap: 'wrap' }}>
-          <div id="sd-waiting" style={{ flex: 1, minWidth: 320, display: 'flex' }}>
+          <div id="sd-waiting" style={{ flex: 1, minWidth: 'min(320px, 100%)', display: 'flex' }}>
             <Section icon={Clock} tone="#B45309" title="Waiting for a reply" count={d.waiting.length} empty="No customer is waiting.">
-              {d.waiting.slice(0, 15).map(c => <Row key={c.waNumber + c.contactNumber} title={who(c)} sub={`${c.unassigned ? 'Unassigned · ' : ''}${c.lastMessage || ''}`} right={ago(c.lastAt)} action="Reply" onClick={() => openChat(c.waNumber, c.contactNumber)} />)}
+              {d.waiting.slice(0, 15).map(c => <Row key={c.waNumber + c.contactNumber} title={who(c)} sub={[c.unassigned && 'Unassigned', c.lastMessage || 'Photo or file'].filter(Boolean).join(', ')} right={ago(c.lastAt)} action="Reply" onClick={() => openChat(c.waNumber, c.contactNumber)} />)}
             </Section>
           </div>
-          <div id="sd-template" style={{ flex: 1, minWidth: 320, display: 'flex' }}>
+          <div id="sd-template" style={{ flex: 1, minWidth: 'min(320px, 100%)', display: 'flex' }}>
             <Section icon={FileText} tone="#B91C1C" title="Past 24 hours — send a template" count={d.needTemplate.length} empty="No closed chats. When a chat is older than 24 hours, it shows here.">
               {d.needTemplate.slice(0, 15).map(c => <Row key={c.waNumber + c.contactNumber} title={who(c)} sub={`Last customer message ${ago(c.lastIn)}`} action="Send template" onClick={() => openChat(c.waNumber, c.contactNumber)} />)}
             </Section>
@@ -106,7 +106,7 @@ export default function SupportDeskPage({ user }) {
         </div>
 
         <div style={{ display: 'flex', gap: 16, flexWrap: 'wrap' }}>
-          <div id="sd-follow" style={{ flex: 1, minWidth: 320, display: 'flex' }}>
+          <div id="sd-follow" style={{ flex: 1, minWidth: 'min(320px, 100%)', display: 'flex' }}>
             <Section icon={ListChecks} tone="#6D28D9" title="Follow-ups due today" count={d.followUps.length} empty="No follow-ups due today.">
               {d.followUps.map(f => <Row key={f.id} title={f.name || `+${f.phone}`} sub={`${f.sequence} · step ${Number(f.step_index) + 1}`} right={new Date(f.next_run_at).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })} />)}
             </Section>
@@ -117,7 +117,7 @@ export default function SupportDeskPage({ user }) {
           <Section icon={MousePointerClick} tone="#B45309" title="Customers' answers (flow options)" count={d.answers.length} empty="No answers yet. They show here when customers pick an option in an 'Ask: pick an option' box.">
             {d.answers.map(a => <Row key={a.id} title={`${a.name || '+' + a.contact_number} → ${a.picked || 'other answer'}`} sub={`${a.automation || ''}${a.picked ? '' : ` · typed: "${a.reply || ''}"`}`} right={ago(a.created_at)} onClick={() => { const wa = d.myChats.concat(d.waiting).find(c => c.contactNumber === a.contact_number)?.waNumber; if (wa) openChat(wa, a.contact_number); }} />)}
           </Section>
-          <div id="sd-forms" style={{ flex: 1, minWidth: 320, display: 'flex' }}>
+          <div id="sd-forms" style={{ flex: 1, minWidth: 'min(320px, 100%)', display: 'flex' }}>
             <Section icon={Globe} tone="#1D4ED8" title="Website form leads" count={d.formLeads.length} empty="No website form leads in the last 30 days.">
               {d.formLeads.map(l => <Row key={l.id} title={`${l.name || 'No name'} · ${l.phone || ''}`} sub={[l.form, l.product, l.requirement].filter(Boolean).join(' · ')} right={l.status === 'new' ? 'NEW' : ago(l.created_at)} onClick={() => { window.location.hash = '#/leads'; }} />)}
             </Section>

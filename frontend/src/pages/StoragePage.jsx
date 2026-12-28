@@ -99,7 +99,7 @@ function BusinessStorage() {
       </div>
       <div style={card}><StorageBar s={d} /></div>
       <MessageUsage />
-      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(320px, 1fr))', gap: 16 }}>
+      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(320px, 100%), 1fr))', gap: 16 }}>
         <div style={card}>
           <h2 style={h2}>By file type</h2>
           {d.byCategory.map(c => (
@@ -119,7 +119,7 @@ function BusinessStorage() {
           ))}
         </div>
       </div>
-      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(320px, 1fr))', gap: 16 }}>
+      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(320px, 100%), 1fr))', gap: 16 }}>
         {[['Largest files', d.largest], ['Recent uploads', d.recent]].map(([title, rows]) => (
           <div key={title} style={card}>
             <h2 style={h2}>{title}</h2>
@@ -183,7 +183,7 @@ function PlatformStorage({ onOpenBusiness }) {
         <Tile label="Remaining" value={fmtBytes(t.remainingBytes)} />
         <Tile label="Warnings" value={ov.warnings.length} sub={`${ov.warnings.filter(w => w.level === 'full').length} full`} warn={ov.warnings.length > 0} />
       </div>
-      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(320px, 1fr))', gap: 16 }}>
+      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(320px, 100%), 1fr))', gap: 16 }}>
         <div style={card}>
           <h2 style={h2}>Highest usage</h2>
           {ov.top.map(b => (
@@ -219,7 +219,7 @@ function PlatformStorage({ onOpenBusiness }) {
       </div>
 
       {cards.cards.length === 0 ? <div style={{ ...card, textAlign: 'center', color: C.textMuted }}>No businesses match.</div> : (
-        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(300px, 1fr))', gap: 14 }}>
+        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(min(300px, 100%), 1fr))', gap: 14 }}>
           {cards.cards.map(b => (
             <div key={b.id} data-card={b.id} style={{ ...card, display: 'flex', flexDirection: 'column', gap: 10 }}>
               <div style={{ display: 'flex', gap: 10, alignItems: 'center' }}>

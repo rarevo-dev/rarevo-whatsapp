@@ -50,7 +50,7 @@ function useUnreadChats(enabled, businessId) {
   return n;
 }
 
-export default function Sidebar({ activePage, onPageChange, collapsed, setCollapsed, user, business, bizActions, onAllBusinesses }) {
+export default function Sidebar({ phone = false, activePage, onPageChange, collapsed, setCollapsed, user, business, bizActions, onAllBusinesses }) {
   // Platform admins see every page. Other members see the pages their role in THIS business
   // allows (bizActions from /me/permissions). Before that loads, fall back to user.pages.
   const canSeeChats = user?.role === 'admin' || (Array.isArray(bizActions) && bizActions.includes('chats.view'));
@@ -62,8 +62,7 @@ export default function Sidebar({ activePage, onPageChange, collapsed, setCollap
       : (!Array.isArray(user?.pages) ? NAV_ITEMS : NAV_ITEMS.filter(item => user.pages.includes(item.id)));
   return (
     <div style={{
-      width: collapsed ? 68 : 224,
-      minHeight: '100%',
+      ...(phone ? { position: 'absolute', top: 0, bottom: 0, left: 0, zIndex: 160, width: 270, boxShadow: C.shadowLg } : { width: collapsed ? 68 : 224, minHeight: '100%', position: 'relative' }),
       background: C.sidebarBg,
       borderRight: `1px solid ${C.sidebarBorder}`,
       display: 'flex',
@@ -71,7 +70,6 @@ export default function Sidebar({ activePage, onPageChange, collapsed, setCollap
       flexShrink: 0,
       transition: 'width .25s ease',
       overflow: 'hidden',
-      position: 'relative',
     }}>
       {/* Current business + back to the platform dashboard */}
       <div
@@ -114,7 +112,7 @@ export default function Sidebar({ activePage, onPageChange, collapsed, setCollap
                   display: 'flex',
                   alignItems: 'center',
                   gap: collapsed ? 0 : 10,
-                  padding: collapsed ? '10px 0' : '8px 12px',
+                  padding: collapsed ? '10px 0' : phone ? '12px 12px' : '8px 12px',
                   borderRadius: 8,
                   cursor: 'pointer',
                   marginBottom: 1,
@@ -122,7 +120,7 @@ export default function Sidebar({ activePage, onPageChange, collapsed, setCollap
                   color: active ? C.primary : '#3F3F46',
                   justifyContent: collapsed ? 'center' : 'flex-start',
                   fontFamily: FONT,
-                  fontSize: 13,
+                  fontSize: phone ? 15 : 13,
                   fontWeight: active ? 700 : 500,
                   whiteSpace: 'nowrap',
                   overflow: 'hidden',
@@ -143,7 +141,7 @@ export default function Sidebar({ activePage, onPageChange, collapsed, setCollap
       </div>
 
       {/* Collapse button + watermark */}
-      <div style={{ borderTop: `1px solid #F0F0EA` }}>
+      <div style={{ borderTop: `1px solid #F0F0EA`, display: phone ? 'none' : undefined }}>
         <div
           onClick={() => setCollapsed(p => !p)}
           style={{

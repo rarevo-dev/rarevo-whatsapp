@@ -71,7 +71,7 @@ export default function SetupWizard({ onComplete }) {
 
       {/* Right form panel */}
       <div className="login-form-panel" style={{
-        width: '100%', maxWidth: 540, minWidth: 360, background: C.pageBg,
+        width: '100%', maxWidth: 540, minWidth: 'min(360px, 100%)', background: C.pageBg,
         display: 'flex', flexDirection: 'column', justifyContent: 'center',
         alignItems: 'center', padding: '40px 48px', overflowY: 'auto',
       }}>

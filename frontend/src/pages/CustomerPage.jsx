@@ -61,7 +61,7 @@ export default function CustomerPage({ phone, user, bizActions = [], navigate })
         {[['Messages received', s.received], ['Messages sent', s.sent], ['Failed sends', s.failed], ['First contact', when(s.first_at)], ['Last message', when(s.last_at)]].map(([l, v]) => (
           <div key={l} style={card}><div style={{ fontSize: 11.5, color: C.textSecondary, fontWeight: 700 }}>{l}</div><div style={{ fontSize: typeof v === 'number' ? 20 : 13.5, fontWeight: 800, color: C.text, marginTop: 3 }}>{v ?? 0}</div></div>))}
       </div>
-      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(380px, 1fr))', gap: 12, alignItems: 'start' }}>
+      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(380px, 100%), 1fr))', gap: 12, alignItems: 'start' }}>
         <Section title="Leads" count={d.leads.length} empty="No leads for this customer.">
           {d.leads.map(l => <Row key={l.id} left={<b>{l.product || l.requirement || l.name || 'Lead'}</b>} right={<Pill tone={toneOf(l.status)}>{l.status}</Pill>}
             sub={[l.source, `enquiry ${when(l.enquiry_at)}`, l.assigned_name && `→ ${l.assigned_name}`, l.notes && `“${String(l.notes).slice(0, 80)}”`].filter(Boolean).join(' · ')} />)}

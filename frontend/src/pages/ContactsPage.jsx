@@ -918,7 +918,7 @@ export default function ContactsPage({ user, onNavigate }) {
             </div>
 
             {/* Two-column body */}
-            <div style={{ display: 'grid', gridTemplateColumns: '1fr 420px', gap: 24, padding: '20px 24px' }}>
+            <div className="rv-2col" style={{ display: 'grid', gridTemplateColumns: '1fr 420px', gap: 24, padding: '20px 24px' }}>
               {/* LEFT — Form */}
               <div style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
 

@@ -410,7 +410,7 @@ export default function HomePage({ user, onPageChange }) {
           </div>
 
           {/* Funnel + Tag distribution */}
-          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(320px, 1fr))', gap: 16, marginBottom: 16 }}>
+          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(320px, 100%), 1fr))', gap: 16, marginBottom: 16 }}>
             <Card>
               <SectionTitle icon={Users}>
                 Lead stages{data.funnel?.categoryName ? ` · ${data.funnel.categoryName}` : ''}
@@ -425,7 +425,7 @@ export default function HomePage({ user, onPageChange }) {
 
           {/* Automation + Broadcasts (admin) */}
           {(data.automations || data.broadcasts) && (
-            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(320px, 1fr))', gap: 16, marginBottom: 16 }}>
+            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(320px, 100%), 1fr))', gap: 16, marginBottom: 16 }}>
               {data.automations && (
                 <Card>
                   <SectionTitle icon={Zap} right={

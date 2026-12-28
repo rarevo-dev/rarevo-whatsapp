@@ -65,10 +65,10 @@ export default function ChatImportModal({ waNumber, onClose, onAdded }) {
           <h3 style={{ margin: 0, fontSize: 17, flex: 1, color: C.text }}>Get old chats</h3>
           <button aria-label="Close" onClick={onClose} style={{ border: 'none', background: 'none', cursor: 'pointer', color: C.textMuted }}><X size={18} /></button>
         </div>
-        <div role="tablist" style={{ display: 'flex', gap: 8, marginBottom: 14 }}>
+        <div role="tablist" style={{ display: 'flex', flexWrap: 'wrap', gap: 8, marginBottom: 14 }}>
           {[['phone', Smartphone, 'From WhatsApp'], ['file', FileText, 'From an exported file']].map(([key, Icon, text]) => (
             <button key={key} role="tab" aria-selected={tab === key} onClick={() => { setTab(key); setErr(''); setDone(''); }}
-              style={{ ...button(false), flex: 1, display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 6, ...(tab === key ? { borderColor: C.primary, color: C.primary, background: C.primaryLight } : {}) }}>
+              style={{ ...button(false), flex: '1 1 auto', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 6, ...(tab === key ? { borderColor: C.primary, color: C.primary, background: C.primaryLight } : {}) }}>
               <Icon size={15} /> {text}
             </button>
           ))}

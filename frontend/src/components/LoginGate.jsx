@@ -133,7 +133,7 @@ export default function LoginGate({ onLogin }) {
       <div className="login-form-panel" style={{
         width: '100%',
         maxWidth: 540,
-        minWidth: 360,
+        minWidth: 'min(360px, 100%)',
         background: C.pageBg,
         display: 'flex',
         flexDirection: 'column',

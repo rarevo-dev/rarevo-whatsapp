@@ -2,7 +2,7 @@ import { useState, useEffect, useCallback, useMemo, useRef } from 'react';
 import ExportsPanel from '../components/ExportsPanel.jsx';
 import { Search, Download, RefreshCw, MessageCircle, UserPlus, CalendarDays, Users, ArrowDownLeft, ArrowUpRight } from 'lucide-react';
 import { api } from '../api.js';
-import { C, FONT } from '../constants.js';
+import { C, FONT, PAGE_WIDTH } from '../constants.js';
 import MaskedNumber from '../components/MaskedNumber.jsx';
 
 const TZ = (() => { try { return Intl.DateTimeFormat().resolvedOptions().timeZone || 'Asia/Kolkata'; } catch { return 'Asia/Kolkata'; } })();
@@ -128,7 +128,7 @@ export default function RecordsPage({ navigate }) {
   });
 
   return (
-    <div style={{ padding: '26px 30px 40px', fontFamily: FONT, maxWidth: 1500, width: '100%', boxSizing: 'border-box' }}>
+    <div style={{ padding: '26px 30px 40px', fontFamily: FONT, ...PAGE_WIDTH }}>
       <div style={{ display: 'flex', alignItems: 'center', gap: 12, flexWrap: 'wrap', marginBottom: 16 }}>
         <div style={{ flex: 1, minWidth: 220 }}>
           <div style={{ fontSize: 24, fontWeight: 800, letterSpacing: '-.02em' }}>Records</div>

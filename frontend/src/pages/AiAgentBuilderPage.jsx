@@ -113,7 +113,7 @@ function Header({ editing, onBack, onNew, onImport, importing, agentCount, canEd
     <div style={{
       display: 'flex', alignItems: 'center', justifyContent: 'space-between',
       padding: '16px 24px', background: C.cardBg, borderBottom: `1px solid ${C.border}`,
-      flexShrink: 0,
+      flexShrink: 0, flexWrap: 'wrap', gap: 12,
     }}>
       <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
         <Bot size={18} color={C.primary} />
@@ -122,7 +122,7 @@ function Header({ editing, onBack, onNew, onImport, importing, agentCount, canEd
             AI Agents
           </div>
           <div style={{ fontSize: 12, color: C.textMuted, marginTop: 2 }}>
-            LLM-driven WhatsApp assistants · {agentCount} configured
+            AI assistants for WhatsApp, {agentCount} set up
           </div>
         </div>
       </div>

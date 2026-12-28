@@ -1199,7 +1199,7 @@ const BlockLibrary = ({ onAddBlock }) => {
   const [openG, setOpenG] = useState({ Triggers:true, Messages:true, Logic:true, Actions:true, "API & Integrations":true, AI:true, Workflows:true });
   const [q, setQ] = useState("");
   return (
-    <aside style={{ width:236, borderRight:`1px solid ${C.cardBorder}`, background:"#FAFAF7", display:"flex", flexDirection:"column", flexShrink:0 }}>
+    <aside className="rv-phone-hide" style={{ width:236, borderRight:`1px solid ${C.cardBorder}`, background:"#FAFAF7", display:"flex", flexDirection:"column", flexShrink:0 }}>
       <div style={{ padding:"14px 14px 10px", borderBottom:`1px solid ${C.cardBorder}` }}>
         <div style={{ fontSize:10, color:C.muted, fontWeight:700, letterSpacing:".1em", textTransform:"uppercase", marginBottom:6 }}>Block Library</div>
         <div style={{ position:"relative" }}>
@@ -3437,7 +3437,7 @@ const SettingsPanel = ({ node, nodes=[], edges=[], onUpdateNode=()=>{}, onDelete
   const isActionHeader = node.type === "action";
 
   return (
-    <aside style={{ width:344, borderLeft:`1px solid ${C.cardBorder}`, background:"#fff", flexShrink:0, overflowY:"auto" }}>
+    <aside className="rv-step-panel" style={{ width:344, borderLeft:`1px solid ${C.cardBorder}`, background:"#fff", flexShrink:0, overflowY:"auto" }}>
       <div style={{
         padding:"15px 18px 13px",
         borderBottom:`1px solid ${isActionHeader ? "#F0E0A8" : C.cardBorder}`,
@@ -3539,11 +3539,11 @@ const BuilderToolbar = ({ automationName, status, onBack, onSave, isDirty, savin
     { key: 'executions', label: 'Executions' },
   ];
   return (
-    <div style={{ background:"#fff", borderBottom:`1px solid ${C.cardBorder}`, padding:"9px 16px", display:"flex", alignItems:"center", gap:10, flexShrink:0 }}>
+    <div className="rv-builder-bar" style={{ background:"#fff", borderBottom:`1px solid ${C.cardBorder}`, padding:"9px 16px", display:"flex", alignItems:"center", gap:10, flexShrink:0 }}>
       <Btn kind="ghost" icon={IC.back(13)} onClick={onBack}>Back</Btn>
       <div style={{ height:22, width:1, background:C.cardBorder }}/>
-      <div style={{ display:"flex", flexDirection:"column", minWidth:0 }}>
-        <div style={{ fontSize:14, fontWeight:700, color:C.text1, fontFamily:"'DM Sans'" }}>{automationName || "Untitled Automation"}</div>
+      <div style={{ minWidth:90, maxWidth:320, flexShrink:1 }}>
+        <div title={automationName} style={{ fontSize:14, fontWeight:700, color:C.text1, fontFamily:"'DM Sans'", overflow:"hidden", textOverflow:"ellipsis", whiteSpace:"nowrap" }}>{automationName || "Untitled Automation"}</div>
       </div>
       <StatusPill status={status || "draft"}/>
       <div style={{ flex:1 }}/>
@@ -4127,7 +4127,7 @@ const Canvas = ({
         <button onClick={onAutoLayout} style={{ background:"#fff", border:`1px solid ${C.cardBorder}`, borderRadius:6, padding:"6px 10px", display:"flex", alignItems:"center", gap:6, fontSize:11, fontFamily:"'DM Mono'", fontWeight:700, color:C.text2, cursor:"pointer", boxShadow:"0 2px 8px rgba(0,0,0,.04)" }}>{IC.flow(13)} Auto layout</button>
       </div>
 
-      <MiniMap nodes={nodes} transform={transform}/>
+      <div className="rv-phone-hide"><MiniMap nodes={nodes} transform={transform}/></div>
     </div>
   );
 };
@@ -4803,7 +4803,7 @@ const AutomationBuilderView = ({ automation, onBack, onSave, onToggleStatus, act
       {activeTab === 'executions' ? (
         <AutomationExecutions automation={automation} onBack={onBack} hideTopBar initialExecutionId={initialExecutionId} />
       ) : (
-        <div style={{ display:"flex", flex:1, minHeight:0 }}>
+        <div style={{ display:"flex", flex:1, minHeight:0, position:"relative" }}>
           <BlockLibrary onAddBlock={(tpl, e) => {
             const nid = newId();
             // Place node at the center of the visible viewport

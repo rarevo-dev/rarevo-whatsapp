@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import { Headset, BarChart3, MessageSquareText, Clock, RefreshCw, Plus, Trash2, Pencil, X, Save } from 'lucide-react';
 import { api } from '../api.js';
-import { C, FONT } from '../constants.js';
+import { C, FONT, PAGE_WIDTH } from '../constants.js';
 
 const card = { background: C.cardBg, border: `1px solid ${C.border}`, borderRadius: 12, boxShadow: C.shadowSm, fontFamily: FONT };
 const btn = (kind = 'ghost') => ({ height: 34, padding: '0 12px', borderRadius: 6, fontSize: 12.5, fontWeight: 700, cursor: 'pointer', fontFamily: FONT,
@@ -255,7 +255,7 @@ export default function SupportPage({ user, bizActions = [] }) {
   const tab = tabs.some(t => t.id === picked) ? picked : tabs[0].id;
   const setTab = setPicked;
   return (
-    <div style={{ padding: '24px 28px', fontFamily: FONT, maxWidth: 1200 }}>
+    <div style={{ padding: '24px 28px', fontFamily: FONT, ...PAGE_WIDTH }}>
       <div style={{ display: 'flex', alignItems: 'center', gap: 10, marginBottom: 4 }}>
         <Headset size={22} color={C.primary} />
         <h1 style={{ margin: 0, fontSize: 22, color: C.text }}>Support</h1>

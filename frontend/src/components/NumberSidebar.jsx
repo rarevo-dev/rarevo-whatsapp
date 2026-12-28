@@ -1,13 +1,15 @@
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import { Search, ChevronLeft } from 'lucide-react';
 import { usePolling } from '../hooks/usePolling.js';
 import { api } from '../api.js';
 import { C, FONT, maskPhone } from '../constants.js';
 
-export default function NumberSidebar({ selectedNumber, onSelectNumber, onCollapse }) {
+export default function NumberSidebar({ phone = false, selectedNumber, onSelectNumber, onCollapse }) {
   const [search, setSearch] = useState('');
   // Polling refresh (every 30s).
   const { data: numbers, loading } = usePolling(() => api.numbers(), 30000);
+  // Phones: with one number there is nothing to choose, so go straight to its chats.
+  useEffect(() => { if (phone && !selectedNumber && numbers?.length === 1) onSelectNumber(numbers[0].wa_number); }, [phone, selectedNumber, numbers, onSelectNumber]);
 
   const filtered = (numbers || []).filter(n =>
     !search || n.wa_number.includes(search) || (n.display_name && n.display_name.toLowerCase().includes(search.toLowerCase()))
@@ -22,8 +24,8 @@ export default function NumberSidebar({ selectedNumber, onSelectNumber, onCollap
 
   return (
     <aside style={{
-      width: 320,
-      minWidth: 320,
+      width: phone ? '100%' : 320,
+      minWidth: phone ? 0 : 320,
       background: 'var(--c-cardBg)',
       borderRight: `1px solid ${C.borderDark}`,
       display: 'flex',
@@ -44,7 +46,7 @@ export default function NumberSidebar({ selectedNumber, onSelectNumber, onCollap
         <span style={{ fontSize: 16, fontWeight: 700, color: C.text, fontFamily: FONT, letterSpacing: '-0.01em' }}>
           Team Members
         </span>
-        <button
+        {!phone && <button
           onClick={onCollapse}
           title="Hide team members"
           style={{
@@ -57,7 +59,7 @@ export default function NumberSidebar({ selectedNumber, onSelectNumber, onCollap
           onMouseLeave={e => { e.currentTarget.style.background = 'transparent'; }}
         >
           <ChevronLeft size={18} />
-        </button>
+        </button>}
       </div>
 
       {/* Search */}

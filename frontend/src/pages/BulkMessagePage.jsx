@@ -968,7 +968,7 @@ export default function BulkMessagePage({ onNavigate }) {
               </div>
 
               {/* Top section: Form + Preview */}
-              <div style={{ display: 'grid', gridTemplateColumns: '1fr 420px', gap: 24, padding: '20px 24px', flexShrink: 0 }}>
+              <div className="rv-2col" style={{ display: 'grid', gridTemplateColumns: '1fr 420px', gap: 24, padding: '20px 24px', flexShrink: 0 }}>
                 {/* LEFT — Form */}
                 <div style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
 
@@ -1505,7 +1505,7 @@ export default function BulkMessagePage({ onNavigate }) {
           <KpiCards metrics={metrics} />
 
           {/* Info + Preview Grid */}
-          <div style={{ display: 'grid', gridTemplateColumns: '1fr 380px', gap: 24, marginBottom: 28 }}>
+          <div className="rv-2col" style={{ display: 'grid', gridTemplateColumns: '1fr 380px', gap: 24, marginBottom: 28 }}>
             {/* Info Card */}
             <div style={{ background: C.cardBg, borderRadius: 6, border: `1px solid ${C.border}`, padding: 20, display: 'flex', flexDirection: 'column', gap: 16 }}>
               <div style={{ fontSize: 14, fontWeight: 700, color: C.text, marginBottom: 4 }}>Broadcast Details</div>
@@ -1704,7 +1704,7 @@ export default function BulkMessagePage({ onNavigate }) {
             </div>
 
             {/* Two-column body */}
-            <div style={{ display: 'grid', gridTemplateColumns: '1fr 380px', gap: 24, padding: '20px 24px' }}>
+            <div className="rv-2col" style={{ display: 'grid', gridTemplateColumns: '1fr 380px', gap: 24, padding: '20px 24px' }}>
               {/* LEFT — Test number + actions */}
               <div style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
                 {/* Readonly summary */}

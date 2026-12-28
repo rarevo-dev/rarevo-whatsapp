@@ -1,5 +1,6 @@
 import { useState, useEffect, useCallback, useRef } from 'react';
-import { ChevronRight } from 'lucide-react';
+import { ChevronRight, ArrowLeft } from 'lucide-react';
+import { useIsPhone } from '../hooks/useIsPhone.js';
 import NumberSidebar from './NumberSidebar.jsx';
 import ContactList from './ContactList.jsx';
 import ChatWindow from './ChatWindow.jsx';
@@ -95,6 +96,25 @@ export default function ChatsPage({ subParts = [], navigate, user }) {
     document.body.style.cursor = 'col-resize';
     document.body.style.userSelect = 'none';
   }, [effectiveContactW, fitMax]);
+
+  const phone = useIsPhone();
+  if (phone) {
+    // One screen at a time: numbers, then chats, then the open chat.
+    return (
+      <div style={{ display: 'flex', flexDirection: 'column', flex: 1, height: '100%', overflow: 'hidden', background: C.pageBg }}>
+        {selectedContact ? (
+          <>
+            <button onClick={() => setSelectedContact(null)} style={{ display: 'flex', alignItems: 'center', gap: 8, height: 44, padding: '0 14px', border: 'none', borderBottom: `1px solid ${C.border}`, background: C.cardBg, color: C.text, fontSize: 15, fontWeight: 700, cursor: 'pointer', flexShrink: 0 }}><ArrowLeft size={18} /> Chats</button>
+            <div style={{ display: 'flex', flex: 1, minHeight: 0 }}>
+              <ChatWindow key={`${selectedNumber}-${selectedContact}`} waNumber={selectedNumber} contactNumber={selectedContact} onContactSaved={() => setContactRefreshKey(k => k + 1)} />
+            </div>
+          </>
+        ) : selectedNumber
+          ? <ContactList key={selectedNumber} waNumber={selectedNumber} width="100%" selectedContact={null} onSelectContact={selectContact} refreshKey={contactRefreshKey} user={user} />
+          : <NumberSidebar phone selectedNumber={null} onSelectNumber={selectNumber} />}
+      </div>
+    );
+  }
 
   return (
     <div ref={rootRef} style={{ display: 'flex', flex: 1, height: '100%', overflow: 'hidden', background: C.pageBg }}>

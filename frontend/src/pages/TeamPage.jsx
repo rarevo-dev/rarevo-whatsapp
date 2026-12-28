@@ -1,7 +1,7 @@
 import { useState, useEffect, useCallback, useMemo } from 'react';
 import { Plus, X, Check, Copy, Pencil, Trash2, Search, Building2, ArrowLeft, KeyRound, Users, SlidersHorizontal } from 'lucide-react';
 import { api } from '../api.js';
-import { C, FONT, relativeTime } from '../constants.js';
+import { C, FONT, relativeTime, PAGE_WIDTH } from '../constants.js';
 
 const errMsg = (e) => {
   const raw = String(e?.message || e || 'Something went wrong');
@@ -189,7 +189,7 @@ export default function TeamPage({ user, navigate }) {
   const remove = async (m) => { if (!window.confirm(`Delete ${m.name}? They will lose access immediately.`)) return; try { await api.team.remove(m.id); load(); } catch (e) { setError(errMsg(e)); } };
 
   return (
-    <div style={{ padding: '26px 30px 40px', fontFamily: FONT, maxWidth: 1100, width: '100%', boxSizing: 'border-box' }}>
+    <div style={{ padding: '26px 30px 40px', fontFamily: FONT, ...PAGE_WIDTH }}>
       <div style={{ display: 'flex', alignItems: 'center', gap: 14, flexWrap: 'wrap', marginBottom: 18 }}>
         <button style={btn('ghost', { width: 36, padding: 0 })} onClick={() => navigate('businesses')} aria-label="Back"><ArrowLeft size={16} /></button>
         <div style={{ flex: 1, minWidth: 220 }}>

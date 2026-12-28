@@ -32,6 +32,7 @@ import RecordsPage from './pages/RecordsPage.jsx';
 import TeamPage from './pages/TeamPage.jsx';
 import SupportPage from './pages/SupportPage.jsx';
 import SupportDeskPage from './pages/SupportDeskPage.jsx';
+import { useIsPhone } from './hooks/useIsPhone.js';
 import SubmissionsPage from './pages/SubmissionsPage.jsx';
 import { getBusinessId, setBusinessId, onBusinessChange } from './tenant.js';
 
@@ -53,6 +54,8 @@ export default function App() {
   const [setupRequired, setSetupRequired] = useState(false);
   const [routeParts, navigate, replaceRoute] = useHashRoute();
   const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
+  const isPhone = useIsPhone();
+  const [menuOpen, setMenuOpen] = useState(false); // phone: the side menu slides over the page
 
   const [businessId, setBusinessIdState] = useState(getBusinessId());
   const [business, setBusiness] = useState(null);
@@ -95,6 +98,7 @@ export default function App() {
     : (businessId ? 'home' : 'businesses');
   const subParts = routeParts.slice(1);
   const setPage = (p) => navigate(p);
+  const hasSidebar = !['admin-settings', 'businesses', 'team', 'health', 'storage', 'platform-reports'].includes(page);
 
   // Normalize empty hash to #/home so reload always shows a valid URL
   useEffect(() => {
@@ -261,6 +265,7 @@ export default function App() {
         onSelectBusiness={(id) => openBusiness(id, page === 'businesses' ? 'home' : page)}
         onAllBusinesses={singleBusiness ? null : allBusinesses}
         onChangePassword={() => setPwOpen(true)}
+        onMenu={isPhone && hasSidebar ? () => setMenuOpen(o => !o) : null}
         onOpenLink={(bid, link) => (bid ? openBusiness(bid, link) : navigate(link))}
       />
       <PasswordBanner user={user} onChange={() => setPwOpen(true)} />
@@ -269,12 +274,14 @@ export default function App() {
         <ChatRequestPopup businessId={businessId} onOpenChat={(wa, contact) => navigate('chats', wa, contact)} />
       )}
       {pwOpen && <ChangePasswordModal onClose={() => setPwOpen(false)} onChanged={() => setUser(u => (u ? { ...u, mustChangePassword: false } : u))} />}
-      <div style={{ display: 'flex', flex: 1, overflow: 'hidden' }}>
-        {page !== 'admin-settings' && page !== 'businesses' && page !== 'team' && page !== 'health' && page !== 'storage' && page !== 'platform-reports' && (
+      <div style={{ display: 'flex', flex: 1, overflow: 'hidden', position: 'relative' }}>
+        {hasSidebar && isPhone && menuOpen && <div onClick={() => setMenuOpen(false)} style={{ position: 'absolute', inset: 0, background: 'rgba(0,0,0,.4)', zIndex: 150 }} />}
+        {hasSidebar && (!isPhone || menuOpen) && (
           <Sidebar
             activePage={page}
-            onPageChange={setPage}
-            collapsed={sidebarCollapsed}
+            onPageChange={(p) => { setMenuOpen(false); setPage(p); }}
+            phone={isPhone}
+            collapsed={!isPhone && sidebarCollapsed}
             setCollapsed={setSidebarCollapsed}
             user={user}
             business={business}
@@ -293,7 +300,7 @@ export default function App() {
               <span>{business.accounts?.[0]?.displayPhoneNumber ? `+${business.accounts[0].displayPhoneNumber}` : 'WhatsApp not connected'}</span>
               {business.status === 'paused' && <span style={{ fontWeight: 700 }}>· Paused — automations, AI agents and sending are off</span>}
               <span style={{ flex: 1 }} />
-              <span>Everything on this screen belongs to this business only</span>
+              <span className="rv-phone-hide">Everything on this screen belongs to this business only</span>
             </div>
           )}
           <div key={businessId || 'none'} style={{ flex: 1, display: 'flex', flexDirection: 'column', minHeight: 0, overflow: 'auto' }}>{renderPage()}</div>

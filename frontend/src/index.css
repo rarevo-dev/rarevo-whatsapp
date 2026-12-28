@@ -115,5 +115,26 @@ tbody tr:hover > td { background-color: var(--c-hover); }
 .rv-nav:not(.rv-nav-active):hover { background: #F2F1EC !important; color: #111 !important; }
 .rv-menuitem:hover { background: #F6F6F3 !important; }
 
-/* Phones: keep the logo mark only, so the business switcher fits. */
-@media (max-width: 700px) { .rv-logo > div { display: none; } .rv-logo { min-width: 0 !important; } }
+/* A table wider than its box scrolls inside the box; it is never cut off. */
+div:has(> table) { overflow-x: auto !important; }
+
+/* Phones (same width as PHONE_QUERY in constants.js) */
+@media (max-width: 760px) {
+  .rv-logo { display: none !important; }
+  .rv-phone-hide { display: none !important; }
+  div:has(> table) > table { min-width: 640px; }
+  #root [style*="padding: 26px 30px 40px"], #root [style*="padding: 24px 28px"], #root [style*="padding: 22px 28px"],
+  #root [style*="padding: 32px 40px"], #root [style*="padding: 24px;"] { padding: 18px 14px 32px !important; }
+  .rv-settings { flex-direction: column; }
+  .rv-settings-nav { width: 100% !important; min-width: 0 !important; box-sizing: border-box; flex-direction: row !important; overflow-x: auto; gap: 4px; padding: 8px 10px !important; border-right: none !important; border-bottom: 1px solid var(--c-border); }
+  .rv-settings-nav > button { width: auto !important; flex-shrink: 0; margin: 0 !important; white-space: nowrap; }
+  [role="tablist"] { overflow-x: auto; }
+  [role="tablist"] > * { flex-shrink: 0; white-space: nowrap; }
+  /* "Nothing here yet" messages stay in view instead of centring in the wide table. */
+  td[colspan] > * { position: sticky; left: 10px; max-width: calc(100vw - 70px); }
+  /* Flow builder: the canvas fills the screen, a step opens over it, and blocks are added with the + on the lines. */
+  .rv-builder-bar { overflow-x: auto; }
+  .rv-builder-bar > * { flex-shrink: 0 !important; }
+  .rv-step-panel { position: absolute; inset: 0; width: 100% !important; z-index: 40; border-left: none !important; }
+  .rv-2col { grid-template-columns: minmax(0, 1fr) !important; }
+}

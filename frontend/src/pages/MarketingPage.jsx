@@ -5,7 +5,7 @@
 import { useState, useEffect, useCallback } from 'react';
 import { Target, Sparkles, Tags, Megaphone, Phone, Plus, Trash2, X, RefreshCw, Download, Pencil, Check, Users, Search, ExternalLink } from 'lucide-react';
 import { api } from '../api.js';
-import { C, FONT } from '../constants.js';
+import { C, FONT, PAGE_WIDTH } from '../constants.js';
 
 const card = { background: C.cardBg, border: `1px solid ${C.border}`, borderRadius: 12, boxShadow: C.shadowSm, fontFamily: FONT };
 const btn = (k = 'ghost') => ({ height: 34, padding: '0 12px', borderRadius: 6, fontSize: 12.5, fontWeight: 700, cursor: 'pointer', fontFamily: FONT, display: 'inline-flex', alignItems: 'center', gap: 6, whiteSpace: 'nowrap', flexShrink: 0,
@@ -303,7 +303,7 @@ export default function MarketingPage({ navigate }) {
   const pct = sum && sum.messages ? Math.round(sum.categorised / sum.messages * 100) : 0;
   const kpi = (l, v, s) => <div style={{ ...card, padding: '12px 14px', minWidth: 0 }}><div style={{ fontSize: 12, color: C.textSecondary, fontWeight: 700 }}>{l}</div><div style={{ fontSize: 22, fontWeight: 800, color: C.text, marginTop: 2 }}>{v}</div><div style={{ fontSize: 11.5, color: C.textMuted }}>{s}</div></div>;
   return (
-    <div style={{ padding: '24px 28px', fontFamily: FONT, maxWidth: 1400, margin: '0 auto' }}>
+    <div style={{ padding: '24px 28px', fontFamily: FONT, ...PAGE_WIDTH }}>
       <div style={{ display: 'flex', alignItems: 'flex-start', gap: 12, flexWrap: 'wrap', marginBottom: 16 }}>
         <div style={{ flex: 1, minWidth: 260 }}>
           <h1 style={{ margin: 0, fontSize: 24, color: C.text, display: 'flex', alignItems: 'center', gap: 10 }}><Target size={22} />Marketing</h1>

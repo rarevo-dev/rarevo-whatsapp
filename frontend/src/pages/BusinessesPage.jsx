@@ -7,7 +7,7 @@ import {
 import { StorageBar, ManageStorageModal, fmtBytes } from '../components/StorageBits.jsx';
 import { api } from '../api.js';
 import FacebookEmbeddedSignup from '../components/FacebookEmbeddedSignup.jsx';
-import { C, FONT, relativeTime } from '../constants.js';
+import { C, FONT, relativeTime, PAGE_WIDTH } from '../constants.js';
 
 /* ───────────────────────── helpers ───────────────────────── */
 
@@ -1042,7 +1042,7 @@ export default function BusinessesPage({ user, onOpenBusiness, onNavigate }) {
   const nav = btn('ghost', { height: 40, padding: '0 14px', fontSize: 14 });
 
   return (
-    <div className="rv-bizpage" style={{ padding: '26px 30px 40px', fontFamily: FONT, maxWidth: 2200, margin: '0 auto', width: '100%', boxSizing: 'border-box' }}>
+    <div className="rv-bizpage" style={{ padding: '26px 30px 40px', fontFamily: FONT, ...PAGE_WIDTH }}>
       <style>{PAGE_CSS}</style>
       <div style={{ display: 'flex', alignItems: 'center', gap: 14, flexWrap: 'wrap', marginBottom: 18 }}>
         <div style={{ flex: 1, minWidth: 220 }}>
@@ -1096,7 +1096,7 @@ export default function BusinessesPage({ user, onOpenBusiness, onNavigate }) {
       {data == null ? (
         <div style={{ color: C.textMuted, fontSize: 14, padding: 40, textAlign: 'center' }}>Loading businesses…</div>
       ) : (
-        <div style={{ display: 'grid', gridTemplateColumns: filter === 'archived' ? 'repeat(auto-fill, minmax(330px, 1fr))' : 'minmax(0, 1fr)', gap: 12 }}>
+        <div style={{ display: 'grid', gridTemplateColumns: filter === 'archived' ? 'repeat(auto-fill, minmax(min(330px, 100%), 1fr))' : 'minmax(0, 1fr)', gap: 12 }}>
           {filter === 'archived'
             ? shown.map(b => <ArchivedCard key={b.id} b={b} onAction={onAction} />)
             : shown.map(b => <BusinessCard key={b.id} b={b} isAdmin={isAdmin} onOpen={onOpenBusiness} onAction={onAction} storage={storageMap[b.id]} />)}

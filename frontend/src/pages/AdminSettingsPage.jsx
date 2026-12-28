@@ -1997,8 +1997,8 @@ export default function AdminSettingsPage({ onLogout, onNavigate, subParts = [],
   };
 
   return (
-    <div style={{ display: 'flex', flex: 1, height: '100%', overflow: 'hidden', background: C.pageBg }}>
-      <div style={{
+    <div className="rv-settings" style={{ display: 'flex', flex: 1, height: '100%', overflow: 'hidden', background: C.pageBg }}>
+      <div className="rv-settings-nav" style={{
         width: 240, minWidth: 240, background: 'var(--c-cardBg)',
         borderRight: `1px solid ${C.borderDark}`,
         display: 'flex', flexDirection: 'column', flexShrink: 0,
@@ -2018,7 +2018,7 @@ export default function AdminSettingsPage({ onLogout, onNavigate, subParts = [],
         >
           <ArrowLeft size={16} /> Back to home
         </button>
-        <div style={{ fontSize: 12, fontWeight: 700, color: C.textMuted, textTransform: 'uppercase', letterSpacing: '0.08em', marginBottom: 12, paddingLeft: 8 }}>
+        <div className="rv-phone-hide" style={{ fontSize: 12, fontWeight: 700, color: C.textMuted, textTransform: 'uppercase', letterSpacing: '0.08em', marginBottom: 12, paddingLeft: 8 }}>
           Settings
         </div>
         {visibleTabs.map(tab => {
