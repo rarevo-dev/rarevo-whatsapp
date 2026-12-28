@@ -7,6 +7,7 @@ import {
 import { StorageBar, ManageStorageModal, fmtBytes } from '../components/StorageBits.jsx';
 import { api } from '../api.js';
 import BusinessAccess, { OptionPicker, LoginFields, LoginDetails, loginLink } from '../components/BusinessAccess.jsx';
+import MetaStatus, { metaLook } from '../components/MetaStatus.jsx';
 import FacebookEmbeddedSignup from '../components/FacebookEmbeddedSignup.jsx';
 import { C, FONT, relativeTime, PAGE_WIDTH } from '../constants.js';
 
@@ -796,16 +797,13 @@ function BusinessCard({ b, isAdmin, onOpen, onAction, storage }) {
   const [menu, setMenu] = useState(false);
   const st = STATUS_STYLE[b.status] || STATUS_STYLE.active;
   const main = b.accounts?.[0];
-  const health = main ? (HEALTH[main.healthStatus] || HEALTH.unknown) : null;
-  const [checking, setChecking] = useState(false);
-  const checkNow = async (e) => {
-    e?.stopPropagation?.();
-    setChecking(true);
-    try {
-      const r = await api.businesses.checkWhatsapp(b.id, main.id);
-      if (!r.ok) alert(`Meta says this number has a problem:\n\n${r.error}`);
-    } catch (err) { alert(errMsg(err)); }
-    finally { setChecking(false); onAction('reload', b); }
+  const [checking, setChecking] = useState(null); // id of the number being checked
+  const [checkErr, setCheckErr] = useState({});
+  const checkNow = async (acc) => {
+    setChecking(acc.id); setCheckErr({});
+    try { await api.businesses.checkWhatsapp(b.id, acc.id); onAction('reload', b); }
+    catch (err) { setCheckErr({ [acc.id]: errMsg(err) }); }
+    finally { setChecking(null); }
   };
   const canManage = isAdmin || b.myRole === 'business_manager';
   const Stat = ({ value, label, warn }) => (
@@ -853,10 +851,7 @@ function BusinessCard({ b, isAdmin, onOpen, onAction, storage }) {
       {main ? (
         <div>
           <div style={{ fontSize: 15, fontWeight: 700, color: C.text }}>{main.displayPhoneNumber ? `+${main.displayPhoneNumber}` : main.displayName}{b.accounts.length > 1 ? ` (+${b.accounts.length - 1})` : ''}</div>
-          <div title={main.lastErrorMessage || undefined} style={{ display: 'flex', alignItems: 'center', gap: 6, marginTop: 4, fontSize: 13, color: C.textSecondary }}>
-            <span style={{ width: 8, height: 8, borderRadius: '50%', background: health.color }} />{checking ? 'Checking…' : health.label}
-            {main.healthStatus !== 'healthy' && <button onClick={checkNow} disabled={checking} style={btn('ghost', { height: 28, padding: '0 9px', fontSize: 13, marginLeft: 6 })}>Check now</button>}
-          </div>
+          <div style={{ marginTop: 4, fontSize: 13, fontWeight: 600, color: metaLook(main).fg }}>{metaLook(main).short}</div>
         </div>
       ) : (
         <div style={{ fontSize: 14, color: '#92400E' }}>
@@ -890,6 +885,11 @@ function BusinessCard({ b, isAdmin, onOpen, onAction, storage }) {
           {menu && <CardMenu items={items} onClose={() => setMenu(false)} />}
         </div>
       </div>
+      {b.accounts?.length > 0 && (
+        <div className="rv-biz-meta">
+          {b.accounts.map(a => <MetaStatus key={a.id} account={a} showNumber={b.accounts.length > 1} checking={checking === a.id} error={checkErr[a.id]} onCheck={() => checkNow(a)} />)}
+        </div>
+      )}
     </article>
   );
 }
@@ -900,6 +900,7 @@ const PAGE_CSS = `
 .rv-biz { display: grid; gap: 16px 28px; align-items: center; padding: 18px 20px; border-radius: 10px;
   grid-template-columns: minmax(250px, 1.2fr) minmax(170px, .7fr) minmax(430px, 1.6fr) minmax(210px, .9fr) auto; }
 .rv-biz-name { display: flex; gap: 14px; align-items: center; min-width: 0; }
+.rv-biz-meta { grid-column: 1 / -1; display: grid; gap: 8px; min-width: 0; }
 .rv-biz-stats { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; margin: 0; }
 .rv-biz-actions { display: flex; gap: 8px; justify-content: flex-end; }
 .rv-tiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 12px; margin-bottom: 12px; }
@@ -1099,7 +1100,7 @@ export default function BusinessesPage({ user, onOpenBusiness, onNavigate }) {
         <>
           <div className="rv-tiles">
             <Stat label="Businesses" value={overview.businesses} sub={overview.onboarding || overview.paused ? `${overview.active} active, ${overview.onboarding} onboarding, ${overview.paused} paused` : 'All active'} />
-            <Stat label="WhatsApp numbers" value={overview.numbers} sub={overview.numbersUnhealthy ? `${overview.numbersUnhealthy} need attention` : 'All healthy'} warn={overview.numbersUnhealthy > 0} />
+            <Stat label="WhatsApp numbers" value={overview.numbers} sub={overview.numbersUnhealthy ? `${overview.numbersUnhealthy} need attention` : 'None blocked'} warn={overview.numbersUnhealthy > 0} />
             <Stat label="Messages today" value={fmt(overview.messagesToday)} sub={`${fmt(overview.messages7d)} in 7 days`} />
             <Stat label="Contacts" value={fmt(overview.contacts)} />
             <Stat label="Active automations" value={fmt(overview.automationsActive)} />
@@ -1109,7 +1110,7 @@ export default function BusinessesPage({ user, onOpenBusiness, onNavigate }) {
           {overview.attention.length > 0 && (
             <div onClick={() => onNavigate && onNavigate('health')} style={{ cursor: onNavigate ? 'pointer' : 'default' }} title="Open Health & Errors">
               <Notice>
-                <b>Needs attention:</b> {overview.attention.map(a => `${a.name} (${a.display_phone_number ? '+' + a.display_phone_number : 'number'} — ${(HEALTH[a.health_status] || {}).label || a.health_status})`).join(' · ')}
+                <b>Needs attention:</b> {overview.attention.map(a => `${a.name} (${a.display_phone_number ? '+' + a.display_phone_number : 'number'} — ${a.meta_level === 'blocked' ? 'blocked by Meta' : a.meta_level === 'partial' ? 'broadcasts and login codes blocked' : (HEALTH[a.health_status] || {}).label || a.health_status})`).join(' · ')}
                 {onNavigate && <span style={{ marginLeft: 8, textDecoration: 'underline', fontWeight: 600 }}>See errors &amp; how to fix →</span>}
               </Notice>
             </div>

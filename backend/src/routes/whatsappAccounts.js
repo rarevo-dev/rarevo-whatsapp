@@ -40,6 +40,7 @@ function publicShape(row, { includeSecrets = false } = {}) {
     isDefault: row.is_default,
     isActive: row.is_active,
     healthStatus: row.health_status || 'unknown',
+    metaLevel: row.meta_status?.level || null,
     lastErrorAt: row.last_error_at,
     lastErrorMessage: row.last_error_message,
     lastSuccessAt: row.last_success_at,
@@ -223,6 +224,8 @@ router.put('/whatsapp-accounts/:id', adminOnly, async (req, res) => {
         push('access_token_encrypted', encrypt(effectiveToken));
         // Reset health on token update so the UI banner clears.
         push('health_status', 'unknown');
+        push('meta_status', null);
+        push('meta_checked_at', null);
         push('last_error_message', null);
       }
       if (verifyToken !== undefined) push('verify_token_encrypted', encrypt((verifyToken || '').trim()));

@@ -114,6 +114,7 @@ function accountShape(a) {
     id: Number(a.id), displayName: a.display_name, displayPhoneNumber: a.display_phone_number,
     phoneNumberId: a.phone_number_id, wabaId: a.waba_id, isDefault: a.is_default, isActive: a.is_active,
     healthStatus: a.health_status || 'unknown', lastErrorMessage: a.last_error_message,
+    metaStatus: a.meta_status || null, metaCheckedAt: a.meta_checked_at || null,
     tokenMasked: a.access_token_encrypted ? maskSecret(decrypt(a.access_token_encrypted)) : '',
   };
 }
@@ -152,7 +153,7 @@ async function upsertAccount(db, businessId, { phoneNumberId, wabaId, accessToke
           SET display_name=$1, display_phone_number=$2, waba_id=$3, meta_app_id=COALESCE($4, meta_app_id),
               access_token_encrypted=$5,
               verify_token_encrypted=COALESCE($6, verify_token_encrypted),
-              is_active=TRUE, health_status='unknown', last_error_message=NULL, updated_at=NOW()
+              is_active=TRUE, health_status='unknown', meta_status=NULL, meta_checked_at=NULL, last_error_message=NULL, updated_at=NOW()
         WHERE id=$7 RETURNING *`,
       [displayName, meta.displayPhoneNumber, String(wabaId).trim(), metaAppId?.trim() || null,
        encrypt(String(accessToken).trim()),
@@ -211,7 +212,7 @@ const STATS_SQL = `
     (SELECT COUNT(*)::int FROM coexistence.business_members m WHERE m.business_id = b.id)              AS members_count,
     COALESCE((SELECT json_agg(json_build_object(
         'id', wa.id, 'displayName', wa.display_name, 'displayPhoneNumber', wa.display_phone_number,
-        'isDefault', wa.is_default, 'isActive', wa.is_active, 'healthStatus', COALESCE(wa.health_status,'unknown'), 'lastErrorMessage', wa.last_error_message)
+        'isDefault', wa.is_default, 'isActive', wa.is_active, 'healthStatus', COALESCE(wa.health_status,'unknown'), 'lastErrorMessage', wa.last_error_message, 'metaStatus', wa.meta_status, 'metaCheckedAt', wa.meta_checked_at)
         ORDER BY wa.is_default DESC, wa.id)
       FROM coexistence.whatsapp_accounts wa WHERE wa.business_id = b.id), '[]'::json)                  AS accounts
   FROM coexistence.businesses b
@@ -305,7 +306,7 @@ router.get('/businesses/overview', adminOnly, async (req, res) => {
         (SELECT COUNT(*)::int FROM coexistence.businesses WHERE deleted_at IS NULL AND status='paused')   AS paused,
         (SELECT COUNT(*)::int FROM coexistence.businesses WHERE deleted_at IS NULL AND status='onboarding') AS onboarding,
         (SELECT COUNT(*)::int FROM coexistence.whatsapp_accounts) AS numbers,
-        (SELECT COUNT(*)::int FROM coexistence.whatsapp_accounts WHERE health_status NOT IN ('healthy','unknown')) AS numbers_unhealthy,
+        (SELECT COUNT(*)::int FROM coexistence.whatsapp_accounts WHERE (health_status NOT IN ('healthy','unknown') OR meta_status->>'level' IN ('partial','blocked'))) AS numbers_unhealthy,
         (SELECT COUNT(*)::int FROM coexistence.contacts) AS contacts,
         (SELECT COUNT(*)::int FROM coexistence.chat_history WHERE timestamp > date_trunc('day', NOW())) AS messages_today,
         (SELECT COUNT(*)::int FROM coexistence.chat_history WHERE timestamp > NOW() - INTERVAL '7 days') AS messages_7d,
@@ -317,9 +318,9 @@ router.get('/businesses/overview', adminOnly, async (req, res) => {
                     WHERE timestamp > NOW() - INTERVAL '14 days' GROUP BY 1) c ON c.day = d::date
        ORDER BY d`);
     const { rows: attention } = await pool.query(`
-      SELECT b.id, b.name, wa.display_phone_number, wa.health_status, wa.last_error_message
+      SELECT b.id, b.name, wa.display_phone_number, wa.health_status, wa.last_error_message, wa.meta_status->>'level' AS meta_level
         FROM coexistence.whatsapp_accounts wa JOIN coexistence.businesses b ON b.id = wa.business_id
-       WHERE b.deleted_at IS NULL AND wa.health_status NOT IN ('healthy','unknown')
+       WHERE b.deleted_at IS NULL AND (wa.health_status NOT IN ('healthy','unknown') OR wa.meta_status->>'level' IN ('partial','blocked'))
        ORDER BY b.name LIMIT 20`);
     const o = tot[0];
     res.json({
@@ -756,17 +757,9 @@ router.post('/businesses/:id/whatsapp/:accId/check', async (req, res) => {
     const { rows } = await pool.query('SELECT * FROM coexistence.whatsapp_accounts WHERE id=$1 AND business_id=$2', [req.params.accId, b.id]);
     const a = rows[0];
     if (!a) return res.status(404).json({ error: 'Number not found' });
-    const { markAccountHealth } = require('../services/accountHealth');
-    try {
-      const meta = await fetchPhoneMeta(a.phone_number_id, decrypt(a.access_token_encrypted));
-      await markAccountHealth(a.id, 'healthy');
-      res.json({ ok: true, healthStatus: 'healthy', displayPhoneNumber: meta.display_phone_number, verifiedName: meta.verified_name });
-    } catch (err) {
-      const msg = String(err.message || err);
-      const status = /token|OAuth|session|expired|190/i.test(msg) ? 'invalid_token' : 'unknown_error';
-      await markAccountHealth(a.id, status, `Check failed: ${msg}`);
-      res.json({ ok: false, healthStatus: status, error: msg });
-    }
+    const r = await require('../services/metaStatus').checkAccount(a);
+    if (!r.checked) return res.status(502).json({ error: r.error });
+    res.json({ ok: r.level === 'ok' || r.level === 'limited', level: r.level, title: r.title, reasons: r.reasons });
   } catch (err) {
     console.error('[businesses] check number error:', err.message);
     res.status(500).json({ error: 'Failed to check the number' });

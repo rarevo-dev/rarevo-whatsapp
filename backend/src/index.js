@@ -362,6 +362,11 @@ async function start() {
   setTimeout(runTemplateSync, 60 * 1000).unref();        // initial catch-up ~1 min after startup
   setInterval(runTemplateSync, TEMPLATE_SYNC_MS).unref(); // every 10 min (gated by pending count)
 
+  // Ask Meta whether each number is blocked, and why (services/metaStatus.js).
+  const runMetaStatus = () => require('./services/metaStatus').checkAll().catch(e => console.error('[metaStatus]', e.message));
+  setTimeout(runMetaStatus, 20 * 1000).unref();
+  setInterval(runMetaStatus, 10 * 60 * 1000).unref();
+
   const server = app.listen(PORT, () => {
     console.log(`[Rarevo] Backend running on port ${PORT}`);
   });

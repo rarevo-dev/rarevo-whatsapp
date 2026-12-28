@@ -31,7 +31,7 @@ router.get('/health/overview', async (req, res) => {
     const stats = await overview(bizs.map(b => Number(b.id)));
     const byId = new Map(stats.map(s => [s.businessId, s]));
     const { rows: nums } = await pool.query(
-      `SELECT business_id, display_phone_number, health_status FROM coexistence.whatsapp_accounts WHERE business_id = ANY($1)`,
+      `SELECT business_id, display_phone_number, CASE WHEN meta_status->>'level' IN ('partial','blocked') AND COALESCE(health_status,'unknown') IN ('healthy','unknown') THEN 'unknown_error' ELSE health_status END AS health_status FROM coexistence.whatsapp_accounts WHERE business_id = ANY($1)`,
       [bizs.map(b => Number(b.id))]);
     const businesses = bizs.map(b => {
       const s = byId.get(Number(b.id)) || { open: 0, solved: 0, categories: {}, lastAt: null };

@@ -130,7 +130,7 @@ function PlatformReport({ d, exportHref, onOpenBusiness }) {
       <Stat label="Businesses" value={n(t.businesses)} sub={`${n(t.active)} active · ${n(t.suspended)} suspended · ${n(t.onboarding)} onboarding`} />
       <Stat label="Employees" value={n(t.employees)} sub="active members (counted once)" />
       <Stat label="Customers" value={n(t.customers)} />
-      <Stat label="Conversations" value={n(t.conversations)} sub={`${n(t.messages_in_range)} messages in period`} />
+      <Stat label="Conversations" value={n(t.conversations)} sub={`everyone who ever chatted, saved in Contacts or not · ${n(t.messages_in_range)} messages in period`} />
       <Stat label="Leads in period" value={n(t.leads_in_range)} />
       <Stat label="Storage" value={bytes(t.storageUsedBytes)} sub={`of ${bytes(t.storageAllocatedBytes)} allocated`} />
     </div>

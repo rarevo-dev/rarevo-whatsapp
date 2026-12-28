@@ -31,10 +31,10 @@ const SOURCES = {
   number: `
     SELECT business_id, id::text AS source_id,
            COALESCE(NULLIF(display_phone_number,''), display_name) AS title,
-           COALESCE(last_error_message, health_status) AS detail,
-           COALESCE(last_error_at, updated_at) AS at, health_status AS ref
+           COALESCE(CASE WHEN meta_status->>'level' IN ('partial','blocked') THEN CONCAT_WS('. ', meta_status->>'title', meta_status->'reasons'->0->>'title', meta_status->'reasons'->0->>'fix') END, last_error_message, health_status) AS detail,
+           COALESCE(meta_checked_at, last_error_at, updated_at) AS at, health_status AS ref
       FROM coexistence.whatsapp_accounts
-     WHERE health_status IS NOT NULL AND health_status NOT IN ('healthy','unknown') AND business_id = ANY($1)`,
+     WHERE (health_status NOT IN ('healthy','unknown') OR meta_status->>'level' IN ('partial','blocked')) AND business_id = ANY($1)`,
   message: `
     SELECT business_id, id::text AS source_id,
            'To +' || contact_number AS title,
@@ -279,7 +279,7 @@ const ACTIVITY_SOURCES = {
            CONCAT_WS(' · ', CASE WHEN is_default THEN 'default number' END, CASE WHEN NOT is_active THEN 'inactive' END,
              CASE WHEN last_success_at IS NOT NULL THEN 'last OK ' || to_char(last_success_at, 'DD Mon HH24:MI') END,
              CASE WHEN health_status NOT IN ('healthy','unknown') THEN last_error_message END) AS detail,
-           CASE WHEN health_status = 'healthy' THEN 'ok' WHEN health_status = 'unknown' OR health_status IS NULL THEN 'pending' ELSE 'error' END AS state,
+           CASE WHEN meta_status->>'level' IN ('partial','blocked') THEN 'error' WHEN health_status = 'healthy' THEN 'ok' WHEN health_status = 'unknown' OR health_status IS NULL THEN 'pending' ELSE 'error' END AS state,
            COALESCE(health_status,'unknown') AS label, phone_number_id AS ref
       FROM coexistence.whatsapp_accounts
      WHERE business_id = $1 AND $2::text IS NOT NULL ORDER BY id LIMIT $3`,

@@ -64,6 +64,7 @@ function BusinessSwitcher({ business, onSelect, onAll }) {
 export default function Topbar({ showSettings = true, user, onLogout, onNavigate, business, onSelectBusiness, onAllBusinesses, onChangePassword, onOpenLink, showErrors, onMenu, menuCount = 0 }) {
   const [userOpen, setUserOpen] = useState(false);
   const [unhealthyAccounts, setUnhealthyAccounts] = useState([]);
+  const [metaBlocked, setMetaBlocked] = useState(null); // 'blocked' | 'partial' | null, as Meta reports it
   const ref = useRef(null);
 
   useEffect(() => {
@@ -77,11 +78,12 @@ export default function Topbar({ showSettings = true, user, onLogout, onNavigate
   // Poll account health every 60s so the banner appears within a minute
   // of Meta rejecting a token. Cleared instantly when token is updated.
   useEffect(() => {
+    setMetaBlocked(null);
     if (!business) { setUnhealthyAccounts([]); return undefined; } // account health is per business
     let cancelled = false;
     const check = () => {
       api.whatsappAccounts.list()
-        .then(accs => { if (!cancelled) setUnhealthyAccounts(accs.filter(a => a.healthStatus === 'invalid_token')); })
+        .then(accs => { if (cancelled) return; const expired = accs.filter(a => a.healthStatus === 'invalid_token'); setUnhealthyAccounts(expired); setMetaBlocked(expired.length ? null : ['blocked', 'partial'].find(l => accs.some(a => a.metaLevel === l)) || null); })
         .catch(() => {});
     };
     check();
@@ -91,6 +93,12 @@ export default function Topbar({ showSettings = true, user, onLogout, onNavigate
 
   return (
     <>
+    {metaBlocked && (
+      <div role="status" style={{ background: '#A32D2D', color: '#fff', padding: '8px 16px', fontSize: 13, fontFamily: FONT, display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 10, flexWrap: 'wrap', fontWeight: 500 }}>
+        <span>{metaBlocked === 'blocked' ? 'WhatsApp is blocked by Meta. Messages are not being sent.' : 'Meta is blocking broadcasts and login codes. Replies to customers still work.'}{user?.role === 'admin' ? '' : ' Tell your Rarevo admin.'}</span>
+        {user?.role === 'admin' && <button onClick={() => onNavigate('businesses')} style={{ height: 28, padding: '0 12px', borderRadius: 6, border: '1px solid #fff', background: 'transparent', color: '#fff', fontFamily: FONT, fontSize: 13, fontWeight: 700, cursor: 'pointer' }}>See why</button>}
+      </div>
+    )}
     {unhealthyAccounts.length > 0 && (
       <div
         onClick={showSettings ? () => onNavigate('admin-settings') : undefined}
