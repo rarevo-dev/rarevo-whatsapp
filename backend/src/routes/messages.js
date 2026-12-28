@@ -336,6 +336,7 @@ router.get('/contacts', requireAction(['chats.view', 'customers.view']), async (
       LEFT JOIN coexistence.conversation_reads cr
         ON cr.wa_number = ch.wa_number AND cr.contact_number = ch.contact_number
       WHERE ch.wa_number = $1 ${timeFilter} ${assignFilter}
+        AND ch.template_meta->>'otp' IS NULL -- people who only got a website login code are not chats
       GROUP BY ch.contact_number, c.name, c.profile_name, c.tags, c.assigned_user_id, u.display_name, u.role, cr.last_read_at
       ORDER BY last_message_time DESC
     `, params);

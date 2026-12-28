@@ -1,14 +1,16 @@
 // WhatsApp login codes (OTP) for the business's own website or app.
-//   adminRouter (inside a business):  GET/POST/DELETE /otp-connection
+//   adminRouter (inside a business):  GET/POST/DELETE /otp-connection, PUT /otp-connection/limit, GET /otp-usage
 //   apiRouter (/api/otp/v1, Authorization: Bearer <key>):
 //     POST /send   { "phone": "919876543210" }               -> { ok, expiresInSeconds }
+//     GET  /usage                                             -> this month's numbers
 //     POST /verify { "phone": "919876543210", "code": "…" }  -> { ok, verified }
 // Call it from a server only: the key must never be in a web page or app.
 const { Router } = require('express');
 const crypto = require('crypto');
 const pool = require('../db');
 const { hashApiKey, encrypt } = require('../util/crypto');
-const { runInBusiness, runAsPlatform } = require('../tenant');
+const { runInBusiness, runAsPlatform, getBusinessId } = require('../tenant');
+const { safeTz } = require('../util/timezone');
 const { requireAction } = require('../middleware/access');
 
 const adminRouter = Router();
@@ -20,7 +22,49 @@ const wrap = (fn) => async (req, res) => {
 };
 const READY = `t.category = 'AUTHENTICATION' AND t.status = 'APPROVED' AND t.whatsapp_account_id IS NOT NULL`;
 
+/* ---------- counting ---------- */
+/** Start of the month `back` months ago, in the business's own time zone. */
+const MONTH = (tz, back = 0) => `(date_trunc('month', NOW() AT TIME ZONE ${tz}) - INTERVAL '${back} months') AT TIME ZONE ${tz}`;
+async function businessTz() {
+  const id = getBusinessId();
+  const { rows } = await runAsPlatform(() => pool.query('SELECT timezone FROM coexistence.businesses WHERE id = $1', [id]));
+  return safeTz(rows[0]?.timezone);
+}
+/** A code counts once WhatsApp accepted it; codes that failed to send are shown separately and are never counted. */
+const FAILED = `EXISTS (SELECT 1 FROM coexistence.chat_history h WHERE h.status = 'failed' AND (h.message_id = o.local_message_id OR h.local_message_id = o.local_message_id))`;
+async function usedThisMonth(db, tz) {
+  const { rows } = await db.query(`SELECT COUNT(*)::int AS n FROM coexistence.otp_codes o WHERE o.created_at >= ${MONTH('$1')} AND NOT ${FAILED}`, [tz]);
+  return rows[0].n;
+}
+async function usage() {
+  const tz = await businessTz();
+  const [{ rows: months }, { rows: c }] = await Promise.all([
+    pool.query(
+      `SELECT to_char(date_trunc('month', o.created_at AT TIME ZONE $1), 'YYYY-MM') AS month,
+              COUNT(*) FILTER (WHERE NOT f.failed)::int AS sent, COUNT(o.verified_at)::int AS verified,
+              COUNT(*) FILTER (WHERE f.failed)::int AS failed, COUNT(DISTINCT o.phone)::int AS people
+         FROM coexistence.otp_codes o CROSS JOIN LATERAL (SELECT ${FAILED} AS failed) f
+        WHERE o.created_at >= ${MONTH('$1', 5)} GROUP BY 1 ORDER BY 1 DESC`, [tz]),
+    pool.query('SELECT free_per_month AS free, at_limit AS "atLimit" FROM coexistence.otp_connections'),
+  ]);
+  const key = new Intl.DateTimeFormat('en-CA', { timeZone: tz, year: 'numeric', month: '2-digit' }).format(new Date()).slice(0, 7);
+  const now = months.find(m => m.month === key) || { month: key, sent: 0, verified: 0, failed: 0, people: 0 };
+  const free = c[0] ? c[0].free : null;
+  return { ...now, free, freeLeft: free == null ? null : Math.max(0, free - now.sent), extra: free == null ? 0 : Math.max(0, now.sent - free),
+    atLimit: c[0]?.atLimit || 'continue', months };
+}
+
 /* ---------- settings ---------- */
+adminRouter.get('/otp-usage', requireAction('integrations.manage'), wrap(async (req, res) => res.json(await usage())));
+adminRouter.put('/otp-connection/limit', requireAction('limits.edit'), wrap(async (req, res) => {
+  const { freePerMonth, atLimit } = req.body || {};
+  const n = freePerMonth === null || freePerMonth === '' ? null : Number(freePerMonth);
+  if (n !== null && (!Number.isInteger(n) || n < 0 || n > 10000000)) return res.status(400).json({ error: 'Type a whole number, or leave it empty for no limit' });
+  if (!['continue', 'stop'].includes(atLimit)) return res.status(400).json({ error: 'Choose what happens when the free codes are used up' });
+  const { rowCount } = await pool.query('UPDATE coexistence.otp_connections SET free_per_month = $1, at_limit = $2', [n, atLimit]);
+  if (!rowCount) return res.status(409).json({ error: 'Turn on login codes first' });
+  return res.json(await usage());
+}));
 adminRouter.get('/otp-connection', requireAction('integrations.manage'), wrap(async (req, res) => {
   const [c, t] = await Promise.all([
     pool.query('SELECT template_id::int AS "templateId", key_last4 AS last4, created_at AS "createdAt", last_used_at AS "lastUsedAt" FROM coexistence.otp_connections'),
@@ -64,6 +108,11 @@ apiRouter.use(auth);
 // The hash includes the business and phone, and a server secret, so a database copy alone cannot reveal a code.
 const hashCode = (bid, phone, code) => crypto.createHmac('sha256', `otp:${process.env.JWT_SECRET || ''}`).update(`${bid}:${phone}:${code}`).digest('hex');
 
+apiRouter.get('/usage', wrap(async (req, res) => {
+  const { month, sent, verified, failed, free, freeLeft, extra } = await usage();
+  res.json({ month, sent, verified, failed, free, freeLeft, extra });
+}));
+
 apiRouter.post('/send', wrap(async (req, res) => {
   const phone = digits(req.body?.phone);
   if (!/^[1-9]\d{9,14}$/.test(phone)) return res.status(400).json({ error: 'phone must include the country code, for example 919876543210' });
@@ -74,9 +123,20 @@ apiRouter.post('/send', wrap(async (req, res) => {
   if (error) return res.status(409).json({ error });
 
   const code = String(crypto.randomInt(0, 1000000)).padStart(6, '0');
+  const tz = await businessTz();
+  let codeId;
   const client = await pool.connect();
   try {
     await client.query('BEGIN');
+    const { rows: lim } = await client.query('SELECT free_per_month AS free, at_limit FROM coexistence.otp_connections');
+    if (lim[0] && lim[0].free != null && lim[0].at_limit === 'stop') {
+      // One at a time per business while a hard limit is on, so the last free code cannot be used twice.
+      await client.query('SELECT pg_advisory_xact_lock(hashtextextended($1, 0))', [`otp-limit:${req.otp.business_id}`]);
+      if (await usedThisMonth(client, tz) >= lim[0].free) {
+        await client.query('ROLLBACK');
+        return res.status(402).json({ error: 'The login codes for this month are used up.', code: 'MONTHLY_LIMIT' });
+      }
+    }
     // One request at a time per phone, so parallel calls cannot get around the limits.
     await client.query('SELECT pg_advisory_xact_lock(hashtextextended($1, 0))', [`otp:${req.otp.business_id}:${phone}`]);
     const { rows: r } = await client.query(
@@ -87,13 +147,16 @@ apiRouter.post('/send', wrap(async (req, res) => {
       return res.status(429).json({ error: r[0].n >= PER_HOUR ? 'Too many codes for this phone. Try again in an hour.' : 'Wait a minute before asking for another code.' });
     }
     await client.query('UPDATE coexistence.otp_codes SET used_at = NOW() WHERE phone = $1 AND used_at IS NULL', [phone]); // older codes stop working
-    await client.query(`INSERT INTO coexistence.otp_codes (phone, code_hash, expires_at) VALUES ($1,$2,NOW() + INTERVAL '${TTL_MIN} minutes')`, [phone, hashCode(req.otp.business_id, phone, code)]);
-    await client.query(`DELETE FROM coexistence.otp_codes WHERE created_at < NOW() - INTERVAL '1 day'`);
+    ({ rows: [{ id: codeId }] } = await client.query(`INSERT INTO coexistence.otp_codes (phone, code_hash, expires_at) VALUES ($1,$2,NOW() + INTERVAL '${TTL_MIN} minutes') RETURNING id`, [phone, hashCode(req.otp.business_id, phone, code)]));
+    // Kept only for counting: the code itself is wiped after a day, the row after 13 months.
+    await client.query(`UPDATE coexistence.otp_codes SET code_hash = '', used_at = COALESCE(used_at, NOW()) WHERE code_hash <> '' AND created_at < NOW() - INTERVAL '1 day'`);
+    await client.query(`DELETE FROM coexistence.otp_codes WHERE created_at < NOW() - INTERVAL '13 months'`);
     await client.query('COMMIT');
   } catch (e) { await client.query('ROLLBACK').catch(() => {}); throw e; } finally { client.release(); }
 
   // The team sees that a code was sent, never the code itself.
-  const localId = await S.insertPendingRow({ account, toNumber: phone, messageType: 'template', messageBody: 'Login code sent' });
+  const localId = await S.insertPendingRow({ account, toNumber: phone, messageType: 'template', messageBody: 'Login code sent', templateMeta: { otp: true } });
+  await pool.query('UPDATE coexistence.otp_codes SET local_message_id = $2 WHERE id = $1', [codeId, localId]);
   await require('../queue/sendQueue').enqueueSend({
     kind: 'template', accountId: account.id, to: phone, localMessageId: localId,
     payload: { name: t[0].name, languageCode: t[0].language || 'en', sealedCode: encrypt(code) },
@@ -112,7 +175,7 @@ apiRouter.post('/verify', wrap(async (req, res) => {
       RETURNING id, code_hash`, [phone]);
   let ok = false;
   if (rows[0] && crypto.timingSafeEqual(Buffer.from(rows[0].code_hash), Buffer.from(hashCode(req.otp.business_id, phone, code)))) {
-    ok = (await pool.query('UPDATE coexistence.otp_codes SET used_at = NOW() WHERE id = $1 AND used_at IS NULL', [rows[0].id])).rowCount === 1;
+    ok = (await pool.query('UPDATE coexistence.otp_codes SET used_at = NOW(), verified_at = NOW() WHERE id = $1 AND used_at IS NULL', [rows[0].id])).rowCount === 1;
   }
   return res.status(ok ? 200 : 400).json(ok ? { ok: true, verified: true } : { ok: false, verified: false, error: 'Wrong or expired code' });
 }));

@@ -14,7 +14,7 @@ async function loadContactContext(numbers) {
   const list = [...new Set((numbers || []).map(n => String(n).replace(/\D/g, '')).filter(Boolean))];
   if (list.length === 0) return map;
   const { rows } = await pool.query(
-    `SELECT regexp_replace(contact_number, '\\D', '', 'g') AS num, name, custom_fields, tags
+    `SELECT regexp_replace(contact_number, '\\D', '', 'g') AS num, COALESCE(NULLIF(name, ''), NULLIF(profile_name, '')) AS name, custom_fields, tags
        FROM coexistence.contacts
       WHERE regexp_replace(contact_number, '\\D', '', 'g') = ANY($1::text[])`,
     [list]
@@ -427,7 +427,7 @@ const sendBroadcast = (retryFailed) => async (req, res) => {
     const { rows: bRows } = await pool.query(
       `SELECT b.*, t.id AS t_id, t.name AS t_name, t.language AS t_language, t.body AS t_body,
               t.header_type AS t_header_type, t.header_text AS t_header_text, t.footer AS t_footer, t.buttons AS t_buttons, t.samples AS t_samples,
-              t.header_media_library_id AS t_header_media_library_id
+              t.header_media_library_id AS t_header_media_library_id, t.status AS t_status
          FROM coexistence.broadcasts b
          LEFT JOIN coexistence.message_templates t ON t.id = b.template_id
         WHERE b.id = $1`,
@@ -435,6 +435,8 @@ const sendBroadcast = (retryFailed) => async (req, res) => {
     );
     if (bRows.length === 0) return res.status(404).json({ error: 'Broadcast not found' });
     const broadcast = bRows[0];
+    if (!retryFailed && ['SENDING', 'SENT'].includes(broadcast.status)) return res.status(409).json({ error: 'This broadcast was already sent.' });
+    if (broadcast.message_type === 'template' && broadcast.t_status !== 'APPROVED') return res.status(400).json({ error: 'Meta has not approved this template yet, so it cannot be sent.' });
     const template = broadcast.message_type === 'template'
       ? { id: broadcast.t_id, name: broadcast.t_name, language: broadcast.t_language, body: broadcast.t_body,
           header_type: broadcast.t_header_type, header_text: broadcast.t_header_text, footer: broadcast.t_footer, buttons: broadcast.t_buttons, samples: broadcast.t_samples,
@@ -464,6 +466,15 @@ const sendBroadcast = (retryFailed) => async (req, res) => {
       recipients = recipients.filter(r => want.has(String(typeof r === 'string' ? r : r.contact_number)));
       for (const r of retryRows) if (!recipients.some(x => String(typeof x === 'string' ? x : x.contact_number) === r.sent_to)) recipients.push(r.sent_to);
       req.__retrySkipped = skipped;
+    }
+
+    // Never message anyone who opted out (also after the list was made), and nobody twice.
+    {
+      const num = (r) => String(typeof r === 'string' ? r : r.contact_number || '').replace(/\D/g, '');
+      const { rows: out } = await pool.query(`SELECT regexp_replace(contact_number, '\\D', '', 'g') AS n FROM coexistence.contacts WHERE opted_out`);
+      const seen = new Set(out.map(r => r.n));
+      recipients = recipients.filter(r => { const n = num(r); if (!n || seen.has(n)) return false; seen.add(n); return true; });
+      if (!recipients.length) return res.status(400).json({ error: 'Everyone in this list has opted out' });
     }
 
     // For template broadcasts, preload each recipient's contact context so
@@ -512,10 +523,12 @@ const sendBroadcast = (retryFailed) => async (req, res) => {
       }
     }
 
-    await pool.query(
-      `UPDATE coexistence.broadcasts SET status = 'SENDING', updated_at = NOW() WHERE id = $1`,
-      [req.params.id]
+    // Only one click (or one person) can start it: a second Send must not message everyone again.
+    const { rowCount: mine } = await pool.query(
+      `UPDATE coexistence.broadcasts SET status = 'SENDING', updated_at = NOW() WHERE id = $1 AND ($2 OR status NOT IN ('SENDING','SENT'))`,
+      [req.params.id, retryFailed]
     );
+    if (!mine) return res.status(409).json({ error: 'This broadcast was already sent.' });
 
     let enqueued = 0;
     for (const r of recipients) {
@@ -523,7 +536,8 @@ const sendBroadcast = (retryFailed) => async (req, res) => {
       const ctx = contactCtx.get(String(base.contact_number || '').replace(/\D/g, '')) || {};
       const recipient = {
         ...base,
-        name: base.name || ctx.name || '',
+        // Meta refuses an empty value, and line breaks inside one.
+        name: String(base.name || ctx.name || '').replace(/\s+/g, ' ').trim() || 'there',
         custom_fields: ctx.custom_fields || base.custom_fields || {},
         tags: Array.isArray(ctx.tags) ? ctx.tags : (Array.isArray(base.tags) ? base.tags : []),
       };

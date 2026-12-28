@@ -76,6 +76,8 @@ export const api = {
   // WhatsApp login codes for the business's own website.
   otp: {
     get: () => req('/otp-connection'),
+    usage: () => req('/otp-usage'),
+    setLimit: (data) => req('/otp-connection/limit', { method: 'PUT', body: JSON.stringify(data) }),
     connect: (templateId) => req('/otp-connection', { method: 'POST', body: JSON.stringify({ templateId }) }),
     disconnect: () => req('/otp-connection', { method: 'DELETE' }),
   },

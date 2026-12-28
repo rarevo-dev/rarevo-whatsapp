@@ -1469,6 +1469,7 @@ async function isNewCustomer(client, record) {
     `WITH cur AS (SELECT id, timestamp, created_at FROM coexistence.chat_history WHERE message_id = $3)
      SELECT EXISTS (SELECT 1 FROM cur) AS stored,
        EXISTS (SELECT 1 FROM coexistence.chat_history h, cur WHERE h.wa_number = $1 AND h.contact_number = $2 AND h.id <> cur.id
+                AND h.template_meta->>'otp' IS NULL -- a website login code is not a chat
                 AND (h.timestamp, h.id) < (cur.timestamp, cur.id)) AS earlier_chat,
        EXISTS (SELECT 1 FROM coexistence.contacts c, cur WHERE c.contact_number = $2 AND c.created_at < cur.created_at - INTERVAL '3 minutes') AS known_contact,
        EXISTS (SELECT 1 FROM coexistence.leads l, cur WHERE RIGHT(regexp_replace(COALESCE(l.phone, ''), '\\D', '', 'g'), 10) = RIGHT($2, 10)
