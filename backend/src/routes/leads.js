@@ -209,6 +209,11 @@ async function loadImport(req, id) {
   if (!rows[0]) throw bad(404, 'Import not found');
   return rows[0];
 }
+async function dropImportFile(imp) {
+  if (!imp.storage_key) return;
+  await objStore.removeObject(imp.storage_key).catch(e => console.error('[imports] remove file:', e.message));
+  await pool.query('UPDATE coexistence.imports SET storage_key = NULL WHERE id = $1', [imp.id]);
+}
 async function readImportFile(imp) {
   if (!imp.storage_key) throw bad(410, 'The uploaded file is no longer stored');
   const buf = await objStore.getObjectBuffer(imp.storage_key);
@@ -260,6 +265,8 @@ router.post('/imports', requireAction('customers.edit'), withUpload, wrap(async 
   const sheet = readSheet(buffer, originalname, { maxRows: MAX_ROWS }); // validates type/structure first
   try { await assertCanStore(size); } catch (e) { if (e.code === 'STORAGE_LIMIT') throw Object.assign(bad(413, e.message), { code: e.code }); throw e; }
   await objStore.ensureBucket();
+  const { rows: old } = await pool.query(`SELECT id, storage_key FROM coexistence.imports WHERE storage_key IS NOT NULL AND created_at < NOW() - INTERVAL '1 day' LIMIT 50`);
+  for (const o of old) await dropImportFile(o); // uploads nobody finished
   const key = `imports/${req.business.id}/${Date.now()}-${crypto.randomBytes(5).toString('hex')}`;
   await objStore.putObject(key, buffer, 'application/octet-stream');
   let imp;
@@ -331,6 +338,7 @@ router.post('/imports/:id/commit', requireAction('customers.edit'), wrap(async (
     if (!e.expose) await pool.query(`UPDATE coexistence.imports SET status='failed', error_message=$2 WHERE id=$1 AND status='uploaded'`, [imp.id, String(e.message).slice(0, 500)]).catch(() => {});
     throw e;
   } finally { client.release(); }
+  await dropImportFile(imp); // the leads are saved, so the Excel file is not needed any more
   const assignedMap = done.__assigned || {}; delete done.__assigned;
   for (const [uid, list] of Object.entries(assignedMap)) notifyAssigned(req.business.id, uid, req.user.id, list, `import "${imp.filename || 'file'}"`);
   res.json({ importId: Number(imp.id), ...done, total: counts.total, warnings: counts.warnings });

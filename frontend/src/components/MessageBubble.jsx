@@ -351,6 +351,7 @@ function VoiceMessagePlayer({ src, message, isOutgoing, senderAvatarUrl, contact
 const QUICK_EMOJIS = ['👍', '❤️', '😂', '😮', '😢', '🙏'];
 
 export default function MessageBubble({ message, isOutgoing, senderAvatarUrl, contactName, onReply, quotedMessage, onReact, canReact, onForward, onStar }) {
+  const [loadFailed, setLoadFailed] = useState(false);
   const [lightboxOpen, setLightboxOpen] = useState(false);
   const [retrying, setRetrying] = useState(false);
   const [retryNonce, setRetryNonce] = useState(0);
@@ -427,7 +428,9 @@ export default function MessageBubble({ message, isOutgoing, senderAvatarUrl, co
     // Images and links cannot send the business in a header, so it goes in the address.
     ? `/api/media/${encodeURIComponent(message.message_id)}?v=${retryNonce}&businessId=${encodeURIComponent(getBusinessId() || '')}`
     : null;
-  const mediaStatus = message.media_status;
+  // Files are not kept on the server: they open from WhatsApp, which keeps received ones 7 days and sent ones 30.
+  const lastDay = message.media_status === 'remote' ? new Date(new Date(message.timestamp).getTime() + (isOutgoing ? 30 : 7) * 86400000) : null;
+  const mediaStatus = message.media_status === 'remote' ? (lastDay < new Date() ? 'expired' : loadFailed ? 'failed' : 'stored') : message.media_status;
   const hasMedia = MEDIA_TYPES.has(message.message_type);
 
   const handleRetry = async () => {
@@ -435,6 +438,7 @@ export default function MessageBubble({ message, isOutgoing, senderAvatarUrl, co
     setRetrying(true);
     try {
       await api.retryMedia(message.message_id);
+      setLoadFailed(false);
       setRetryNonce(n => n + 1);
     } catch (err) {
       console.error('Retry failed:', err);
@@ -461,6 +465,7 @@ export default function MessageBubble({ message, isOutgoing, senderAvatarUrl, co
       <Download size={14} /> Download{message.media_size_bytes ? ` (${formatBytes(message.media_size_bytes)})` : ''}
     </a>
   );
+  const until = lastDay && mediaStatus === 'stored' && <div style={{ fontSize: 12, color: C.textMuted, fontFamily: FONT, marginTop: 3 }}>Save it before {lastDay.toLocaleDateString(undefined, { day: 'numeric', month: 'short' })}</div>;
 
   const renderContent = () => {
     const type = message.message_type?.toLowerCase();
@@ -480,11 +485,12 @@ export default function MessageBubble({ message, isOutgoing, senderAvatarUrl, co
                   src={mediaSrc}
                   alt="Image"
                   onClick={() => setLightboxOpen(true)}
+                  onError={() => setLoadFailed(true)}
                   style={{ maxWidth: 240, maxHeight: 300, borderRadius: 6, cursor: 'pointer', display: 'block' }}
                 />
               ),
             })}
-            {saveLink && <div>{saveLink}</div>}
+            {saveLink && <div>{saveLink}{until}</div>}
             {message.message_body && (
               <div style={{ fontSize: 13, marginTop: 6, whiteSpace: 'pre-wrap', wordBreak: 'break-word' }}>{renderRichText(message.message_body)}</div>
             )}
@@ -498,11 +504,11 @@ export default function MessageBubble({ message, isOutgoing, senderAvatarUrl, co
               Icon: Video, label: 'Video', kind: 'video',
               children: (
                 <video controls preload="metadata" style={{ maxWidth: 240, maxHeight: 300, borderRadius: 6, display: 'block' }}>
-                  <source src={mediaSrc} type={message.media_mime_type || 'video/mp4'} />
+                  <source src={mediaSrc} type={message.media_mime_type || 'video/mp4'} onError={() => setLoadFailed(true)} />
                 </video>
               ),
             })}
-            {saveLink && <div>{saveLink}</div>}
+            {saveLink && <div>{saveLink}{until}</div>}
             {message.message_body && (
               <div style={{ fontSize: 13, marginTop: 6, whiteSpace: 'pre-wrap', wordBreak: 'break-word' }}>{renderRichText(message.message_body)}</div>
             )}
@@ -519,7 +525,7 @@ export default function MessageBubble({ message, isOutgoing, senderAvatarUrl, co
               isOutgoing={isOutgoing}
               senderAvatarUrl={senderAvatarUrl}
               contactName={contactName}
-            />{saveLink}</div>
+            />{saveLink}{until}</div>
           );
         }
         return (
@@ -546,7 +552,7 @@ export default function MessageBubble({ message, isOutgoing, senderAvatarUrl, co
         return (
           <div>
             {mediaStatus === 'stored' ? (
-              <a
+              <><a
                 href={`${mediaSrc}&download=1`}
                 download
                 aria-label={`Download ${filename}`}
@@ -567,6 +573,7 @@ export default function MessageBubble({ message, isOutgoing, senderAvatarUrl, co
                 </div>
                 <Download size={16} color={C.purple} />
               </a>
+              {until}</>
             ) : (
               renderMediaShell({
                 Icon: FileText, label: filename, kind: 'document', children: null,

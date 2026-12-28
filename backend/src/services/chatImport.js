@@ -119,10 +119,8 @@ async function stageHistory(h) {
 }
 
 async function queueMedia(ids) {
-  if (!ids.length) return;
-  const { markPending } = require('./mediaDownloader');
-  const { enqueueMediaDownload } = require('../queue/mediaQueue');
-  for (const id of ids) { await markPending(id); enqueueMediaDownload(id).catch(() => {}); }
+  const { markRemote } = require('./mediaDownloader');
+  for (const id of ids) await markRemote(id); // files stay at WhatsApp
 }
 
 /** '2026-12-17','2026-12-28' in the business time zone -> [start, end) as Dates. */

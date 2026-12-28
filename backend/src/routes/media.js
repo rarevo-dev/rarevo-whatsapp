@@ -3,10 +3,43 @@ const { serveHeaders } = require('../util/uploadGuard');
 const fs = require('fs');
 const path = require('path');
 const pool = require('../db');
-const { downloadOne, MEDIA_DIR } = require('../services/mediaDownloader');
+const { Readable } = require('stream');
+const { spawn } = require('child_process');
+const { downloadOne, openRemote, MEDIA_DIR } = require('../services/mediaDownloader');
 const { assertContactAccess } = require('../middleware/access');
 
 const router = Router();
+
+// Safari on older iPhones and Macs cannot play WhatsApp voice notes, so they are converted while playing.
+const isSafari = (ua) => /safari/i.test(ua || '') && !/chrome|chromium|crios|android|edg/i.test(ua || '');
+
+/** Send a file straight from WhatsApp to the person. It passes through and is not saved here. */
+async function sendRemote(req, res, row) {
+  let file;
+  const toMp3 = ['audio', 'voice'].includes(row.message_type) && isSafari(req.headers['user-agent']) && /^audio\/(ogg|opus|amr|3gpp)/i.test(row.media_mime_type || 'audio/ogg');
+  try { file = await openRemote(row, toMp3 ? null : req.headers.range); }
+  catch (err) {
+    if (err.gone) return res.status(410).type('text').send('This file is no longer available. WhatsApp keeps received files for 7 days.');
+    console.error('[media] WhatsApp did not give the file:', err.message);
+    return res.status(502).type('text').send('WhatsApp did not answer. Please try again in a minute.');
+  }
+  const mime = toMp3 ? 'audio/mpeg' : String(file.mime || 'application/octet-stream').split(';')[0];
+  serveHeaders(res, mime, downloadName({ ...row, media_mime_type: mime }), { download: req.query.download === '1' });
+  res.setHeader('Cache-Control', 'private, max-age=3600');
+  const body = Readable.fromWeb(file.res.body);
+  const stop = () => body.destroy();
+  res.on('close', stop); body.on('error', () => res.destroy());
+  if (toMp3) {
+    const ff = spawn('ffmpeg', ['-loglevel', 'error', '-i', 'pipe:0', '-vn', '-f', 'mp3', '-b:a', '64k', 'pipe:1']);
+    ff.on('error', () => res.destroy()); ff.stdin.on('error', () => {}); res.on('close', () => ff.kill());
+    body.pipe(ff.stdin); return ff.stdout.pipe(res);
+  }
+  const length = file.res.headers.get('content-length'); const range = file.res.headers.get('content-range');
+  if (file.res.status === 206 && range) { res.status(206); res.setHeader('Content-Range', range); }
+  res.setHeader('Accept-Ranges', 'bytes');
+  if (length && !file.res.headers.get('content-encoding')) res.setHeader('Content-Length', length);
+  return body.pipe(res);
+}
 
 const EXT = { 'image/jpeg': 'jpg', 'image/png': 'png', 'image/webp': 'webp', 'image/gif': 'gif', 'video/mp4': 'mp4', 'video/3gpp': '3gp', 'audio/ogg': 'ogg', 'audio/mpeg': 'mp3', 'audio/mp4': 'm4a', 'audio/aac': 'aac', 'audio/amr': 'amr', 'application/pdf': 'pdf' };
 /** The name a saved file gets: the customer's own file name, else "photo 919876543210 2026-12-28.jpg". */
@@ -32,7 +65,7 @@ router.get('/media/:messageId', async (req, res) => {
     const { messageId } = req.params;
     const { rows } = await pool.query(
       `SELECT message_id, message_type, media_storage_path, media_mime_type,
-              media_status, media_filename, message_body, wa_number, contact_number, timestamp
+              media_status, media_filename, message_body, wa_number, contact_number, timestamp, media_url
          FROM coexistence.chat_history
         WHERE message_id = $1`,
       [messageId]
@@ -43,6 +76,8 @@ router.get('/media/:messageId', async (req, res) => {
     // conversations they're assigned to (admins bypass). Prevents downloading
     // any message's media by guessing a message_id (IDOR).
     if (!(await assertContactAccess(req, res, row.wa_number, row.contact_number))) return;
+    if (row.media_status === 'expired') return res.status(410).type('text').send('This file is no longer available. WhatsApp keeps received files for 7 days.');
+    if (row.media_status !== 'stored' && row.media_url && ['image', 'video', 'audio', 'voice', 'document', 'sticker'].includes(row.message_type)) return await sendRemote(req, res, row);
     if (row.media_status !== 'stored' || !row.media_storage_path) {
       return res.status(404).json({ error: 'Media not available', status: row.media_status });
     }

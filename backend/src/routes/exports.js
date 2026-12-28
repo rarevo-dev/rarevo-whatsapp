@@ -5,7 +5,7 @@
 //   GET    /exports/:id/download          the finished file
 //   DELETE /exports/:id                   delete the job and its file
 // The job runs the same code as the direct download (Records export / Reports export), keeps the
-// file for EXPORT_KEEP_DAYS (default 7) and counts it in the business's storage until it expires.
+// file for EXPORT_KEEP_DAYS (default 1) and counts it in the business's storage until it expires.
 // When it finishes the person who started it gets a notification.
 const express = require('express');
 const { PassThrough } = require('stream');
@@ -66,9 +66,9 @@ async function runJob(jobId, businessId, actor) {
       const filename = (disp.match(/filename="([^"]+)"/) || [])[1] || `export-${jobId}.${job.format}`;
       await pool.query(`UPDATE coexistence.export_jobs SET status = 'done', progress = 100, rows = COALESCE($6, rows), file = $2, size_bytes = $3, filename = $4, mime = $5, finished_at = NOW(),
                           expires_at = NOW() + ($7::int * INTERVAL '1 day') WHERE id = $1`,
-        [jobId, file, file.length, filename, cap.res.headers['content-type'] || 'application/octet-stream', rowsTotal, parseInt(process.env.EXPORT_KEEP_DAYS || '7', 10) || 7]);
+        [jobId, file, file.length, filename, cap.res.headers['content-type'] || 'application/octet-stream', rowsTotal, parseInt(process.env.EXPORT_KEEP_DAYS || '1', 10) || 1]);
       await storage.recordFile({ source: 'export', ref: String(jobId), filename, mime: cap.res.headers['content-type'], sizeBytes: file.length, location: 'db' }).catch(e => console.error('[exports] storage record:', e.message));
-      await notify({ businessId, userIds: [actor.user.id], kind: 'export', title: `Your export is ready: ${filename}`, body: `${rowsTotal != null ? `${rowsTotal.toLocaleString()} rows · ` : ''}${Math.ceil(file.length / 1024)} KB. Kept for ${process.env.EXPORT_KEEP_DAYS || 7} days.`, link: 'records', email: false, dedupeKey: `export:${jobId}` });
+      await notify({ businessId, userIds: [actor.user.id], kind: 'export', title: `Your export is ready: ${filename}`, body: `${rowsTotal != null ? `${rowsTotal.toLocaleString()} rows · ` : ''}${Math.ceil(file.length / 1024)} KB. Download it within ${process.env.EXPORT_KEEP_DAYS || 1} day(s).`, link: 'records', email: false, dedupeKey: `export:${jobId}` });
     } catch (e) {
       await pool.query(`UPDATE coexistence.export_jobs SET status = 'failed', error = $2, finished_at = NOW() WHERE id = $1`, [jobId, String(e.message).slice(0, 500)]);
       console.error('[exports] job', jobId, 'failed:', e.message);

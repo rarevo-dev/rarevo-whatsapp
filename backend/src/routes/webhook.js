@@ -4,8 +4,7 @@ const { decrypt } = require('../util/crypto');
 const { safeEqual, verifyMetaSignature } = require('../util/webhookSignature');
 const { evaluateTriggers, resumeAutomation, stopWaitingFlows } = require('../engine/automationEngine');
 const agentRouter = require('../services/agentRouter');
-const { markPending, MEDIA_TYPES } = require('../services/mediaDownloader');
-const { enqueueMediaDownload } = require('../queue/mediaQueue');
+const { markRemote, MEDIA_TYPES } = require('../services/mediaDownloader');
 const bus = require('../events');
 const { runInBusiness, runAsPlatform } = require('../tenant');
 const chatImport = require('../services/chatImport');
@@ -643,11 +642,10 @@ router.post('/webhook/whatsapp', async (req, res) => {
         }
       }
 
-      // Enqueue durable media downloads via BullMQ (concurrency-capped + retried)
+      // Files stay at WhatsApp; they are opened from there when someone looks at them.
       for (const r of allRecords) {
         if (MEDIA_TYPES.has(r.message_type) && r.media_url && r.message_id) {
-          await markPending(r.message_id);
-          enqueueMediaDownload(r.message_id).catch(() => {});
+          await markRemote(r.message_id).catch(e => console.error('[webhook] media:', e.message));
         }
       }
     };

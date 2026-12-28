@@ -83,6 +83,7 @@ export default function SubmissionsPage({ navigate, bizActions = [], isAdmin }) 
                   {can('customers.archive') && <button onClick={() => remove(s)} style={{ ...input, cursor: 'pointer', color: '#B91C1C', fontWeight: 700 }}>Delete</button>}
                 </div>
                 <dl style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(190px, 1fr))', gap: '10px 18px', margin: '12px 0 0' }}>
+                  {(s.answers || []).some(a => a.messageId) && Date.now() - new Date(s.createdAt).getTime() < 7 * 86400000 && <div style={{ gridColumn: '1 / -1', fontSize: 13, color: '#92400E' }}>Save the files before {new Date(new Date(s.createdAt).getTime() + 7 * 86400000).toLocaleDateString(undefined, { day: 'numeric', month: 'short' })}. WhatsApp deletes them after 7 days.</div>}
                   {(s.answers || []).map((a, i) => (
                     <div key={i} style={{ minWidth: 0 }}>
                       <dt style={{ fontSize: 11.5, color: C.textSecondary }}>{a.label}</dt>

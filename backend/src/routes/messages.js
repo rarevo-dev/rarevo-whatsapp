@@ -20,7 +20,6 @@ const ExcelJS = require('exceljs');
 const { Readable } = require('stream');
 
 const pexecFile = promisify(execFile);
-const MEDIA_DIR = process.env.MEDIA_DIR || '/app/media';
 
 /**
  * A quote-reply's context message id is only valid to Meta if it's a real
@@ -70,21 +69,7 @@ async function transcodeAudioForMeta(srcBuffer, srcMime) {
   }
 }
 
-/**
- * Mirror an outbound media file to /app/media so the chat bubble can render
- * the thumbnail/playback via the existing /api/media/:messageId proxy.
- * Path layout matches inbound: <wa>/<yyyymm>/<msgid>.<ext>
- */
-function persistOutboundMedia({ accountPhoneDigits, messageId, buffer, ext }) {
-  const ym = `${new Date().getUTCFullYear()}${String(new Date().getUTCMonth() + 1).padStart(2, '0')}`;
-  const dir = path.join(MEDIA_DIR, accountPhoneDigits || 'unknown', ym);
-  if (!fs.existsSync(dir)) fs.mkdirSync(dir, { recursive: true });
-  const filename = `${String(messageId).replace(/[^A-Za-z0-9._-]/g, '_').slice(0, 200)}.${ext || 'bin'}`;
-  const absPath = path.join(dir, filename);
-  fs.writeFileSync(absPath, buffer);
-  return { absPath, size: buffer.length };
-}
-
+const { markRemote } = require('../services/mediaDownloader');
 const router = Router();
 const SERVICE_WINDOW_SECONDS = 24 * 3600;
 
@@ -1165,20 +1150,7 @@ router.post('/messages/send-media', requireAction('chats.reply'), mediaUpload.si
       mediaMime: mime,
       contextMessageId: ctxId,
     });
-    const ext = req.file.originalname.split('.').pop()?.toLowerCase() || mime.split('/')[1] || 'bin';
-    const accountDigits = (account.displayPhoneNumber || '').replace(/\D/g, '');
-    const { absPath, size } = persistOutboundMedia({
-      accountPhoneDigits: accountDigits, messageId: localId,
-      buffer: req.file.buffer, ext,
-    });
-    await pool.query(
-      `UPDATE coexistence.chat_history
-          SET media_storage_path = $1, media_status = 'stored',
-              media_size_bytes = $2, media_filename = $3,
-              media_downloaded_at = NOW()
-        WHERE message_id = $4`,
-      [absPath, size, req.file.originalname, localId]
-    );
+    await markRemote(localId, { mediaId: mediaId, filename: req.file.originalname, size: req.file.size });
 
     // Step 3: enqueue send to Meta
     await enqueueSend({
@@ -1258,18 +1230,7 @@ router.post('/messages/send-audio', requireAction('chats.reply'), mediaUpload.si
       messageBody: 'Voice message', mediaMime: audioMime,
       contextMessageId: ctxId,
     });
-    const accountDigits = (account.displayPhoneNumber || '').replace(/\D/g, '');
-    const { absPath, size } = persistOutboundMedia({
-      accountPhoneDigits: accountDigits, messageId: localId,
-      buffer: audioBuffer, ext: audioExt,
-    });
-    await pool.query(
-      `UPDATE coexistence.chat_history
-          SET media_storage_path = $1, media_status = 'stored',
-              media_size_bytes = $2, media_downloaded_at = NOW()
-        WHERE message_id = $3`,
-      [absPath, size, localId]
-    );
+    await markRemote(localId, { mediaId: mediaId, filename: null, size: audioBuffer.length });
 
     await enqueueSend({
       kind: 'media',
@@ -1353,14 +1314,6 @@ router.post('/messages/send-library-media', requireAction('chats.reply'), async 
     const kind = chatKindFor(mediaMimeCanon);
     if (!kind) return res.status(400).json({ error: `Unsupported library media type for chat send. ${CHAT_TYPES_MSG}` });
 
-    // Fetch bytes from storage so we can mirror locally for bubble rendering
-    let buf;
-    try {
-      buf = await storage.getObjectBuffer(media.storage_key);
-    } catch (err) {
-      return res.status(502).json({ error: 'Failed to read media from storage' });
-    }
-
     const ctxId = sanitizeContextId(contextMessageId);
     const localId = await insertPendingRow({ sentByUserId: req.user?.id,
       account, toNumber, messageType: kind,
@@ -1368,19 +1321,7 @@ router.post('/messages/send-library-media', requireAction('chats.reply'), async 
       mediaMime: mediaMimeCanon,
       contextMessageId: ctxId,
     });
-    const ext = media.original_name.split('.').pop()?.toLowerCase() || mediaMimeCanon.split('/')[1] || 'bin';
-    const accountDigits = (account.displayPhoneNumber || '').replace(/\D/g, '');
-    const { absPath, size } = persistOutboundMedia({
-      accountPhoneDigits: accountDigits, messageId: localId, buffer: buf, ext,
-    });
-    await pool.query(
-      `UPDATE coexistence.chat_history
-          SET media_storage_path = $1, media_status = 'stored',
-              media_size_bytes = $2, media_filename = $3,
-              media_downloaded_at = NOW()
-        WHERE message_id = $4`,
-      [absPath, size, media.original_name, localId]
-    );
+    await markRemote(localId, { mediaId: sync.meta_media_id, filename: media.original_name, size: media.size_bytes });
 
     await enqueueSend({
       kind: 'media',

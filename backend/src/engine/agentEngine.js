@@ -399,26 +399,8 @@ async function sendMediaGroup({ group, waAccountId, contactNumber }) {
         mediaMime: media.mime_type,
       });
 
-      // Mirror the library file to local disk so the outbound bubble can
-      // preview it (best-effort; a failure must not block the Meta send).
-      try {
-        const { getObjectBuffer } = require('../util/pgStorage');
-        const { persistOutboundBuffer } = require('../services/mediaDownloader');
-        const buf = await getObjectBuffer(media.storage_key);
-        const ext = (media.original_name || '').split('.').pop()?.toLowerCase()
-          || (media.mime_type || '').split('/')[1] || 'bin';
-        const acctDigits = String(account.displayPhoneNumber || '').replace(/\D/g, '');
-        const { absPath, size } = persistOutboundBuffer({ accountPhoneDigits: acctDigits, messageId: localMessageId, buffer: buf, ext });
-        await pool.query(
-          `UPDATE coexistence.chat_history
-              SET media_storage_path = $1, media_status = 'stored', media_size_bytes = $2,
-                  media_mime_type = COALESCE(media_mime_type, $3), media_filename = $4, media_downloaded_at = NOW()
-            WHERE message_id = $5`,
-          [absPath, size, media.mime_type, media.original_name, localMessageId],
-        );
-      } catch (mErr) {
-        console.error('[agentEngine] media mirror failed:', mErr.message);
-      }
+      // The chat shows this file straight from WhatsApp; no copy is kept here.
+      await require('../services/mediaDownloader').markRemote(localMessageId, { mediaId: metaMediaId, mime: media.mime_type, filename: media.original_name, size: media.size_bytes }).catch(e => console.error('[media]', e.message));
 
       await enqueueSend({
         kind: 'media',
@@ -607,14 +589,14 @@ async function transcribeInboundIfAudio({ agent, inboundMessageId, agentApiKey }
       console.warn('[agentEngine] voice note received but no OpenAI key connected for transcription.');
       return '';
     }
-    const { downloadOne } = require('../services/mediaDownloader');
+    const { withTempFile } = require('../services/mediaDownloader');
     const { transcribeAudioFile } = require('../services/transcription');
-    const dl = await downloadOne(inboundMessageId);
-    if (!dl || !dl.ok || !dl.path) {
-      console.warn('[agentEngine] could not fetch audio for transcription:', dl && dl.error);
+    const dl = await withTempFile(inboundMessageId, (filePath) => transcribeAudioFile({ filePath, apiKey: openaiKey }));
+    if (!dl.ok) {
+      console.warn('[agentEngine] could not fetch audio for transcription:', dl.error);
       return '';
     }
-    const text = await transcribeAudioFile({ filePath: dl.path, apiKey: openaiKey });
+    const text = dl.value;
     if (!text) return '';
     // Surface the transcript in the chat (and future agent context), replacing
     // the placeholder body the webhook stored for the voice note.
@@ -633,9 +615,8 @@ async function transcribeInboundIfAudio({ agent, inboundMessageId, agentApiKey }
 }
 
 /**
- * Load an inbound image as base64 so it can be shown to a vision model. Reads
- * the already-downloaded file (media_storage_path) when present, else downloads
- * it on demand via the same mediaDownloader the chat UI uses. Returns
+ * Load an inbound image as base64 so it can be shown to a vision model. It is
+ * read from WhatsApp when needed. Returns
  * { mime, data } or null (not an image / too large / fetch failed).
  */
 async function loadInboundImageBase64({ inboundMessageId }) {
@@ -648,23 +629,10 @@ async function loadInboundImageBase64({ inboundMessageId }) {
     const msg = rows[0];
     if (!msg || msg.message_type !== 'image') return null;
 
-    const fs = require('fs');
-    let absPath = (msg.media_status === 'stored' && msg.media_storage_path) ? msg.media_storage_path : null;
-    let mime = msg.media_mime_type || 'image/jpeg';
-
-    if (!absPath) {
-      const { downloadOne } = require('../services/mediaDownloader');
-      const dl = await downloadOne(inboundMessageId);
-      if (!dl || !dl.ok || !dl.path) {
-        console.warn('[agentEngine] could not fetch inbound image:', dl && dl.error);
-        return null;
-      }
-      absPath = dl.path;
-      if (dl.mime) mime = dl.mime;
-    }
-
-    if (!fs.existsSync(absPath)) return null;
-    const buf = fs.readFileSync(absPath);
+    const got = await require('../services/mediaDownloader').fetchBuffer(inboundMessageId);
+    if (!got.ok) { console.warn('[agentEngine] could not fetch inbound image:', got.error); return null; }
+    const mime = got.mime || msg.media_mime_type || 'image/jpeg';
+    const buf = got.buffer;
     if (!buf || !buf.length) return null;
     if (buf.length > 5 * 1024 * 1024) {
       console.warn('[agentEngine] inbound image too large for vision:', buf.length);

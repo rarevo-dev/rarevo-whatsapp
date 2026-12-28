@@ -718,27 +718,8 @@ async function executeMessageNode(client, executionId, node, context) {
             caption: resolveVariables(dd.caption, context),
             filename: resolveVariables(dd.filename, context),
           };
-          // Mirror the library file to local disk so the chat bubble can
-          // play/preview it via /api/media/:messageId — otherwise outbound
-          // media sticks on "Downloading…" (media_status never becomes 'stored').
-          // Best-effort: a failure here must not block the Meta send.
-          try {
-            const { getObjectBuffer } = require('../util/pgStorage');
-            const { persistOutboundBuffer } = require('../services/mediaDownloader');
-            const buf = await getObjectBuffer(media.storage_key);
-            const ext = (media.original_name || '').split('.').pop()?.toLowerCase() || (media.mime_type || '').split('/')[1] || 'bin';
-            const acctDigits = String(context.trigger_data?.wa_number || '').replace(/\D/g, '');
-            const { absPath, size } = persistOutboundBuffer({ accountPhoneDigits: acctDigits, messageId: localId, buffer: buf, ext });
-            await client.query(
-              `UPDATE coexistence.chat_history
-                  SET media_storage_path = $1, media_status = 'stored', media_size_bytes = $2,
-                      media_mime_type = COALESCE(media_mime_type, $3), media_filename = $4, media_downloaded_at = NOW()
-                WHERE message_id = $5`,
-              [absPath, size, media.mime_type, media.original_name, localId]
-            );
-          } catch (mErr) {
-            console.error('[engine] mirror library media to chat failed:', mErr.message);
-          }
+          // The chat shows this file straight from WhatsApp; no copy is kept here.
+          await require('../services/mediaDownloader').markRemote(localId, { mediaId: sync.meta_media_id, mime: media.mime_type, filename: media.original_name, size: media.size_bytes }, client).catch(e => console.error('[media]', e.message));
         } else {
           payload = {
             type: directType,

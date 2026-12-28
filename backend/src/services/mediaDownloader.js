@@ -1,16 +1,13 @@
-// Downloads WhatsApp media from Meta's CDN and persists it to local disk so
-// it survives Meta's ~5min URL expiry and ~30day retention. Runs async,
-// fire-and-forget from the webhook handler. Idempotent by message_id.
+// Files in chats are NOT kept on this server. They stay at WhatsApp, and are opened from there when
+// someone views or downloads them. WhatsApp keeps a received file 7 days and a sent file 30 days.
+// media_status: 'remote' = at WhatsApp, 'stored' = an older file still on this server, 'expired' = gone.
 
 const fs = require('fs');
 const path = require('path');
-const { execFile } = require('child_process');
-const { promisify } = require('util');
+const os = require('os');
 const pool = require('../db');
-const { getMediaInfo, downloadMediaBinary } = require('../integrations/metaMedia');
+const { getMediaInfo, downloadMediaBinary, openMediaStream } = require('../integrations/metaMedia');
 const { decrypt } = require('../util/crypto');
-
-const pexecFile = promisify(execFile);
 
 // Resolve the per-account Meta access token for a business number. `wa_number`
 // on chat_history is the account's own display phone; match it (digits-only, to
@@ -30,8 +27,6 @@ async function resolveAccountToken(waNumber) {
 }
 const MEDIA_DIR = process.env.MEDIA_DIR || '/app/media';
 const MEDIA_TYPES = new Set(['image', 'video', 'audio', 'voice', 'document', 'sticker']);
-const TRANSCODE_AUDIO = process.env.MEDIA_TRANSCODE_AUDIO !== 'false';  // default on
-const TRANSCODE_MIME_RE = /^audio\/(ogg|opus|amr|3gpp)/i;
 const EXT_BY_MIME = {
   'image/jpeg': 'jpg', 'image/jpg': 'jpg', 'image/png': 'png', 'image/gif': 'gif', 'image/webp': 'webp',
   'video/mp4': 'mp4', 'video/3gpp': '3gp', 'video/quicktime': 'mov', 'video/webm': 'webm',
@@ -42,43 +37,6 @@ const EXT_BY_MIME = {
   'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet': 'xlsx',
   'application/zip': 'zip', 'text/plain': 'txt', 'text/csv': 'csv',
 };
-
-function ensureDir(dir) {
-  if (!fs.existsSync(dir)) fs.mkdirSync(dir, { recursive: true });
-}
-
-function safeBase(input) {
-  return String(input || '').replace(/[^A-Za-z0-9._-]/g, '_').slice(0, 200);
-}
-
-function extFor(mime, fallback) {
-  return EXT_BY_MIME[(mime || '').toLowerCase()] || fallback || 'bin';
-}
-
-/**
- * Transcode WhatsApp voice notes (Ogg/Opus, AMR) to MP3 so Safari can play
- * them natively. Returns { path, mime, sizeBytes } of the converted file, or
- * null if transcode failed (caller keeps the original).
- */
-async function transcodeToMp3(srcPath) {
-  const outPath = srcPath.replace(/\.[^.]+$/, '.mp3');
-  try {
-    await pexecFile('ffmpeg', [
-      '-y', '-loglevel', 'error',
-      '-i', srcPath,
-      '-vn',
-      '-acodec', 'libmp3lame',
-      '-b:a', '64k',
-      outPath,
-    ], { timeout: 30_000 });
-    const stat = fs.statSync(outPath);
-    return { path: outPath, mime: 'audio/mpeg', sizeBytes: stat.size };
-  } catch (err) {
-    console.error(`[mediaDownloader] transcode failed for ${srcPath}: ${err.message}`);
-    try { fs.unlinkSync(outPath); } catch {}
-    return null;
-  }
-}
 
 async function markStatus(messageId, status, fields = {}) {
   const sets = ['media_status = $1'];
@@ -95,125 +53,83 @@ async function markStatus(messageId, status, fields = {}) {
   );
 }
 
-/**
- * Download a single media row by message_id. Idempotent — skips if already stored.
- * Returns { ok: boolean, path?: string, error?: string }.
- */
-async function downloadOne(messageId) {
+const KEPT_DAYS = { incoming: 7, outgoing: 30 }; // how long Meta keeps a file (its media documentation)
+
+async function mediaRow(messageId) {
   const { rows } = await pool.query(
-    `SELECT message_id, wa_number, message_type, media_url, media_mime_type, media_status, media_storage_path, timestamp
-       FROM coexistence.chat_history
-      WHERE message_id = $1`,
-    [messageId]
-  );
-  const row = rows[0];
-  if (!row) return { ok: false, error: 'row not found' };
-  if (!MEDIA_TYPES.has(row.message_type)) return { ok: false, error: 'not a media type' };
-  if (!row.media_url) return { ok: false, error: 'no media_id in media_url column' };
-  if (row.media_status === 'stored' && row.media_storage_path) {
-    return { ok: true, path: row.media_storage_path };
+    `SELECT message_id, wa_number, message_type, media_url, media_mime_type, media_status, media_storage_path, media_filename
+       FROM coexistence.chat_history WHERE message_id = $1`, [messageId]);
+  return rows[0] || null;
+}
+// Meta answers 400 (code 100) or 404 for a file it no longer has.
+const isGone = (err) => err.status === 404 || err.status === 410 || (err.status === 400 && /"code":100\b|does not exist|cannot be loaded/i.test(err.message));
+
+/** The file's current address at WhatsApp. Marks the message when WhatsApp no longer has the file. */
+async function locate(row) {
+  const token = await resolveAccountToken(row.wa_number);
+  try { return { token, info: await getMediaInfo(row.media_url, token) }; }
+  catch (err) {
+    if (isGone(err)) { await markStatus(row.message_id, 'expired', { media_error: null }).catch(() => {}); err.gone = true; }
+    throw err;
   }
+}
 
-  const mediaId = row.media_url;
+/** Open the file straight from WhatsApp for one viewer. Nothing is written to the server. */
+async function openRemote(row, range) {
+  const { token, info } = await locate(row);
+  const res = await openMediaStream(info.url, token, range);
+  return { res, mime: info.mime_type || res.headers.get('content-type') || row.media_mime_type, size: Number(info.file_size) || null };
+}
+
+/** The file's bytes, for the AI agent (reading a photo, writing down a voice note). */
+async function fetchBuffer(messageId) {
+  const row = await mediaRow(messageId);
+  if (!row || !MEDIA_TYPES.has(row.message_type)) return { ok: false, error: 'not a media message' };
+  if (row.media_status === 'stored' && row.media_storage_path && fs.existsSync(row.media_storage_path)) {
+    return { ok: true, buffer: fs.readFileSync(row.media_storage_path), mime: row.media_mime_type };
+  }
+  if (!row.media_url) return { ok: false, error: 'no media id' };
   try {
-    await markStatus(messageId, 'downloading', { media_error: null });
+    const { token, info } = await locate(row);
+    const bin = await downloadMediaBinary(info.url, token);
+    return { ok: true, buffer: bin.buffer, mime: info.mime_type || bin.contentType };
+  } catch (err) { return { ok: false, error: err.message }; }
+}
 
-    const accessToken = await resolveAccountToken(row.wa_number);
-    const info = await getMediaInfo(mediaId, accessToken);
-    const bin = await downloadMediaBinary(info.url, accessToken);
-    const mime = info.mime_type || bin.contentType;
-    const ext = extFor(mime);
-    const ts = row.timestamp ? new Date(row.timestamp) : new Date();
-    const ym = `${ts.getUTCFullYear()}${String(ts.getUTCMonth() + 1).padStart(2, '0')}`;
-    const wa = safeBase(row.wa_number) || 'unknown';
-    const dir = path.join(MEDIA_DIR, wa, ym);
-    ensureDir(dir);
-    const filename = `${safeBase(messageId)}.${ext}`;
-    let finalPath = path.join(dir, filename);
-    let finalMime = mime;
-    let finalSize = bin.contentLength;
-    // Storage allocation: the message itself is kept, but its file is not saved
-    // when the business has no room left (customers' chats keep working).
-    try { await require('./storage').assertCanStore(bin.buffer.length); }
-    catch (qe) {
-      if (qe.code === 'STORAGE_LIMIT') {
-        await markStatus(messageId, 'failed', { media_error: 'Not saved: storage full. ' + qe.message.slice(0, 400) });
-        return { ok: false, error: 'storage full' };
-      }
-      throw qe;
-    }
-    fs.writeFileSync(finalPath, bin.buffer);
+/** Run fn with a temporary copy of the file, which is always deleted afterwards. */
+async function withTempFile(messageId, fn) {
+  const got = await fetchBuffer(messageId);
+  if (!got.ok) return got;
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'rv-'));
+  try {
+    const file = path.join(dir, `file.${EXT_BY_MIME[String(got.mime || '').split(';')[0].toLowerCase()] || 'bin'}`);
+    fs.writeFileSync(file, got.buffer);
+    return { ok: true, value: await fn(file) };
+  } finally { fs.rmSync(dir, { recursive: true, force: true }); }
+}
 
-    // Transcode Ogg/Opus or AMR voice notes to MP3 for Safari compatibility
-    if (TRANSCODE_AUDIO && (row.message_type === 'audio' || row.message_type === 'voice')
-        && TRANSCODE_MIME_RE.test(mime)) {
-      const transcoded = await transcodeToMp3(finalPath);
-      if (transcoded) {
-        try { fs.unlinkSync(finalPath); } catch {}
-        finalPath = transcoded.path;
-        finalMime = transcoded.mime;
-        finalSize = transcoded.sizeBytes;
-      }
-    }
-
-    await markStatus(messageId, 'stored', {
-      media_storage_path: finalPath,
-      media_mime_type: finalMime,
-      media_size_bytes: finalSize,
-      media_downloaded_at: new Date().toISOString(),
-    });
-
-    return { ok: true, path: finalPath };
+/** "Try again" in the chat: is the file there now? */
+async function downloadOne(messageId) {
+  const row = await mediaRow(messageId);
+  if (!row) return { ok: false, error: 'row not found' };
+  if (row.media_status === 'stored') return { ok: true };
+  if (!MEDIA_TYPES.has(row.message_type) || !row.media_url) return { ok: false, error: 'not a media message' };
+  try {
+    const { info } = await locate(row);
+    await markStatus(messageId, 'remote', { media_error: null, media_size_bytes: Number(info.file_size) || null, media_mime_type: info.mime_type || row.media_mime_type });
+    return { ok: true };
   } catch (err) {
-    const status = err.status === 404 || err.status === 410 ? 'expired' : 'failed';
-    await markStatus(messageId, status, { media_error: (err.message || String(err)).slice(0, 500) }).catch(() => {});
-    console.error(`[mediaDownloader] ${messageId}: ${err.message}`);
+    if (!err.gone) await markStatus(messageId, 'failed', { media_error: err.message.slice(0, 500) }).catch(() => {});
     return { ok: false, error: err.message };
   }
 }
 
-/**
- * Mark a record pending so the UI shows the downloading skeleton immediately,
- * regardless of how long the queue takes to pick it up. Best-effort; failures
- * are non-fatal.
- */
-async function markPending(messageId) {
-  try { await markStatus(messageId, 'pending'); } catch {}
+/** A received or sent file stays at WhatsApp; the message only remembers its media id. */
+async function markRemote(messageId, { mediaId, mime, filename, size } = {}, db = pool) {
+  await db.query(
+    `UPDATE coexistence.chat_history SET media_status = 'remote', media_error = NULL, media_url = COALESCE($2, media_url),
+            media_mime_type = COALESCE(media_mime_type, $3), media_filename = COALESCE($4, media_filename), media_size_bytes = COALESCE($5, media_size_bytes)
+      WHERE message_id = $1 AND media_status IS DISTINCT FROM 'stored'`, [messageId, mediaId || null, mime || null, filename || null, size || null]);
 }
 
-/**
- * Backfill helper — iterates recent media rows that haven't been stored yet.
- */
-async function backfillRecent({ days = 30, limit = 500 } = {}) {
-  const { rows } = await pool.query(
-    `SELECT message_id FROM coexistence.chat_history
-      WHERE message_type = ANY($1::text[])
-        AND media_url IS NOT NULL
-        AND (media_status IS NULL OR media_status IN ('pending','failed'))
-        AND timestamp > NOW() - ($2::int || ' days')::interval
-      ORDER BY timestamp DESC
-      LIMIT $3`,
-    [[...MEDIA_TYPES], days, limit]
-  );
-  let ok = 0, fail = 0;
-  for (const r of rows) {
-    const res = await downloadOne(r.message_id);
-    if (res.ok) ok++; else fail++;
-  }
-  return { attempted: rows.length, ok, fail };
-}
-
-// Mirror an outbound media buffer to MEDIA_DIR so the chat bubble can render it
-// via /api/media/:messageId. Path layout matches inbound: <wa>/<yyyymm>/<msgid>.<ext>.
-function persistOutboundBuffer({ accountPhoneDigits, messageId, buffer, ext }) {
-  const now = new Date();
-  const ym = `${now.getUTCFullYear()}${String(now.getUTCMonth() + 1).padStart(2, '0')}`;
-  const dir = path.join(MEDIA_DIR, accountPhoneDigits || 'unknown', ym);
-  ensureDir(dir);
-  const filename = `${String(messageId).replace(/[^A-Za-z0-9._-]/g, '_').slice(0, 200)}.${ext || 'bin'}`;
-  const absPath = path.join(dir, filename);
-  fs.writeFileSync(absPath, buffer);
-  return { absPath, size: buffer.length };
-}
-
-module.exports = { downloadOne, markPending, backfillRecent, persistOutboundBuffer, MEDIA_DIR, MEDIA_TYPES };
+module.exports = { downloadOne, markRemote, openRemote, fetchBuffer, withTempFile, KEPT_DAYS, MEDIA_DIR, MEDIA_TYPES };

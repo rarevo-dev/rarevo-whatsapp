@@ -88,4 +88,13 @@ async function downloadMediaBinary(url, accessToken) {
   };
 }
 
-module.exports = { getMediaInfo, downloadMediaBinary };
+/** Open a Meta media URL without reading it into memory. `range` is the browser's Range header, for seeking in videos. */
+async function openMediaStream(url, accessToken, range) {
+  const token = resolveToken(accessToken);
+  assertAllowedMediaUrl(url);
+  const res = await fetch(url, { redirect: 'error', headers: { Authorization: `Bearer ${token}`, 'User-Agent': 'Rarevo/1.0', ...(range ? { Range: range } : {}) } });
+  if (!res.ok) { const err = new Error(`Meta media ${res.status}`); err.status = res.status; await res.body?.cancel().catch(() => {}); throw err; }
+  return res;
+}
+
+module.exports = { getMediaInfo, downloadMediaBinary, openMediaStream };
