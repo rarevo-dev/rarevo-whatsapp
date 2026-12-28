@@ -7,7 +7,7 @@ import SetupWizard from './components/SetupWizard.jsx';
 import Topbar from './components/Topbar.jsx';
 import ChangePasswordModal, { PasswordBanner } from './components/ChangePasswordModal.jsx';
 import ChatRequestPopup from './components/ChatRequestPopup.jsx';
-import Sidebar, { NAV_ITEMS } from './components/Sidebar.jsx';
+import Sidebar, { NAV_ITEMS, canOpen } from './components/Sidebar.jsx';
 import HealthPage from './pages/HealthPage.jsx';
 import ChatsPage from './components/ChatsPage.jsx';
 import HomePage from './pages/HomePage.jsx';
@@ -28,6 +28,7 @@ import AboutUsPage from './pages/AboutUsPage.jsx';
 import PipelinesPage from './pages/PipelinesPage.jsx';
 import AiAgentBuilderPage from './pages/AiAgentBuilderPage.jsx';
 import BusinessesPage from './pages/BusinessesPage.jsx';
+import BusinessPicker from './pages/BusinessPicker.jsx';
 import RecordsPage from './pages/RecordsPage.jsx';
 import TeamPage from './pages/TeamPage.jsx';
 import SupportPage from './pages/SupportPage.jsx';
@@ -65,11 +66,13 @@ export default function App() {
   // What the user may do in the selected business (drives which sidebar pages show).
   const [bizActions, setBizActions] = useState(null);
   const [bizRole, setBizRole] = useState(null);
+  const [bizFeatures, setBizFeatures] = useState(null); // options the admin approved; null = no limit
   useEffect(() => {
-    if (!user || !businessId) { setBizActions(null); setBizRole(null); return; }
+    if (!user || !businessId) { setBizActions(null); setBizRole(null); setBizFeatures(null); return; }
     let cancelled = false;
+    setBizActions(null); // never show the last business's menu while the new one loads
     api.myPermissions()
-      .then(p => { if (!cancelled) { setBizActions(Array.isArray(p?.actions) ? p.actions : null); setBizRole(p?.role || null); } })
+      .then(p => { if (!cancelled) { setBizFeatures(Array.isArray(p?.features) ? p.features : null); setBizActions(Array.isArray(p?.actions) ? p.actions : null); setBizRole(p?.role || null); } })
       .catch(() => { if (!cancelled) setBizActions(null); });
     return () => { cancelled = true; };
   }, [user, businessId]);
@@ -96,6 +99,7 @@ export default function App() {
   const requested = VALID_PAGES.has(routeParts[0]) ? routeParts[0] : null;
   const platformSettings = routeParts[0] === 'admin-settings' && routeParts[1] === 'users';
   // No business chosen → the businesses dashboard is the home screen.
+  const loginSlug = routeParts[0] === 'login' && routeParts[1] ? routeParts[1].toLowerCase() : ''; // a business's own login page
   const page = requested
     ? (!businessId && !PLATFORM_PAGES.has(requested) && !platformSettings ? 'businesses' : requested)
     : (businessId ? 'home' : 'businesses');
@@ -114,20 +118,28 @@ export default function App() {
   useEffect(() => {
     if (!bizRole || !businessId || deskLanded.current === businessId) return;
     deskLanded.current = businessId;
-    if (['support_agent', 'sales_agent'].includes(bizRole) && page === 'home') replaceRoute('support-desk');
-  }, [bizRole, businessId, page, replaceRoute]);
+    if (['support_agent', 'sales_agent'].includes(bizRole) && page === 'home' && (!bizFeatures || bizFeatures.includes('support-desk'))) replaceRoute('support-desk');
+  }, [bizRole, businessId, page, replaceRoute, bizFeatures]);
+
+  // First page this person may open here (Home may not be one of the approved options).
+  const firstPage = Array.isArray(bizActions) ? (NAV_ITEMS.find(i => canOpen(i, { actions: bizActions, features: bizFeatures }))?.id || 'about') : 'home';
+  const showSettings = user?.role === 'admin' || !bizFeatures || bizFeatures.includes('settings') || bizFeatures.includes('integrations');
 
   // Page guard: non-admins can only reach pages granted to them (user.pages).
   // admin-settings is allowed if they have any admin-settings:* sub-page.
   useEffect(() => {
     if (!user || user.role === 'admin') return;
+    if (loginSlug) return; // still being sent to the business of that link
     if (page === 'businesses' || page === 'health' || page === 'about' || page === 'storage' || page === 'platform-reports') return; // everyone may see the businesses they were given
     // Inside a business, the member's role there decides (same rule as the sidebar).
     const navItem = NAV_ITEMS.find(i => i.id === page);
     if (navItem && Array.isArray(bizActions)) {
-      if (navItem.need && !navItem.need.some(a => bizActions.includes(a))) setPage('home');
+      if (!canOpen(navItem, { actions: bizActions, features: bizFeatures })) replaceRoute(firstPage);
       return;
     }
+    if (navItem && businessId) return; // this business's permissions are still loading
+    if (page === 'admin-settings' && bizFeatures) { if (!showSettings) replaceRoute(firstPage); return; }
+    if (page === 'customer') return; // reached from other pages; the server decides
     if (!Array.isArray(user.pages)) return;
     if (page === 'team') { setPage('businesses'); return; } // admin only
     const allowed = page === 'admin-settings'
@@ -135,7 +147,7 @@ export default function App() {
       : user.pages.includes(page);
     if (!allowed) setPage('home');
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [page, user, bizActions]);
+  }, [page, user, bizActions, bizFeatures, loginSlug, businessId]);
 
   // Business users (not platform admins): how many businesses they belong to.
   // With exactly one, they go straight into it and never see "All businesses".
@@ -151,12 +163,25 @@ export default function App() {
   }, [user, isPlatformAdmin]);
   const singleBusiness = !isPlatformAdmin && myBiz?.total === 1;
   useEffect(() => {
-    if (!singleBusiness) return;
+    if (!singleBusiness || loginSlug) return;
     const only = myBiz.items[0];
     if (only && Number(businessId) !== Number(only.id)) openBusiness(only.id, 'home');
     else if (page === 'businesses') navigate('home');
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [singleBusiness, businessId, page]);
+  }, [singleBusiness, businessId, page, loginSlug]);
+
+  // A business's login link opened while already signed in: go to that business if it is theirs,
+  // otherwise show its login page so the right person can sign in.
+  const [linkDenied, setLinkDenied] = useState('');
+  useEffect(() => {
+    if (!user || !loginSlug || linkDenied === loginSlug) return;
+    let cancelled = false;
+    api.businesses.list({ slug: loginSlug, slim: true, pageSize: 1 })
+      .then(r => { if (cancelled) return; const b = r.items?.[0]; if (b) openBusiness(b.id, 'home'); else setLinkDenied(loginSlug); })
+      .catch(() => { if (!cancelled) setLinkDenied(loginSlug); });
+    return () => { cancelled = true; };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [user, loginSlug, linkDenied]);
   // Platform-level screens are for the platform admin only.
   useEffect(() => {
     if (!user || isPlatformAdmin) return;
@@ -191,10 +216,19 @@ export default function App() {
       });
   }, []);
 
+  const handleLogin = (u, openId) => {
+    setLinkDenied('');
+    // Start in the business of the link, or let people of several businesses choose.
+    if (openId) openBusiness(openId, 'home');
+    else if (u.role !== 'admin') { setBusinessId(''); replaceRoute('businesses'); }
+    setUser(u);
+  };
   const handleLogout = async () => {
+    const back = !isPlatformAdmin && business?.slug; // people of a business return to its own login page
     await api.auth.logout().catch(() => {});
     setUser(null);
-    setPage('home');
+    setBusinessId('');
+    if (back) navigate('login', back); else setPage('home');
   };
 
   if (checking) {
@@ -216,9 +250,10 @@ export default function App() {
     return <SetupWizard onComplete={(u) => { setSetupRequired(false); setUser(u); }} />;
   }
 
-  if (!user) {
-    return <LoginGate onLogin={setUser} />;
+  if (!user || (loginSlug && linkDenied === loginSlug)) {
+    return <LoginGate key={loginSlug} slug={loginSlug} onLogin={handleLogin} />;
   }
+  if (loginSlug) return null; // opening that business
 
   const renderPage = () => {
     switch (page) {
@@ -233,14 +268,15 @@ export default function App() {
       case 'support-desk': return <SupportDeskPage user={user} />;
       case 'support': return <SupportPage user={user} bizActions={bizActions || []} />;
       case 'business-team': return <BusinessTeamPage user={user} bizActions={bizActions || []} />;
-      case 'businesses': return <BusinessesPage user={user} onOpenBusiness={openBusiness} onNavigate={navigate} />;
+      case 'businesses': if (!isPlatformAdmin) return singleBusiness || !myBiz ? null : <BusinessPicker onOpen={(id) => openBusiness(id, 'home')} />;
+        return <BusinessesPage user={user} onOpenBusiness={openBusiness} onNavigate={navigate} />;
       case 'submissions': return <SubmissionsPage navigate={navigate} bizActions={bizActions || []} isAdmin={user?.role === 'admin'} />;
       case 'records': return <RecordsPage navigate={navigate} />;
       case 'team': return <TeamPage user={user} navigate={navigate} />;
       case 'health': return <HealthPage user={user} navigate={navigate} subParts={subParts} onOpenBusiness={openBusiness} />;
       case 'home': return <HomePage user={user} onPageChange={setPage} />;
       case 'chats': return <ChatsPage subParts={subParts} navigate={navigate} user={user} />;
-      case 'contacts': return <ContactsPage user={user} onNavigate={navigate} />;
+      case 'contacts': return <ContactsPage user={user} onNavigate={navigate} canBroadcast={isPlatformAdmin || !bizFeatures || bizFeatures.includes('bulk-message')} />;
       case 'pipelines': return <PipelinesPage user={user} />;
       case 'template-builder': return <TemplateBuilderPage subParts={subParts} navigate={navigate} />;
       case 'media-library': return <MediaLibraryPage />;
@@ -248,7 +284,7 @@ export default function App() {
       case 'chatbot-builder': return <ChatbotBuilderPage subParts={subParts} navigate={navigate} />;
       case 'ai-agent-builder': return <AiAgentBuilderPage user={user} navigate={navigate} />;
       case 'about': return <AboutUsPage />;
-      case 'admin-settings': return <AdminSettingsPage onLogout={handleLogout} onNavigate={setPage} subParts={subParts} navigate={navigate} user={user} />;
+      case 'admin-settings': return <AdminSettingsPage onLogout={handleLogout} onNavigate={setPage} subParts={subParts} navigate={navigate} user={user} bizFeatures={isPlatformAdmin ? null : bizFeatures} />;
       default: return <HomePage user={user} onPageChange={setPage} />;
     }
   };
@@ -263,6 +299,7 @@ export default function App() {
     }}>
       <Topbar
         user={user} onLogout={handleLogout} onNavigate={setPage}
+        showSettings={showSettings}
         showErrors={user?.role === 'admin' || (Array.isArray(bizActions) && bizActions.includes('errors.view'))}
         business={businessId ? business : null}
         onSelectBusiness={(id) => openBusiness(id, page === 'businesses' ? 'home' : page)}
@@ -291,6 +328,7 @@ export default function App() {
             user={user}
             business={business}
             bizActions={bizActions}
+            bizFeatures={bizFeatures}
             onAllBusinesses={singleBusiness ? null : allBusinesses}
           />
         )}

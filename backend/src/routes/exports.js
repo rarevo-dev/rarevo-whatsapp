@@ -52,7 +52,7 @@ async function runJob(jobId, businessId, actor) {
     const cap = captureResponse(MAX_BYTES());
     try {
       const req = { user: actor.user, method: 'GET', query: { ...(job.params || {}), format: job.format }, params: {}, headers: {}, ip: actor.ip,
-        business: actor.business, businessRole: actor.businessRole, businessActions: actor.businessActions, onExportProgress: progress, originalUrl: '/api/exports' };
+        business: actor.business, businessRole: actor.businessRole, businessActions: actor.businessActions, canSeeAll: actor.canSeeAll, onExportProgress: progress, originalUrl: '/api/exports' };
       if (job.kind === 'records') {
         await require('./recordsExport').recordsExportHandler(req, cap.res);
       } else {
@@ -82,6 +82,7 @@ router.post('/exports', wrap(async (req, res) => {
   if (!KINDS[kind]) throw bad(400, 'Unknown export type');
   const acts = req.businessActions;
   if (!(req.user.role === 'admin' || (acts && acts.has && acts.has(KINDS[kind])))) throw bad(403, 'You do not have permission to export this');
+  if (req.user.role !== 'admin' && !require('../features').routeAllowed('GET', kind === 'records' ? '/records' : '/reports', req.business?.features)) throw bad(403, 'This option is not switched on for your business.');
   const format = (req.body.format === 'csv') ? 'csv' : 'xlsx';
   const params = Object.fromEntries(Object.entries((req.body && req.body.params) || {}).filter(([k, v]) => /^[a-zA-Z]{1,30}$/.test(k) && ['string', 'number'].includes(typeof v)).map(([k, v]) => [k, String(v).slice(0, 200)]));
   const { rows: [active] } = await pool.query(`SELECT COUNT(*)::int AS n FROM coexistence.export_jobs WHERE status IN ('queued','running')`);
@@ -89,7 +90,7 @@ router.post('/exports', wrap(async (req, res) => {
   const { rows: [job] } = await pool.query(
     `INSERT INTO coexistence.export_jobs (user_id, kind, params, format) VALUES ((SELECT id FROM coexistence.forgecrm_users WHERE id = $1), $2, $3, $4) RETURNING *`,
     [req.user.id, kind, JSON.stringify(params), format]);
-  const actor = { user: req.user, ip: req.ip, business: req.business, businessRole: req.businessRole, businessActions: req.businessActions };
+  const actor = { user: req.user, ip: req.ip, business: req.business, businessRole: req.businessRole, businessActions: req.businessActions, canSeeAll: req.canSeeAll };
   const bid = getBusinessId();
   const p = runAsPlatform(() => new Promise(r => setImmediate(r))).then(() => runJob(job.id, bid, actor)).catch(e => console.error('[exports] runner:', e.message));
   if (req.__awaitJobs) req.__awaitJobs.push(p);   // tests wait for completion

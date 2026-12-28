@@ -22,7 +22,7 @@ export function PasswordBanner({ user, onChange }) {
     <div style={{ flexShrink: 0, background: '#FEF3C7', color: '#92400E', borderBottom: '1px solid #FDE68A', padding: '7px 18px', fontFamily: FONT, fontSize: 12.5, display: 'flex', alignItems: 'center', gap: 10 }}>
       <AlertTriangle size={14} />
       <span><b>Choose your own password.</b> This account is using a password that was set for you (or a known default).</span>
-      <button onClick={onChange} style={{ marginLeft: 'auto', height: 26, padding: '0 12px', borderRadius: 6, border: 'none', background: '#92400E', color: '#fff', fontFamily: FONT, fontSize: 12, fontWeight: 700, cursor: 'pointer' }}>Change password</button>
+      <button onClick={onChange} style={{ flexShrink: 0, whiteSpace: 'nowrap', marginLeft: 'auto', height: 26, padding: '0 12px', borderRadius: 6, border: 'none', background: '#92400E', color: '#fff', fontFamily: FONT, fontSize: 12, fontWeight: 700, cursor: 'pointer' }}>Change password</button>
     </div>
   );
 }

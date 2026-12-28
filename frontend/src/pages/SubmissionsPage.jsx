@@ -72,7 +72,7 @@ export default function SubmissionsPage({ navigate, bizActions = [], isAdmin }) 
                     <div style={{ fontSize: 14, fontWeight: 700, color: C.text }}>{s.name || `+${s.contactNumber}`}</div>
                     <div style={{ fontSize: 12, color: C.textSecondary }}>{s.form}, {new Date(s.createdAt).toLocaleString(undefined, { dateStyle: 'medium', timeStyle: 'short' })}</div>
                   </div>
-                  <button onClick={() => navigate('chats', s.waNumber, s.contactNumber)} style={{ ...input, display: 'inline-flex', alignItems: 'center', gap: 6, cursor: 'pointer', fontWeight: 700 }}><MessageSquare size={14} /> Chat</button>
+                  {can('chats.view') && <button onClick={() => navigate('chats', s.waNumber, s.contactNumber)} style={{ ...input, display: 'inline-flex', alignItems: 'center', gap: 6, cursor: 'pointer', fontWeight: 700 }}><MessageSquare size={14} /> Chat</button>}
                   <select aria-label={`Status of ${s.name || s.contactNumber}`} disabled={!can('customers.edit')} value={s.status} onChange={e => change(s, e.target.value)} style={input}>
                     {Object.entries(STATUS).map(([k, v]) => <option key={k} value={k}>{v}</option>)}
                   </select>

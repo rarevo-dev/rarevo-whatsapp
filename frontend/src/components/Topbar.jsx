@@ -61,7 +61,7 @@ function BusinessSwitcher({ business, onSelect, onAll }) {
   );
 }
 
-export default function Topbar({ user, onLogout, onNavigate, business, onSelectBusiness, onAllBusinesses, onChangePassword, onOpenLink, showErrors, onMenu, menuCount = 0 }) {
+export default function Topbar({ showSettings = true, user, onLogout, onNavigate, business, onSelectBusiness, onAllBusinesses, onChangePassword, onOpenLink, showErrors, onMenu, menuCount = 0 }) {
   const [userOpen, setUserOpen] = useState(false);
   const [unhealthyAccounts, setUnhealthyAccounts] = useState([]);
   const ref = useRef(null);
@@ -93,7 +93,7 @@ export default function Topbar({ user, onLogout, onNavigate, business, onSelectB
     <>
     {unhealthyAccounts.length > 0 && (
       <div
-        onClick={() => onNavigate('admin-settings')}
+        onClick={showSettings ? () => onNavigate('admin-settings') : undefined}
         style={{
           background: '#A32D2D', color: '#fff', padding: '8px 16px',
           fontSize: 12, fontFamily: FONT, display: 'flex', alignItems: 'center',
@@ -102,7 +102,7 @@ export default function Topbar({ user, onLogout, onNavigate, business, onSelectB
       >
         <AlertTriangle size={14} />
         <span>
-          Access token expired for {unhealthyAccounts.map(a => a.displayName).join(', ')} — click to update in Settings → WhatsApp Accounts
+          Access token expired for {unhealthyAccounts.map(a => a.displayName).join(', ')}{user?.role === 'admin' ? ' — click to update in Settings → WhatsApp Accounts' : '. Messages cannot be sent. Tell your Rarevo admin.'}
         </span>
       </div>
     )}
@@ -249,10 +249,10 @@ export default function Topbar({ user, onLogout, onNavigate, business, onSelectB
                   {user.displayName || user.username}
                 </div>
                 <div style={{ fontSize: 11, color: C.textMuted, marginTop: 2 }}>
-                  Owner
+                  {user.role === 'admin' ? 'Owner' : user.email}
                 </div>
               </div>
-              <button
+              {showSettings && (<button
                 onClick={() => { setUserOpen(false); onNavigate('admin-settings'); }}
                 style={{
                   width: '100%',
@@ -273,7 +273,7 @@ export default function Topbar({ user, onLogout, onNavigate, business, onSelectB
               >
                 <Settings size={14} />
                 Settings
-              </button>
+              </button>)}
               {showErrors && (
                 <button
                   onClick={() => { setUserOpen(false); onNavigate('health'); }}

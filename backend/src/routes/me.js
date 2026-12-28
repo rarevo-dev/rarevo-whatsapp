@@ -12,6 +12,8 @@ router.get('/me/permissions', (req, res) => {
     businessId: req.business?.id ? Number(req.business.id) : null,
     role: admin ? 'platform_admin' : req.businessRole,
     actions: admin ? ACTIONS : [...(req.businessActions || [])],
+    // Options approved for this business; null = no limit (see features.js).
+    features: admin || !Array.isArray(req.business?.features) ? null : req.business.features,
   });
 });
 

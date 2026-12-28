@@ -305,12 +305,13 @@ export default function HomePage({ user, onPageChange }) {
   const isAdmin = perms.can('chats.assign', 'analytics.view');
   const greeting = user?.displayName || user?.username || 'there';
 
+  const has = (page, ...needed) => perms.sees(page) && perms.can(...needed);
   const quickActions = [
-    perms.can('automations.edit') && { label: 'Automation', hint: 'Reply to customers automatically', icon: Zap, page: 'chatbot-builder', create: true },
-    perms.can('campaigns.create') && { label: 'Broadcast', hint: 'Message many customers at once', icon: Megaphone, page: 'bulk-message', create: true },
-    perms.can('campaigns.create', 'settings.edit') && { label: 'Template', hint: 'A message Meta approves for sending', icon: FileText, page: 'template-builder', create: true },
-    perms.can('chats.view') && !perms.can('campaigns.create') && { label: 'Open Chats', icon: MessageCircle, page: 'chats', primary: true },
-    perms.can('customers.view') && !perms.can('campaigns.create') && { label: 'Contacts', icon: Users, page: 'contacts' },
+    has('chatbot-builder', 'automations.edit') && { label: 'Automation', hint: 'Reply to customers automatically', icon: Zap, page: 'chatbot-builder', create: true },
+    has('bulk-message', 'campaigns.create') && { label: 'Broadcast', hint: 'Message many customers at once', icon: Megaphone, page: 'bulk-message', create: true },
+    has('template-builder', 'campaigns.create', 'settings.edit') && { label: 'Template', hint: 'A message Meta approves for sending', icon: FileText, page: 'template-builder', create: true },
+    has('chats', 'chats.view') && !has('bulk-message', 'campaigns.create') && { label: 'Open Chats', icon: MessageCircle, page: 'chats', primary: true },
+    has('contacts', 'customers.view') && !has('bulk-message', 'campaigns.create') && { label: 'Contacts', icon: Users, page: 'contacts' },
   ].filter(Boolean);
 
 
@@ -415,11 +416,11 @@ export default function HomePage({ user, onPageChange }) {
               <SectionTitle icon={Users}>
                 Lead stages{data.funnel?.categoryName ? ` · ${data.funnel.categoryName}` : ''}
               </SectionTitle>
-              <FunnelBars funnel={data.funnel || { stages: [] }} onAction={perms.can('customers.view') ? () => go('contacts') : null} />
+              <FunnelBars funnel={data.funnel || { stages: [] }} onAction={has('contacts', 'customers.view') ? () => go('contacts') : null} />
             </Card>
             <Card>
               <SectionTitle icon={Trophy}>Contacts by tag</SectionTitle>
-              <TagDonut data={data.tagDistribution || []} onAction={perms.can('customers.view') ? () => go('contacts') : null} />
+              <TagDonut data={data.tagDistribution || []} onAction={has('contacts', 'customers.view') ? () => go('contacts') : null} />
             </Card>
           </div>
 

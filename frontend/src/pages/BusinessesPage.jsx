@@ -2,10 +2,11 @@ import { useState, useEffect, useMemo, useRef, useCallback } from 'react';
 import {
   Plus, Search, MoreVertical, Zap,
   Phone, X, Check, ExternalLink, Pause, Play, Archive, Pencil, Link2,
-  UserCog, History, Copy, AlertTriangle, ChevronRight, ChevronLeft, Loader2, Sparkles, Activity, Trash2, RotateCcw, HardDrive, BarChart3,
+  UserCog, History, Copy, AlertTriangle, ChevronRight, ChevronLeft, Loader2, Sparkles, Activity, Trash2, RotateCcw, HardDrive, BarChart3, KeyRound,
 } from 'lucide-react';
 import { StorageBar, ManageStorageModal, fmtBytes } from '../components/StorageBits.jsx';
 import { api } from '../api.js';
+import BusinessAccess, { OptionPicker, LoginFields, LoginDetails, loginLink } from '../components/BusinessAccess.jsx';
 import FacebookEmbeddedSignup from '../components/FacebookEmbeddedSignup.jsx';
 import { C, FONT, relativeTime, PAGE_WIDTH } from '../constants.js';
 
@@ -184,16 +185,22 @@ function AddBusinessWizard({ onClose, onCreated, onAddAnother, canPickTeam }) {
   const [templateId, setTemplateId] = useState('');
   const [users, setUsers] = useState([]);
   const [memberIds, setMemberIds] = useState([]);
+  const [catalog, setCatalog] = useState([]);
+  const [features, setFeatures] = useState([]); // options this business is shown
+  const [makeLogin, setMakeLogin] = useState(true);
+  const [login, setLogin] = useState({ name: '', email: '', password: '' });
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
   const [result, setResult] = useState(null);
 
   useEffect(() => {
     api.businesses.automationTemplates().then(setTemplates).catch(() => {});
+    api.permissionCatalog().then(c => { setCatalog(c.features || []); setFeatures((c.features || []).filter(f => f.basic).map(f => f.key)); }).catch(e => setError(errMsg(e)));
     if (canPickTeam) api.users.list().then(u => setUsers((Array.isArray(u) ? u : u.users || []).filter(x => x.isActive !== false && x.role !== 'admin'))).catch(() => {});
   }, [canPickTeam]);
 
-  const STEPS = ['Business', 'WhatsApp', 'Automation', 'Team & review'];
+  const STEPS = ['Business', 'WhatsApp', 'Automation', 'Options', 'Login', 'Team & review'];
+  const LAST = STEPS.length - 1;
   const defaultAutoName = `${details.name.trim() || 'Business'} – Welcome Flow`;
 
   const next = () => {
@@ -202,6 +209,9 @@ function AddBusinessWizard({ onClose, onCreated, onAddAnother, canPickTeam }) {
     if (step === 1 && !skipWa && (!wa.phoneNumberId.trim() || !wa.wabaId.trim() || !wa.accessToken.trim())) {
       return setError('Fill Phone Number ID, WABA ID and access token — or choose "Connect with Facebook" / "Connect later".');
     }
+    if (step === 3 && !features.length) return setError('Tick at least one option.');
+    if (step === 4 && makeLogin && (!login.name.trim() || !login.email.trim())) return setError('Fill in the name and login ID, or untick "Create a login now".');
+    if (step === 3 && !login.name && !login.email) setLogin(l => ({ ...l, name: details.contactName, email: details.contactEmail }));
     setStep(s => s + 1);
   };
 
@@ -220,13 +230,17 @@ function AddBusinessWizard({ onClose, onCreated, onAddAnother, canPickTeam }) {
         whatsapp: skipWa ? undefined : wa,
         automation: autoOn ? { name: autoName.trim() || defaultAutoName, templateId: templateId || undefined } : false,
         memberIds,
+        features,
+        login: makeLogin ? { ...login, password: login.password || undefined } : undefined,
       });
       setResult({ ...res, verifyToken: wa.verifyToken });
       onCreated();
     } catch (e) {
       const m = errMsg(e);
       setError(m);
-      if (/WhatsApp number|Phone Number ID/i.test(m)) setStep(1);
+      const at = e.body?.step;
+      if (at === 'login') setStep(4); else if (at === 'options') setStep(3);
+      else if (/WhatsApp number|Phone Number ID/i.test(m)) setStep(1);
     } finally { setBusy(false); }
   };
 
@@ -237,6 +251,9 @@ function AddBusinessWizard({ onClose, onCreated, onAddAnother, canPickTeam }) {
           <button style={btn('ghost')} onClick={onAddAnother}><Plus size={15} /> Add another business</button>
           <button style={btn('primary')} onClick={onClose}>Back to dashboard</button>
         </>}>
+        {result.login
+          ? <LoginDetails slug={result.business.slug} email={result.login.email} existing={result.login.existingAccount} password={result.login.existingAccount ? '' : (login.password || result.login.temporaryPassword)} />
+          : <CopyBox label="Login page for this business (no login created yet)" value={loginLink(result.business.slug)} />}
         {result.account
           ? <Notice kind="ok">WhatsApp number <b>{result.account.displayPhoneNumber ? `+${result.account.displayPhoneNumber}` : result.account.displayName}</b> is connected.</Notice>
           : waMode === 'facebook'
@@ -269,7 +286,7 @@ function AddBusinessWizard({ onClose, onCreated, onAddAnother, canPickTeam }) {
       footer={<>
         {step > 0 && <button style={btn('ghost')} onClick={() => { setError(''); setStep(s => s - 1); }} disabled={busy}><ChevronLeft size={15} /> Back</button>}
         <div style={{ flex: 1 }} />
-        {step < 3
+        {step < LAST
           ? <button style={btn('primary')} onClick={next}>Next <ChevronRight size={15} /></button>
           : <button style={btn('primary')} onClick={create} disabled={busy}>{busy ? <Loader2 size={14} className="spin" /> : <Check size={15} />} Create business</button>}
       </>}>
@@ -346,6 +363,22 @@ function AddBusinessWizard({ onClose, onCreated, onAddAnother, canPickTeam }) {
 
       {step === 3 && (
         <>
+          <div style={{ fontSize: 13, color: C.textSecondary, marginBottom: 10, lineHeight: 1.5 }}>Choose what this business can see after login. Admin settings are never shown. You can change this later.</div>
+          <OptionPicker catalog={catalog} value={features} onChange={setFeatures} />
+        </>
+      )}
+
+      {step === 4 && (
+        <>
+          <label style={{ display: 'flex', alignItems: 'center', gap: 8, fontSize: 14, fontWeight: 600, marginBottom: 14, cursor: 'pointer' }}>
+            <input type="checkbox" checked={makeLogin} onChange={e => setMakeLogin(e.target.checked)} /> Create a login now
+          </label>
+          {makeLogin ? <LoginFields value={login} onChange={setLogin} /> : <Notice kind="warn">Create it later from the business menu → <b>Login and options</b>.</Notice>}
+        </>
+      )}
+
+      {step === LAST && (
+        <>
           {canPickTeam && (
             <>
               <div style={{ fontSize: 12, fontWeight: 600, marginBottom: 6 }}>Team members who can work on this business</div>
@@ -369,6 +402,8 @@ function AddBusinessWizard({ onClose, onCreated, onAddAnother, canPickTeam }) {
               ['Contact', [details.contactName, details.contactPhone].filter(Boolean).join(' · ') || '—'],
               ['WhatsApp', waMode === 'facebook' ? 'Facebook login (after create)' : waMode === 'later' ? 'Connect later' : `Phone Number ID ${wa.phoneNumberId}`],
               ['Automation', autoOn ? (autoName.trim() || defaultAutoName) : 'None'],
+              ['Options', catalog.filter(f => features.includes(f.key)).map(f => f.label).join(', ')],
+              ['Login', makeLogin ? login.email : 'Create later'],
               ['Team', canPickTeam ? `${memberIds.length} member(s)` : 'Admins'],
             ].map(([k, v]) => (
               <div key={k} style={{ display: 'flex', padding: '8px 0', borderBottom: `1px solid ${C.border}` }}>
@@ -790,6 +825,7 @@ function BusinessCard({ b, isAdmin, onOpen, onAction, storage }) {
     isAdmin && { label: 'Connect WhatsApp', Icon: Phone, onClick: () => onAction('whatsapp', b) },
     canManage && { label: b.crmConnected ? 'CRM connection' : 'Connect to CRM', Icon: Link2, onClick: () => onAction('crm', b) },
     canManage && { label: 'Add automation', Icon: Zap, onClick: () => onAction('automation', b) },
+    isAdmin && { label: 'Login and options', Icon: KeyRound, onClick: () => onAction('access', b) },
     isAdmin && { label: 'Team access', Icon: UserCog, onClick: () => onAction('team', b) },
     isAdmin && { label: 'Manage storage', Icon: HardDrive, onClick: () => onAction('storage', b) },
     { divider: true },
@@ -1128,6 +1164,7 @@ export default function BusinessesPage({ user, onOpenBusiness, onNavigate }) {
       {modal?.type === 'import' && <ImportModal onClose={close} onDone={() => { setPage(1); load(); }} />}
       {modal?.type === 'edit' && <EditBusinessModal id={modal.biz.id} onClose={close} onSaved={load} isAdmin={isAdmin} />}
       {modal?.type === 'whatsapp' && <ConnectWhatsAppModal biz={modal.biz} onClose={close} onSaved={load} />}
+      {modal?.type === 'access' && <Modal title={`Login and options · ${modal.biz.name}`} onClose={close} width={720}><BusinessAccess biz={modal.biz} onSaved={load} /></Modal>}
       {modal?.type === 'team' && <TeamAccessModal biz={modal.biz} onClose={close} onSaved={load} />}
       {modal?.type === 'automation' && <AutomationModal biz={modal.biz} onClose={close} onSaved={load} onOpen={onOpenBusiness} />}
       {modal?.type === 'activity' && <ActivityModal biz={modal.biz} onClose={close} />}

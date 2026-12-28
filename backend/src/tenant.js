@@ -12,6 +12,7 @@
 
 const { AsyncLocalStorage } = require('async_hooks');
 const { normalizeBusinessRole, effectiveBusinessActions, ACTIONS } = require('./permissions');
+const { capActions, routeAllowed } = require('./features');
 
 const als = new AsyncLocalStorage();
 
@@ -96,7 +97,7 @@ function tenantMiddleware() {
         return res.status(400).json({ error: 'No business selected', code: 'BUSINESS_REQUIRED' });
       }
       const { rows } = await runAsPlatform(() => pool.query(
-        `SELECT id, name, slug, status FROM coexistence.businesses WHERE id = $1 AND deleted_at IS NULL`, [id]
+        `SELECT id, name, slug, status, features FROM coexistence.businesses WHERE id = $1 AND deleted_at IS NULL`, [id]
       ));
       const biz = rows[0];
       if (!biz || biz.status === 'archived') {
@@ -116,7 +117,14 @@ function tenantMiddleware() {
           return res.status(403).json({ error: 'Your access to this business has been deactivated. Contact the business admin.', code: 'MEMBER_DEACTIVATED' });
         }
         req.businessRole = normalizeBusinessRole(m.rows[0].role);
-        req.businessActions = effectiveBusinessActions(m.rows[0].role, m.rows[0].permissions);
+        // Only the options approved for this business (features.js); read live, like the role above.
+        const roleActions = effectiveBusinessActions(m.rows[0].role, m.rows[0].permissions);
+        req.businessActions = capActions(roleActions, biz.features);
+        // Whether they see every customer depends on their role, not on Chats being switched on.
+        req.canSeeAll = roleActions.has('chats.assign');
+        if (!routeAllowed(req.method, req.path, biz.features)) {
+          return res.status(403).json({ error: 'This option is not switched on for your business. Ask your Rarevo admin.', code: 'OPTION_OFF' });
+        }
       } else {
         req.businessRole = 'platform_admin';
         req.businessActions = new Set(ACTIONS); // platform admins hold every action in every business

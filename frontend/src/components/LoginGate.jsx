@@ -1,10 +1,15 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Lock, LogIn, Eye, EyeOff } from 'lucide-react';
 import { api } from '../api.js';
 import RarevoMark from './RarevoMark.jsx';
+import BusinessLogo from './BusinessLogo.jsx';
 import { C, FONT } from '../constants.js';
 
-export default function LoginGate({ onLogin }) {
+/** Sign-in page. With `slug` it is one business's own page: its name and logo, and only its people get in. */
+export default function LoginGate({ onLogin, slug = '' }) {
+  const [biz, setBiz] = useState(null);
+  const [badLink, setBadLink] = useState('');
+  useEffect(() => { if (slug) api.auth.business(slug).then(setBiz).catch(e => setBadLink(e.message)); }, [slug]);
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [showPw, setShowPw] = useState(false);
@@ -17,8 +22,8 @@ export default function LoginGate({ onLogin }) {
     setError('');
     setLoading(true);
     try {
-      const { user } = await api.auth.login(email, password);
-      onLogin(user);
+      const { user, businessId } = await api.auth.login(email, password, slug || undefined);
+      onLogin(user, businessId);
     } catch (err) {
       setError(err.message || 'Invalid credentials');
     } finally {
@@ -146,6 +151,7 @@ export default function LoginGate({ onLogin }) {
           width: '100%',
           maxWidth: 400,
         }}>
+          {biz && <div style={{ marginBottom: 18 }}><BusinessLogo name={biz.name} logoUrl={biz.logoUrl} size={64} /></div>}
           <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 6 }}>
             <Lock size={14} color={C.primary} />
             <span style={{
@@ -165,10 +171,11 @@ export default function LoginGate({ onLogin }) {
             marginBottom: 28,
             letterSpacing: '-0.02em',
           }}>
-            Welcome back
+            {slug ? (biz ? biz.name : badLink ? 'Login page not found' : 'Loading…') : 'Welcome back'}
           </h2>
+          {badLink && <p role="alert" style={{ fontSize: 14, color: C.textSecondary, margin: '-14px 0 24px', lineHeight: 1.5 }}>{badLink}. Check the link with your admin.</p>}
 
-          <form onSubmit={handleSubmit}>
+          {!badLink && <form onSubmit={handleSubmit}>
             <label style={{ display: 'block', marginBottom: 18 }}>
               <div style={{
                 fontSize: 11,
@@ -182,7 +189,8 @@ export default function LoginGate({ onLogin }) {
               </div>
               <input
                 type="email"
-                placeholder="admin@rarevoindia.com"
+                autoComplete="username"
+                placeholder={slug ? 'you@business.com' : 'admin@rarevoindia.com'}
                 value={email}
                 onChange={e => setEmail(e.target.value)}
                 autoFocus
@@ -217,6 +225,7 @@ export default function LoginGate({ onLogin }) {
               <div style={{ position: 'relative' }}>
                 <input
                   type={showPw ? 'text' : 'password'}
+                  autoComplete="current-password"
                   placeholder="••••••••"
                   value={password}
                   onChange={e => setPassword(e.target.value)}
@@ -297,7 +306,7 @@ export default function LoginGate({ onLogin }) {
               <LogIn size={16} />
               {loading ? 'Signing in…' : 'Sign in'}
             </button>
-          </form>
+          </form>}
         </div>
       </div>
 

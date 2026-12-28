@@ -35,7 +35,7 @@ function TagBadge({ tag, onRemove }) {
   );
 }
 
-export default function ContactsPage({ user, onNavigate }) {
+export default function ContactsPage({ user, onNavigate, canBroadcast = true }) {
   const isAdmin = user?.role === 'admin';
   const [numbers, setNumbers] = useState([]);
   const [selectedNumber, setSelectedNumber] = useState(null);
@@ -537,7 +537,7 @@ export default function ContactsPage({ user, onNavigate }) {
             )}
           </div>
 
-          <button
+          {canBroadcast && <button
             onClick={() => {
               if (selectedContacts.size > 0) {
                 setBroadcastModal(true);
@@ -557,7 +557,7 @@ export default function ContactsPage({ user, onNavigate }) {
             }}
           >
             <Send size={14} /> Broadcast
-          </button>
+          </button>}
           {selectedContacts.size > 0 && (
             <>
               <button

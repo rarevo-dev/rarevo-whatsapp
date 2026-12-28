@@ -25,6 +25,8 @@
 const { Router } = require('express');
 const pool = require('../db');
 const { ACTIONS, normalizeBusinessRole, effectiveBusinessActions, cleanOverrides } = require('../permissions');
+const { cleanFeatures, capActions, routeAllowed, DEFAULT_FEATURES } = require('../features');
+const { checkLogin, addMember } = require('../services/memberAccount');
 const { syncMemberships, parseDesired } = require('../services/memberAccess');
 const { encrypt, maskSecret, decrypt } = require('../util/crypto');
 const { adminOnly } = require('../middleware/access');
@@ -65,11 +67,12 @@ async function audit(businessId, userId, action, details = {}) {
 async function accessRole(req, businessId) {
   if (req.user?.role === 'admin') { req.bizActions = new Set(ACTIONS); return 'business_manager'; }
   const { rows } = await pool.query(
-    'SELECT role, permissions FROM coexistence.business_members WHERE business_id = $1 AND user_id = $2',
+    `SELECT m.role, m.permissions, b.features FROM coexistence.business_members m JOIN coexistence.businesses b ON b.id = m.business_id
+      WHERE m.business_id = $1 AND m.user_id = $2 AND m.is_active IS NOT FALSE`,
     [businessId, req.user?.id]
   );
   if (!rows[0]) return null;
-  req.bizActions = effectiveBusinessActions(rows[0].role, rows[0].permissions);
+  req.bizActions = capActions(effectiveBusinessActions(rows[0].role, rows[0].permissions), rows[0].features);
   return normalizeBusinessRole(rows[0].role);
 }
 
@@ -96,8 +99,15 @@ function businessShape(b) {
     maxTeamMembers: b.max_team_members ?? null,
     crmConnected: b.crm_connected, crmSettings: b.crm_settings || {},
     createdAt: b.created_at, updatedAt: b.updated_at,
+    features: Array.isArray(b.features) ? b.features : null,
   };
 }
+
+/** People of the business never see the agency's private notes about it. */
+const forViewer = (req, shape) => {
+  if (req.user?.role !== 'admin') { delete shape.notes; delete shape.plan; }
+  return shape;
+};
 
 function accountShape(a) {
   return {
@@ -216,13 +226,15 @@ router.get('/businesses', async (req, res) => {
     const status = ['active', 'onboarding', 'paused'].includes(req.query.status) ? req.query.status : '';
     const showArchived = req.query.status === 'archived' && req.user?.role === 'admin';
     const slim = req.query.slim === '1'; // switcher: no stats
+    const slug = String(req.query.slug || '').trim(); // a business's own login link
 
     const where = showArchived ? [`(b.deleted_at IS NOT NULL OR b.status = 'archived')`] : [`b.deleted_at IS NULL`, `b.status <> 'archived'`];
     const params = [];
     if (req.user?.role !== 'admin') {
       params.push(req.user.id);
-      where.push(`b.id IN (SELECT business_id FROM coexistence.business_members WHERE user_id = $${params.length})`);
+      where.push(`b.id IN (SELECT business_id FROM coexistence.business_members WHERE user_id = $${params.length} AND is_active IS NOT FALSE)`);
     }
+    if (slug) { params.push(slug); where.push(`b.slug = $${params.length}`); }
     const baseWhere = where.join(' AND ');
     if (q) {
       params.push(`%${q.replace(/[%_]/g, m => '\\' + m)}%`);
@@ -249,9 +261,9 @@ router.get('/businesses', async (req, res) => {
 
     if (slim) {
       const { rows } = await pool.query(
-        `SELECT b.id, b.name, b.status FROM coexistence.businesses b WHERE ${where.join(' AND ')}
+        `SELECT b.id, b.name, b.status, b.slug, b.logo_url, b.industry FROM coexistence.businesses b WHERE ${where.join(' AND ')}
           ORDER BY b.name LIMIT ${pageSize} OFFSET ${(page - 1) * pageSize}`, params);
-      return res.json({ items: rows.map(r => ({ id: Number(r.id), name: r.name, status: r.status })), total: tot[0].n, page, pageSize, counts });
+      return res.json({ items: rows.map(r => ({ id: Number(r.id), name: r.name, status: r.status, slug: r.slug, logoUrl: r.logo_url, industry: r.industry })), total: tot[0].n, page, pageSize, counts });
     }
 
     // Stats are computed only for the visible page (correlated subqueries), not all businesses.
@@ -267,7 +279,7 @@ router.get('/businesses', async (req, res) => {
     }
     res.json({
       items: rows.map(r => ({
-        ...businessShape(r),
+        ...forViewer(req, businessShape(r)),
         myRole: req.user?.role === 'admin' ? 'business_manager' : normalizeBusinessRole(roles.get(Number(r.id))),
         stats: {
           contacts: r.contacts_count, sentToday: r.sent_today, messages7d: r.messages_7d, messagesMonth: r.messages_month,
@@ -393,9 +405,15 @@ router.post('/businesses/bulk', adminOnly, async (req, res) => {
 });
 
 router.post('/businesses', adminOnly, async (req, res) => {
-  const { details = {}, whatsapp, automation, memberIds } = req.body || {};
+  const { details = {}, whatsapp, automation, memberIds, features, login: loginInput } = req.body || {};
   const name = String(details.name || '').trim();
   if (!name) return res.status(400).json({ error: 'Business name is required' });
+  const options = features === undefined ? DEFAULT_FEATURES : cleanFeatures(features);
+  if (!options || !options.length) return res.status(400).json({ error: 'Choose at least one option for this business', step: 'options' });
+  let login = null;
+  if (loginInput) {
+    try { login = checkLogin(loginInput); } catch (e) { return res.status(400).json({ error: e.message, step: 'login' }); }
+  }
   if (whatsapp && (!whatsapp.phoneNumberId || !whatsapp.wabaId || !whatsapp.accessToken)) {
     return res.status(400).json({ error: 'WhatsApp needs Phone Number ID, WABA ID and access token (or leave WhatsApp out and connect later)' });
   }
@@ -414,13 +432,13 @@ router.post('/businesses', adminOnly, async (req, res) => {
     const { rows } = await client.query(
       `INSERT INTO coexistence.businesses
          (name, slug, logo_url, industry, website, contact_name, contact_email, contact_phone,
-          address, timezone, notes, plan, status, created_by)
-       VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,COALESCE($10,'Asia/Kolkata'),$11,COALESCE($12,'starter'),$13,$14)
+          address, timezone, notes, plan, status, created_by, features)
+       VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,COALESCE($10,'Asia/Kolkata'),$11,COALESCE($12,'starter'),$13,$14,$15)
        RETURNING *`,
       [name, slug, details.logoUrl || null, details.industry || null, details.website || null,
        details.contactName || null, details.contactEmail || null, details.contactPhone || null,
        details.address || null, details.timezone || null, details.notes || null, details.plan || null,
-       whatsapp ? 'active' : 'onboarding', req.user.id]);
+       whatsapp ? 'active' : 'onboarding', req.user.id, JSON.stringify(options)]);
     const biz = rows[0];
 
     await client.query('SELECT coexistence.seed_business_defaults($1)', [biz.id]);
@@ -441,9 +459,12 @@ router.post('/businesses', adminOnly, async (req, res) => {
         `INSERT INTO coexistence.business_members (business_id, user_id, role) VALUES ($1,$2,'support_agent')
          ON CONFLICT DO NOTHING`, [biz.id, uid]);
     }
+    let owner = null;
+    if (login) owner = await addMember(client, biz.id, login, { role: 'business_admin', actorId: req.user.id }).catch(e => { e.step = 'login'; throw e; });
     await client.query('COMMIT');
-    await audit(biz.id, req.user.id, 'business.created', { name, whatsapp: !!account, automation: bot?.name || null });
+    await audit(biz.id, req.user.id, 'business.created', { name, whatsapp: !!account, automation: bot?.name || null, features: options, loginUserId: owner?.userId || null });
     res.status(201).json({
+      login: owner ? { email: login.email, existingAccount: !owner.created, temporaryPassword: owner.temp || undefined } : null,
       business: businessShape(biz),
       account: account ? accountShape(account) : null,
       automation: bot,
@@ -451,7 +472,8 @@ router.post('/businesses', adminOnly, async (req, res) => {
     });
   } catch (err) {
     await client.query('ROLLBACK').catch(() => {});
-    if (err.status) return res.status(err.status).json({ error: err.message });
+    if (err.status) return res.status(err.status).json({ error: err.message, step: err.step });
+    if (err.code === '23505' && err.step) return res.status(409).json({ error: 'That email is already in use', step: err.step });
     console.error('[businesses] create error:', err.message);
     res.status(500).json({ error: 'Failed to create business' });
   } finally {
@@ -471,10 +493,10 @@ router.get('/businesses/:id', async (req, res) => {
          FROM coexistence.business_members m JOIN coexistence.forgecrm_users u ON u.id = m.user_id
         WHERE m.business_id = $1 ORDER BY u.display_name`, [b.id]);
     res.json({
-      ...businessShape(b),
-      accounts: accs.map(accountShape),
+      ...forViewer(req, businessShape(b)),
+      accounts: accs.map(accountShape).map(a => (req.user?.role === 'admin' ? a : { ...a, tokenMasked: undefined, wabaId: undefined })),
       members: mem.map(m => ({ userId: Number(m.user_id), role: m.role, displayName: m.display_name, email: m.email })),
-      webhook: webhookInfo(req),
+      webhook: req.user?.role === 'admin' ? webhookInfo(req) : undefined,
       myRole: await accessRole(req, b.id),
     });
   } catch (err) {
@@ -487,6 +509,10 @@ router.put('/businesses/:id', async (req, res) => {
   try {
     const b = await loadBusiness(req, res, { needManager: true }); if (!b) return;
     const d = req.body || {};
+    // Once options are chosen, business details are changed by the platform admin only. Private notes always are.
+    if (req.user?.role !== 'admin' && (b.features || d.features !== undefined || d.notes !== undefined)) {
+      return res.status(403).json({ error: 'Only the platform admin can change this', code: 'PERMISSION_DENIED' });
+    }
     if (d.name !== undefined && !String(d.name).trim()) return res.status(400).json({ error: 'Business name is required' });
     const map = {
       name: 'name', logoUrl: 'logo_url', industry: 'industry', website: 'website', contactName: 'contact_name',
@@ -524,14 +550,19 @@ router.put('/businesses/:id', async (req, res) => {
       map.dailyMessageLimit = 'daily_message_limit'; d.dailyMessageLimit = raw === null ? '' : raw;
     }
     const sets = ['updated_at = NOW()']; const params = [];
+    if (d.features !== undefined) {
+      const options = cleanFeatures(d.features);
+      if (!options || !options.length) return res.status(400).json({ error: 'Choose at least one option for this business' });
+      params.push(JSON.stringify(options)); sets.push(`features = $${params.length}`);
+    }
     for (const [k, col] of Object.entries(map)) {
       if (d[k] !== undefined) { params.push(d[k] === '' ? null : d[k]); sets.push(`${col} = $${params.length}`); }
     }
     params.push(b.id);
     const { rows } = await pool.query(
       `UPDATE coexistence.businesses SET ${sets.join(', ')} WHERE id = $${params.length} RETURNING *`, params);
-    await audit(b.id, req.user.id, 'business.updated', { fields: Object.keys(d) });
-    res.json(businessShape(rows[0]));
+    await audit(b.id, req.user.id, 'business.updated', { fields: Object.keys(d), ...(d.features !== undefined ? { featuresFrom: b.features, featuresTo: rows[0].features } : {}) });
+    res.json(forViewer(req, businessShape(rows[0])));
   } catch (err) {
     console.error('[businesses] update error:', err.message);
     res.status(500).json({ error: 'Failed to update business' });
@@ -766,6 +797,7 @@ router.delete('/businesses/:id/whatsapp/:accId', adminOnly, async (req, res) => 
 router.post('/businesses/:id/automations', async (req, res) => {
   try {
     const b = await loadBusiness(req, res, { needManager: true }); if (!b) return;
+    if (req.user?.role !== 'admin' && !routeAllowed('POST', '/chatbots', b.features)) return res.status(403).json({ error: 'This option is not switched on for your business.', code: 'OPTION_OFF' });
     const name = String(req.body?.name || '').trim() || `${b.name} – Automation`;
     const bot = await createAutomation(pool, b.id, { name, templateId: req.body?.templateId });
     await audit(b.id, req.user.id, 'automation.created', { name });

@@ -185,10 +185,28 @@ async function authMiddleware(req, res, next) {
   }
 }
 
-// POST /api/auth/login
+// GET /api/auth/business/:slug — public: name and logo for a business's own login page. Nothing else.
+const openBusinessBySlug = async (slug) => (await pool.query(
+  `SELECT id, name, slug, logo_url FROM coexistence.businesses WHERE slug = $1 AND deleted_at IS NULL AND status <> 'archived'`,
+  [String(slug || '').trim().toLowerCase().slice(0, 100)])).rows[0] || null;
+const businessPageLimiter = rateLimit({ windowMs: 15 * 60 * 1000, max: 60, standardHeaders: true, legacyHeaders: false,
+  handler: (req, res) => res.status(429).json({ error: 'Too many requests. Try again in a few minutes.' }) });
+router.get('/auth/business/:slug', businessPageLimiter, async (req, res) => {
+  try {
+    const b = await openBusinessBySlug(req.params.slug);
+    if (!b) return res.status(404).json({ error: 'This login link is not valid' });
+    res.json({ name: b.name, slug: b.slug, logoUrl: b.logo_url || null });
+  } catch (err) {
+    console.error('[auth] business page error:', err.message);
+    res.status(500).json({ error: 'Could not open the login page' });
+  }
+});
+
+// POST /api/auth/login { email, password, business? } — `business` is the slug when signing in on a
+// business's own page: only people of that business (or a platform admin) get in there.
 router.post('/auth/login', authLimiter, async (req, res) => {
-  const { email, password } = req.body;
-  if (!email || !password) {
+  const { email, password, business } = req.body || {};
+  if (typeof email !== 'string' || typeof password !== 'string' || !email || !password) {
     return res.status(400).json({ error: 'Email and password required' });
   }
   try {
@@ -202,6 +220,14 @@ router.post('/auth/login', authLimiter, async (req, res) => {
     }
     if (user.is_active === false) {
       return res.status(403).json({ error: 'Account is disabled. Contact an administrator.' });
+    }
+    let businessId = null;
+    if (business) {
+      const b = await openBusinessBySlug(business);
+      const member = b && (user.role === 'admin' || (await pool.query(
+        'SELECT 1 FROM coexistence.business_members WHERE business_id = $1 AND user_id = $2 AND is_active IS NOT FALSE', [b.id, user.id])).rowCount > 0);
+      if (!member) return res.status(403).json({ error: 'This login does not belong to this business. Check the link or ask your admin.' });
+      businessId = Number(b.id);
     }
     // This account still uses a password we ship or document → nag until it is changed.
     if (isKnownDefaultPassword(password) && !user.must_change_password) {
@@ -218,7 +244,7 @@ router.post('/auth/login', authLimiter, async (req, res) => {
     // Best-effort: stamp last_login_at; don't fail login if this errors.
     pool.query(`UPDATE coexistence.forgecrm_users SET last_login_at = NOW() WHERE id = $1`, [user.id]).catch(() => {});
     const session = await loadUserSession(user.id);
-    res.json({ user: session });
+    res.json({ user: session, businessId });
   } catch (err) {
     console.error('[auth] login error:', err.message);
     res.status(500).json({ error: 'Login failed' });

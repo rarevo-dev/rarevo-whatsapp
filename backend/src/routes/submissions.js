@@ -9,6 +9,7 @@ const { requireAction, seesAllChats } = require('../middleware/access');
 const { isAdmin, holdsAny } = require('../permissions');
 const { safeCell } = require('../util/spreadsheet');
 
+const { routeAllowed } = require('../features');
 const router = Router();
 const STATUSES = ['new', 'in_progress', 'accepted', 'rejected', 'done'];
 const PAGE = 50;
@@ -32,17 +33,17 @@ const wrap = (fn) => async (req, res) => {
 // person) and applications nobody has handled yet. Zero for anything the person may not open.
 router.get('/nav-counts', wrap(async (req, res) => {
   const can = (a) => isAdmin(req.user) || !!(req.businessActions && holdsAny(req.businessActions, a));
-  const own = filters({ user: req.user, businessRole: req.businessRole, businessActions: req.businessActions, query: { status: 'new' } });
+  const own = filters({ user: req.user, businessRole: req.businessRole, businessActions: req.businessActions, canSeeAll: req.canSeeAll, query: { status: 'new' } });
   const [support, applications] = await Promise.all([
     can(['chats.view', 'chats.reply']) ? require('../services/chatRequests').listForUser(req.user, { limit: 200 }).then(r => r.length) : 0,
-    can('customers.view') ? pool.query(`SELECT COUNT(*)::int AS n FROM coexistence.flow_submissions s WHERE ${own.where}`, own.params).then(r => r.rows[0].n) : 0,
+    can('customers.view') && routeAllowed('GET', '/submissions', isAdmin(req.user) ? null : req.business?.features) ? pool.query(`SELECT COUNT(*)::int AS n FROM coexistence.flow_submissions s WHERE ${own.where}`, own.params).then(r => r.rows[0].n) : 0,
   ]);
   res.json({ support, applications });
 }));
 
 router.get('/submissions', requireAction('customers.view'), wrap(async (req, res) => {
   const { where, params } = filters(req);
-  const own = filters({ user: req.user, businessRole: req.businessRole, businessActions: req.businessActions, query: {} });
+  const own = filters({ user: req.user, businessRole: req.businessRole, businessActions: req.businessActions, canSeeAll: req.canSeeAll, query: {} });
   const page = Math.max(1, parseInt(req.query.page, 10) || 1);
   const [items, count, forms] = await Promise.all([
     pool.query(`SELECT s.id::int, s.form_name AS form, s.wa_number AS "waNumber", s.contact_number AS "contactNumber", s.contact_name AS name, s.answers, s.status, s.created_at AS "createdAt"
@@ -56,7 +57,7 @@ router.get('/submissions', requireAction('customers.view'), wrap(async (req, res
 router.patch('/submissions/:id', requireAction('customers.edit'), wrap(async (req, res) => {
   const { status } = req.body || {};
   if (!STATUSES.includes(status)) return res.status(400).json({ error: 'Unknown status' });
-  const { where, params } = filters({ user: req.user, businessRole: req.businessRole, businessActions: req.businessActions, query: {} });
+  const { where, params } = filters({ user: req.user, businessRole: req.businessRole, businessActions: req.businessActions, canSeeAll: req.canSeeAll, query: {} });
   const n = params.length;
   const { rowCount } = await pool.query(
     `UPDATE coexistence.flow_submissions s SET status = $${n + 1}, updated_at = NOW() WHERE ${where} AND s.id = $${n + 2}`, [...params, status, parseInt(req.params.id, 10) || 0]);

@@ -61,6 +61,7 @@ function requireAction(needed) {
 function seesAllChats(req) {
   if (isAdmin(req.user)) return true;
   if (req.businessRole === 'business_manager' || req.businessRole === 'supervisor') return true;
+  if (req.canSeeAll) return true; // role allows it, even when the Chats option is off for this business
   return !!(req.businessActions && req.businessActions.has && req.businessActions.has('chats.assign'));
 }
 

@@ -7,6 +7,7 @@
 const { Router } = require('express');
 const pool = require('../db');
 const { isAdmin, effectiveBusinessActions } = require('../permissions');
+const { capActions } = require('../features');
 const { CATEGORIES, overview, listIssues, setSolved, activity } = require('../services/healthIssues');
 
 const router = Router();
@@ -18,10 +19,10 @@ async function allowedBusinesses(req, action) {
     return rows;
   }
   const { rows } = await pool.query(
-    `SELECT b.id, b.name, b.status, m.role, m.permissions
+    `SELECT b.id, b.name, b.status, b.features, m.role, m.permissions
        FROM coexistence.business_members m JOIN coexistence.businesses b ON b.id = m.business_id
       WHERE m.user_id = $1 AND b.deleted_at IS NULL AND b.status <> 'archived' ORDER BY b.name`, [req.user.id]);
-  return rows.filter(r => effectiveBusinessActions(r.role, r.permissions).has(action));
+  return rows.filter(r => capActions(effectiveBusinessActions(r.role, r.permissions), r.features).has(action));
 }
 
 router.get('/health/overview', async (req, res) => {

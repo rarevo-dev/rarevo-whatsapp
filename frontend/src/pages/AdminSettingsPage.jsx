@@ -1909,14 +1909,18 @@ function McpToolsTab() {
 }
 
 
-export default function AdminSettingsPage({ onLogout, onNavigate, subParts = [], navigate, user }) {
+// Settings a business may be given. Everything else on this page is for the platform admin.
+const OPTION_TABS = { tags: 'settings', category: 'settings', fields: 'settings', integrations: 'integrations' };
+
+export default function AdminSettingsPage({ onLogout, onNavigate, subParts = [], navigate, user, bizFeatures = null }) {
   // 'google-integrations' kept as a back-compat deep link (old bookmarks /
   // any cached OAuth redirects) — it maps onto Integrations → Google below.
   const VALID_TABS = ['general', 'tags', 'category', 'fields', 'whatsapp-accounts', 'integrations', 'google-integrations', 'mcp', 'users'];
   // Admins see every tab; other roles see only tabs granted by their pages
   // (e.g. Sales users get General only).
-  const visibleTabs = (user?.role === 'admin' || !Array.isArray(user?.pages))
+  const visibleTabs = (user?.role === 'admin' || (!bizFeatures && !Array.isArray(user?.pages)))
     ? TABS
+    : bizFeatures ? TABS.filter(t => OPTION_TABS[t.key] && bizFeatures.includes(OPTION_TABS[t.key]))
     : TABS.filter(t => user.pages.includes(`admin-settings:${t.key}`));
   const allowedTabKeys = visibleTabs.map(t => t.key);
   const requestedTab = VALID_TABS.includes(subParts[0]) ? subParts[0] : 'general';

@@ -33,7 +33,7 @@ const wrap = (fn) => async (req, res) => {
     res.status(500).json({ error: 'Request failed' });
   }
 };
-const sees = (req) => req.user && req.user.role === 'admin' || (req.businessActions && req.businessActions.has('chats.assign'));
+const sees = (req) => req.user && req.user.role === 'admin' || req.canSeeAll || (req.businessActions && req.businessActions.has('chats.assign'));
 
 // multer may be unavailable in some test setups; load lazily.
 let upload;

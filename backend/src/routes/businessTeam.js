@@ -23,23 +23,15 @@ const pool = require('../db');
 const { requireAction } = require('../middleware/access');
 const { runAsPlatform, runInBusiness } = require('../tenant');
 const { passwordProblem } = require('../util/passwordPolicy');
+const { MEMBER_ACCOUNT_ROLE, tempPassword, emailOk, checkLogin, addMember } = require('../services/memberAccount');
 const P = require('../permissions');
 
 const router = express.Router();
 const publicRouter = express.Router();
-const MEMBER_ACCOUNT_ROLE = 'bda_sales';
 const INVITE_DAYS = parseInt(process.env.INVITE_EXPIRY_DAYS || '7', 10);
 const bad = (status, msg) => Object.assign(new Error(msg), { status, expose: true });
 const sha = (t) => crypto.createHash('sha256').update(String(t)).digest('hex');
-const emailOk = (e) => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(String(e || '').trim());
 const isSuper = (req) => P.isAdmin(req.user);
-
-function tempPassword(len = 14) {
-  const a = 'ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnpqrstuvwxyz23456789@#%';
-  let out = '';
-  for (let i = 0; i < len; i++) out += a[crypto.randomInt(a.length)];
-  return out;
-}
 
 function roleSpec(body, fallbackRole) {
   const role = body.role ? String(body.role) : fallbackRole;
@@ -164,40 +156,19 @@ router.get('/business-team', requireAction(['team.view', 'team.manage']), wrap(a
 
 router.post('/business-team', requireAction('team.manage'), wrap(async (req, res) => {
   const b = req.body || {};
-  const name = String(b.name || '').trim();
-  const email = String(b.email || '').trim().toLowerCase();
-  if (!name) throw bad(400, 'Name is required');
-  if (!emailOk(email)) throw bad(400, 'Enter a valid email');
+  const login = checkLogin(b);
+  const { email } = login;
   const spec = roleSpec(b, P.DEFAULT_BUSINESS_ROLE);
-  let password = b.password ? String(b.password) : null;
-  if (password) { const pb = passwordProblem(password, { email }); if (pb) throw bad(400, pb); }
   await assertSeatAvailable(req.business.id);
 
   const result = await runAsPlatform(async () => {
     const client = await pool.connect();
     try {
       await client.query('BEGIN');
-      const { rows: ex } = await client.query(`SELECT id, role FROM coexistence.forgecrm_users WHERE lower(email) = $1 OR lower(username) = $1`, [email]);
-      let userId; let created = false; let temp = null;
-      if (ex[0]) {
-        if (ex[0].role === 'admin') throw bad(409, 'That email belongs to a platform admin');
-        userId = Number(ex[0].id);
-        const { rows: mem } = await client.query(`SELECT 1 FROM coexistence.business_members WHERE business_id = $1 AND user_id = $2`, [req.business.id, userId]);
-        if (mem.length) throw bad(409, 'This person is already in this business');
-      } else {
-        if (!password) { temp = tempPassword(); password = temp; }
-        const hash = await bcrypt.hash(password, 10);
-        const { rows } = await client.query(
-          `INSERT INTO coexistence.forgecrm_users (username, email, password, display_name, role, created_by, must_change_password)
-           VALUES ($1,$1,$2,$3,$4,$5,TRUE) RETURNING id`, [email, hash, name, MEMBER_ACCOUNT_ROLE, req.user.id]);
-        userId = Number(rows[0].id); created = true;
-      }
-      await client.query(
-        `INSERT INTO coexistence.business_members (business_id, user_id, role, permissions, title, custom_role_name, added_by)
-         VALUES ($1,$2,$3,$4,$5,$6,$7)`,
-        [req.business.id, userId, spec.role, JSON.stringify(spec.overrides), String(b.title || '').trim().slice(0, 80) || null, spec.customName, req.user.id]);
+      const added = await addMember(client, req.business.id, login, { role: spec.role, overrides: spec.overrides,
+        title: String(b.title || '').trim().slice(0, 80) || null, customName: spec.customName, actorId: req.user.id });
       await client.query('COMMIT');
-      return { userId, created, temp };
+      return added;
     } catch (e) { await client.query('ROLLBACK').catch(() => {}); throw e; }
     finally { client.release(); }
   });
@@ -256,7 +227,11 @@ router.post('/business-team/:userId/reset-password', requireAction('team.manage'
   const t = await targetMember(req);
   noSelf(req, t, 'reset the password of');
   if (t.other_businesses > 0 && !isSuper(req)) throw bad(403, 'This person also works for another business, so only the Super Admin can reset their password.');
-  const temp = tempPassword();
+  // The Super Admin may type the new password; otherwise one is made up.
+  const chosen = isSuper(req) && req.body?.password ? String(req.body.password) : null;
+  const problem = chosen && passwordProblem(chosen);
+  if (problem) throw bad(400, problem);
+  const temp = chosen || tempPassword();
   await runAsPlatform(async () => pool.query(
     `UPDATE coexistence.forgecrm_users
         SET password = $2, must_change_password = TRUE, password_changed_at = NOW(), token_version = token_version + 1, updated_at = NOW()

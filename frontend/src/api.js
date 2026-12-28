@@ -19,6 +19,8 @@ async function req(path, opts = {}) {
   return res.json();
 }
 
+const forBusiness = (id) => (id ? { headers: { 'Content-Type': 'application/json', 'X-Business-Id': String(id) } } : {});
+
 async function postForm(path, fields, file) {
   const form = new FormData();
   Object.entries(fields).forEach(([k, v]) => form.append(k, v));
@@ -35,8 +37,9 @@ export const api = {
     status: () => req('/auth/status'),
     setup: (email, password, displayName) =>
       req('/auth/setup', { method: 'POST', body: JSON.stringify({ email, password, displayName }) }),
-    login: (email, password) =>
-      req('/auth/login', { method: 'POST', body: JSON.stringify({ email, password }) }),
+    login: (email, password, business) =>
+      req('/auth/login', { method: 'POST', body: JSON.stringify({ email, password, business }) }),
+    business: (slug) => req(`/auth/business/${encodeURIComponent(slug)}`), // name and logo for its login page
     logout: () => req('/auth/logout', { method: 'POST' }),
     changePassword: (currentPassword, newPassword) =>
       req('/auth/change-password', { method: 'POST', body: JSON.stringify({ currentPassword, newPassword }) }),
@@ -169,11 +172,12 @@ export const api = {
   // ── Multi-business platform (agency team) ──
   businesses: {
     // Paged + searchable: { items, total, page, pageSize, counts }
-    list: ({ page = 1, pageSize = 24, q = '', status = '', slim = false } = {}) => {
+    list: ({ page = 1, pageSize = 24, q = '', status = '', slim = false, slug = '' } = {}) => {
       const p = new URLSearchParams({ page, pageSize });
       if (q) p.set('q', q);
       if (status && status !== 'all') p.set('status', status);
       if (slim) p.set('slim', '1');
+      if (slug) p.set('slug', slug);
       return req(`/businesses?${p}`);
     },
     bulkImport: (rows) => req('/businesses/bulk', { method: 'POST', body: JSON.stringify({ rows }) }),
@@ -203,11 +207,12 @@ export const api = {
     automationTemplates: () => req('/automation-templates'),
   },
   businessTeam: {
-    list: () => req('/business-team'),
-    create: (body) => req('/business-team', { method: 'POST', body: JSON.stringify(body) }),
+    // businessId: for the Super Admin working on a business that is not the open one
+    list: (businessId) => req('/business-team', forBusiness(businessId)),
+    create: (body, businessId) => req('/business-team', { method: 'POST', body: JSON.stringify(body), ...forBusiness(businessId) }),
     update: (id, body) => req(`/business-team/${id}`, { method: 'PUT', body: JSON.stringify(body) }),
-    setActive: (id, active) => req(`/business-team/${id}/status`, { method: 'POST', body: JSON.stringify({ active }) }),
-    resetPassword: (id) => req(`/business-team/${id}/reset-password`, { method: 'POST' }),
+    setActive: (id, active, businessId) => req(`/business-team/${id}/status`, { method: 'POST', body: JSON.stringify({ active }), ...forBusiness(businessId) }),
+    resetPassword: (id, password, businessId) => req(`/business-team/${id}/reset-password`, { method: 'POST', body: JSON.stringify({ password: password || undefined }), ...forBusiness(businessId) }),
     remove: (id) => req(`/business-team/${id}`, { method: 'DELETE' }),
     activity: (id) => req(`/business-team/${id}/activity`),
     invites: () => req('/business-team/invites'),

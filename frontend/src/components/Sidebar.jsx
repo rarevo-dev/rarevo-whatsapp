@@ -33,17 +33,21 @@ export const NAV_ITEMS = [
   { id: 'about', label: 'About Us', Icon: Info, group: 'Business' },
 ];
 
+/** May this person open the page? Their role must allow it and the business must have the option. */
+export const canOpen = (item, { admin, actions, features }) => admin || ((!item.need || item.need.some(a => (actions || []).includes(a)))
+  && (!features || item.id === 'about' || features.includes(item.id)));
+
 // What each badge counts, for screen readers and the collapsed menu's tooltip.
 const BADGE_TEXT = { chats: 'unread', 'support-desk': 'waiting for support', submissions: 'new' };
 const show = (n) => (n > 99 ? '99+' : String(n));
 
-export default function Sidebar({ phone = false, counts = {}, activePage, onPageChange, collapsed, setCollapsed, user, business, bizActions, onAllBusinesses }) {
+export default function Sidebar({ phone = false, counts = {}, activePage, onPageChange, collapsed, setCollapsed, user, business, bizActions, bizFeatures, onAllBusinesses }) {
   // Platform admins see every page. Other members see the pages their role in THIS business
   // allows (bizActions from /me/permissions). Before that loads, fall back to user.pages.
   const visibleItems = user?.role === 'admin'
     ? NAV_ITEMS
     : Array.isArray(bizActions)
-      ? NAV_ITEMS.filter(item => !item.need || item.need.some(a => bizActions.includes(a)))
+      ? NAV_ITEMS.filter(item => canOpen(item, { actions: bizActions, features: bizFeatures }))
       : (!Array.isArray(user?.pages) ? NAV_ITEMS : NAV_ITEMS.filter(item => user.pages.includes(item.id)));
   return (
     <div style={{

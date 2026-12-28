@@ -46,7 +46,8 @@ async function loadBusiness(req, res, { needManager = false } = {}) {
     const m = await pool.query('SELECT role FROM coexistence.business_members WHERE business_id=$1 AND user_id=$2', [id, req.user?.id]);
     role = m.rows[0] ? require('../permissions').normalizeBusinessRole(m.rows[0].role) : null;
   }
-  if (!role || (needManager && role !== 'business_manager')) {
+  // Once options are chosen for a business, only the platform admin manages its CRM connection.
+  if (!role || (needManager && (role !== 'business_manager' || (req.user?.role !== 'admin' && rows[0].features)))) {
     res.status(403).json({ error: 'You do not have access to this business' }); return null;
   }
   return rows[0];

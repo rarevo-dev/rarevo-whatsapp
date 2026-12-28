@@ -13,6 +13,7 @@ const pool = require('../db');
 const bus = require('../events');
 const { getBusinessId } = require('../tenant');
 const P = require('../permissions');
+const { capActions } = require('../features');
 
 const emit = (event, payload) => { try { bus.emit(event, payload); } catch { /* best-effort */ } };
 const err = (status, message, extra = {}) => Object.assign(new Error(message), { status, expose: true, ...extra });
@@ -20,10 +21,10 @@ const err = (status, message, extra = {}) => Object.assign(new Error(message), {
 // Active members of this business who can reply to chats.
 async function eligibleUserIds(businessId) {
   const { rows } = await pool.query(
-    `SELECT m.user_id, m.role, m.permissions
+    `SELECT m.user_id, m.role, m.permissions, (SELECT b.features FROM coexistence.businesses b WHERE b.id = m.business_id) AS features
        FROM coexistence.business_members m JOIN coexistence.forgecrm_users u ON u.id = m.user_id
       WHERE m.business_id = $1 AND m.is_active AND u.is_active AND u.role <> 'admin'`, [businessId]);
-  return rows.filter(r => P.effectiveBusinessActions(r.role, r.permissions).has('chats.reply')).map(r => Number(r.user_id));
+  return rows.filter(r => capActions(P.effectiveBusinessActions(r.role, r.permissions), r.features).has('chats.reply')).map(r => Number(r.user_id));
 }
 
 function shape(r) {
