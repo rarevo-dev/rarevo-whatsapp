@@ -1360,7 +1360,7 @@ const ChoicePanel = ({ node, onUpdateNode, footer }) => {
       </label>
       {!node.keepTyped && <label style={{ display:"flex", gap:8, alignItems:"center", fontSize:12, color:C.text2, marginTop:8 }}>
         <input type="checkbox" checked={node.askAgain !== false} onChange={e => set({ askAgain: e.target.checked })}/>
-        Ask again (up to 2 times), then use the "Other" exit
+        Send one short reminder, then use the "Other" exit
       </label>}
     </Field>
     <Alert kind="info">The flow waits for the customer's answer (up to 24 hours), then follows the exit of the option they picked.</Alert>
@@ -1433,7 +1433,7 @@ const AskPanel = ({ node, onUpdateNode, footer }) => {
     </Field>
     <label style={{ ...check, marginBottom:8 }}><input type="checkbox" checked={!!node.optional} onChange={e => set({ optional: e.target.checked })}/>Customer can type skip</label>
     {type === "name" && <label style={{ ...check, marginBottom:8 }}><input type="checkbox" checked={node.updateContact !== false} onChange={e => set({ updateContact: e.target.checked })}/>Also save as the contact's name</label>}
-    <Alert kind="info">A wrong answer is asked again up to 2 times, then the flow takes the "Other" exit.</Alert>
+    <Alert kind="info">A wrong answer gets one short reminder, then the flow takes the "Other" exit. The question itself is never sent twice.</Alert>
     {footer}
   </>);
 };

@@ -24,10 +24,17 @@ test('reply picks the option exit and saves {{choice}}', () => {
   assert.equal(ctx.vars.interest, 'Talk to support');
 });
 
-test('wrong answer asks again twice, then goes to other', () => {
+test('a second "Hi" or a message sent before the question is ignored, a real choice is not', () => {
+  const node = { id: 'n1', options: opts, keepTyped: true, saveAs: 'x' };
+  for (const t of ['Hi', 'hii', 'Hello sir', 'ok', '👍', '', 'Good morning']) assert.equal(resolveChoiceReply(node, { message_body: t, vars: {} }).handle, 'wait', t);
+  assert.equal(resolveChoiceReply(node, { message_body: 'some text', vars: {} }, { early: true }).handle, 'wait');
+  assert.equal(resolveChoiceReply(node, { message_body: '4', vars: {} }, { early: true }).handle, 'opt_d');
+  assert.equal(resolveChoiceReply(node, { message_body: 'around 30000', vars: {} }).typed, 'around 30000');
+});
+
+test('wrong answer gets one reminder, then goes to other', () => {
   const ctx = { message_body: 'xyz', vars: {} };
   const node = { id: 'n1', options: opts };
-  assert.equal(resolveChoiceReply(node, ctx).handle, 'again');
   assert.equal(resolveChoiceReply(node, ctx).handle, 'again');
   assert.equal(resolveChoiceReply(node, ctx).handle, 'other');
 });

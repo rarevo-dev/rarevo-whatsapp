@@ -1216,7 +1216,7 @@ async function resumeAutomation(client, executionId, record) {
     `UPDATE coexistence.automation_executions
         SET status='running'
       WHERE id=$1 AND status='paused' AND expires_at>NOW()
-     RETURNING id, automation_id, awaiting_node_id, trigger_data, contact_number, pause_kind, context, wa_number`,
+     RETURNING id, automation_id, awaiting_node_id, trigger_data, contact_number, pause_kind, context, wa_number, paused_at`,
     [executionId]
   );
   if (claimed.length === 0) {
@@ -1304,9 +1304,17 @@ async function resumeAutomation(client, executionId, record) {
     e.from === execRow.awaiting_node_id && (!e.fromHandle || e.fromHandle === 'default')
   );
   let startNodeId = nextEdges.length > 0 ? nextEdges[0].to : null;
+  // Written before our question reached them (people often send two or three messages in a row).
+  const early = record.message_type !== 'resume' && execRow.paused_at && Date.parse(record.timestamp) <= new Date(execRow.paused_at).getTime() + 2000;
+  // Not an answer: put the run back exactly as it was, without sending anything.
+  const keepWaiting = async () => {
+    await client.query(`UPDATE coexistence.automation_executions SET status = 'paused' WHERE id = $1 AND status = 'running'`, [executionId]);
+    return execRow;
+  };
   // A Choice: follow the exit of the option the customer picked.
   if (pausedNode.type === 'choice' && record.message_type !== 'resume') {
-    const r = X.resolveChoiceReply(pausedNode, context);
+    const r = X.resolveChoiceReply(pausedNode, context, { early });
+    if (r.handle === 'wait') return keepWaiting();
     if (r.handle === 'again') startNodeId = pausedNode.id; // ask the same question again
     else {
       if ((r.pick || r.typed) && pausedNode.saveAs) F.remember(context, pausedNode, r.pick ? r.pick.title : r.typed);
@@ -1320,7 +1328,8 @@ async function resumeAutomation(client, executionId, record) {
   }
   // An Ask block: check the answer, then go on, ask again, or take the "Other" exit.
   if (pausedNode.type === 'ask' && record.message_type !== 'resume') {
-    const r = await F.resolveAskReply(client, pausedNode, context, record);
+    const r = await F.resolveAskReply(client, pausedNode, context, record, { early });
+    if (r.handle === 'wait') return keepWaiting();
     if (r.handle === 'again') startNodeId = pausedNode.id;
     else if (r.handle === 'other') { const ex = edges.find(e => e.from === pausedNode.id && e.fromHandle === 'other'); startNodeId = ex ? ex.to : null; }
     try {

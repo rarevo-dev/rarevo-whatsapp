@@ -1,11 +1,11 @@
 // "Ask a question" and "Save answers" blocks: collect checked answers in a chat
 // (name, phone, email, number, date, several options, file) and keep them in Rarevo.
 const { readAnswer, nextDays } = require('./answers');
-const { choiceOptions } = require('./extraNodes');
+const { choiceOptions, isFiller } = require('./extraNodes');
 const { getBusinessId, runAsPlatform } = require('../tenant');
 const { safeTz } = require('../util/timezone');
 
-const MAX_TRIES = 2;
+const MAX_TRIES = 1; // one short reminder, then the "Other" exit
 const key = (s) => String(s || '').replace(/[^a-z0-9_]/gi, '_').toLowerCase();
 
 async function businessTz() {
@@ -40,8 +40,8 @@ async function executeAskNode(client, executionId, node, context, { executeMessa
   if (node.answerType === 'multi') {
     body = `${body}\n\n${choiceOptions(node).map((o, i) => `${i + 1}. ${o.title}`).join('\n')}\n\nReply with one or more numbers, for example 1,2`;
   }
-  if (hint) body = `${hint}\n\n${body}`;
-  if (node.answerType === 'date' && node.showDays !== false && node.dateRule !== 'past' && node.dateRule !== 'any') {
+  if (hint) msg = { directType: 'text', directData: { body: hint } }; // only the reminder, not the question again
+  else if (node.answerType === 'date' && node.showDays !== false && node.dateRule !== 'past' && node.dateRule !== 'any') {
     msg = { directType: 'list', directData: { body: `${body}\n\nChoose a day or type a date.`, button_text: 'Choose a day',
       sections: [{ title: 'Next days', rows: nextDays(await businessTz(), { closed: node.closedDays || [] }) }] } };
   } else msg = { directType: 'text', directData: { body: node.optional ? `${body}\n\n(Type skip to leave this out.)` : body } };
@@ -49,9 +49,11 @@ async function executeAskNode(client, executionId, node, context, { executeMessa
     waitForReply: true, waitTimeoutHours: node.waitTimeoutHours || 24 }, context);
 }
 
-/** The customer replied to an Ask block. Returns the exit to follow: default | again | other. */
-async function resolveAskReply(client, node, context, record) {
+/** The customer replied to an Ask block. Returns the exit to follow: default | again | other, or wait (say nothing). */
+async function resolveAskReply(client, node, context, record, { early = false } = {}) {
   context.vars = context.vars || {};
+  // Another "Hi", or a message sent before the question arrived, is not an answer: stay silent and keep waiting.
+  if (early || (!record.media_url && isFiller(context.message_body))) return { handle: 'wait' };
   const triesKey = `__ask_tries_${node.id}`; const hintKey = `__ask_hint_${node.id}`;
   const r = readAnswer(node, { text: context.message_body, messageType: record.message_type, hasMedia: !!record.media_url, fileName: record.media_filename }, { tz: await businessTz() });
   if (r.ok) {

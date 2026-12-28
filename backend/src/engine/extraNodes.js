@@ -326,7 +326,10 @@ async function executeChoiceNode(client, executionId, node, context, { executeMe
   const question = String(node.question || '').trim();
   const style = node.showAs || 'auto';
   let msg;
-  if (style === 'text') {
+  if (context.vars && context.vars[`__choice_tries_${node.id}`]) {
+    // Reminder after an unclear answer: short, and never the same question again.
+    msg = { directType: 'text', directData: { body: `Please choose one, or type its number:\n\n${opts.map((o, i) => `${i + 1}. ${o.title}`).join('\n')}` } };
+  } else if (style === 'text') {
     msg = { directType: 'text', directData: { body: `${question}\n\n${opts.map((o, i) => `${i + 1}. ${o.title}`).join('\n')}\n\nReply with the number.` } };
   } else if ((style === 'buttons' || style === 'auto') && opts.length <= 3) {
     msg = { directType: 'quick_reply', directData: { body: question, buttons: opts.map(o => ({ id: o.id, title: o.title.slice(0, 20) })) } };
@@ -337,9 +340,15 @@ async function executeChoiceNode(client, executionId, node, context, { executeMe
   return executeMessageNode(client, executionId, { ...node, type: 'message', messageMode: 'direct', ...msg,
     waitForReply: true, waitTimeoutHours: node.waitTimeoutHours || 24 }, context);
 }
+/** Greetings, "ok" and lone signs or emoji: never an answer, never a reason to repeat a question. */
+const FILLER = /^(h+i+|h+e+y+|hell+o+|hel+o+|hlo+|hai+|hola|namaste|namaskar(am)?|ok+|okay|k|sir|madam|mam|bro|good (morning|afternoon|evening|night)|gm|gn)( (h+i+|hell+o+|there|sir|madam|mam|bro|team|rarevo|good (morning|afternoon|evening)))*$/;
+function isFiller(text) {
+  const t = String(text || '').toLowerCase().replace(/[^\p{L}\p{M}\p{N}]+/gu, ' ').trim();
+  return !t || FILLER.test(t);
+}
 // Called on the customer's reply to a Choice. Returns the edge handle to follow,
-// or 'again' to ask once more (wrong answer, up to 2 times), or 'other'.
-function resolveChoiceReply(node, context) {
+// 'again' for one short reminder, 'wait' to stay silent, or 'other'.
+function resolveChoiceReply(node, context, { early = false } = {}) {
   const opts = choiceOptions(node);
   const pick = matchChoice(opts, context.message_body);
   context.vars = context.vars || {};
@@ -352,11 +361,13 @@ function resolveChoiceReply(node, context) {
     delete context.vars[triesKey];
     return { handle: `opt_${pick.id}`, pick, number: n };
   }
+  // Another "Hi", or a message sent before the question arrived: not an answer, so say nothing and keep waiting.
+  if (early || isFiller(context.message_body)) return { handle: 'wait' };
   // Typed something of their own ("around 30000"): keep it and go on instead of asking again.
   const typed = String(context.message_body || '').trim();
   if (node.keepTyped && typed) { delete context.vars[triesKey]; return { handle: 'other', typed: typed.slice(0, 500) }; }
   const tries = parseInt(context.vars[triesKey] || '0', 10);
-  if (node.askAgain !== false && tries < 2) { context.vars[triesKey] = String(tries + 1); return { handle: 'again' }; }
+  if (node.askAgain !== false && tries < 1) { context.vars[triesKey] = String(tries + 1); return { handle: 'again' }; }
   delete context.vars[triesKey];
   return { handle: 'other' };
 }
@@ -380,4 +391,4 @@ async function executeSheetNode(client, executionId, node, context, { logStep, r
   }
 }
 
-module.exports = { matchChoice, choiceOptions, executeChoiceNode, resolveChoiceReply, executeSheetNode, validateWorkflow, executeAPINode, executeHandoffNode, executeAINode, executeDelayNode, executeSubflowNode, computeResumeAt, privateIp, assertPublicUrl };
+module.exports = { isFiller, matchChoice, choiceOptions, executeChoiceNode, resolveChoiceReply, executeSheetNode, validateWorkflow, executeAPINode, executeHandoffNode, executeAINode, executeDelayNode, executeSubflowNode, computeResumeAt, privateIp, assertPublicUrl };
