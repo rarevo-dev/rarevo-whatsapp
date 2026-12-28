@@ -3,6 +3,7 @@ import { Search, Download, FileText, MessageSquare } from 'lucide-react';
 import { api } from '../api.js';
 import { getBusinessId } from '../tenant.js';
 import { C, FONT } from '../constants.js';
+import { refreshNavCounts } from '../hooks/useNavCounts.js';
 
 const STATUS = { new: 'New', in_progress: 'In progress', accepted: 'Accepted', rejected: 'Rejected', done: 'Done' };
 const input = { height: 36, border: `1px solid ${C.borderDark}`, borderRadius: 6, padding: '0 10px', fontSize: 13, fontFamily: FONT, background: C.cardBg, color: C.text };
@@ -27,7 +28,7 @@ export default function SubmissionsPage({ navigate, bizActions = [], isAdmin }) 
   useEffect(() => { load(); }, [load]);
 
   const change = async (item, next) => {
-    try { await api.submissions.setStatus(item.id, next); await load(); } catch (e) { setErr(e.message); }
+    try { await api.submissions.setStatus(item.id, next); refreshNavCounts(); await load(); } catch (e) { setErr(e.message); }
   };
   const pages = data ? Math.max(1, Math.ceil(data.total / data.pageSize)) : 1;
   const filtered = form || status || search;

@@ -61,7 +61,7 @@ function BusinessSwitcher({ business, onSelect, onAll }) {
   );
 }
 
-export default function Topbar({ user, onLogout, onNavigate, business, onSelectBusiness, onAllBusinesses, onChangePassword, onOpenLink, showErrors, onMenu }) {
+export default function Topbar({ user, onLogout, onNavigate, business, onSelectBusiness, onAllBusinesses, onChangePassword, onOpenLink, showErrors, onMenu, menuCount = 0 }) {
   const [userOpen, setUserOpen] = useState(false);
   const [unhealthyAccounts, setUnhealthyAccounts] = useState([]);
   const ref = useRef(null);
@@ -119,7 +119,9 @@ export default function Topbar({ user, onLogout, onNavigate, business, onSelectB
       position: 'relative',
     }}>
       {onMenu && (
-        <button onClick={onMenu} aria-label="Menu" style={{ width: 44, height: 44, marginLeft: 6, border: 'none', background: 'transparent', cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center', color: C.headerText, flexShrink: 0 }}><Menu size={22} /></button>
+        <button onClick={onMenu} aria-label={menuCount ? `Menu, ${menuCount} waiting` : 'Menu'} style={{ position: 'relative', width: 44, height: 44, marginLeft: 6, border: 'none', background: 'transparent', cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center', color: C.headerText, flexShrink: 0 }}><Menu size={22} />
+          {menuCount > 0 && <span style={{ position: 'absolute', top: 3, right: 0, minWidth: 18, height: 18, padding: '0 4px', borderRadius: 9, background: C.primary, color: '#fff', fontSize: 11, fontWeight: 800, fontFamily: FONT, display: 'inline-flex', alignItems: 'center', justifyContent: 'center', boxSizing: 'border-box' }}>{menuCount > 99 ? '99+' : menuCount}</span>}
+        </button>
       )}
       {/* Logo area: lines up with the sidebar; hidden on phones where the menu button is shown */}
       <button

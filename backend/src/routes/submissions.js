@@ -1,10 +1,12 @@
 // Answers collected by automations: applications, bookings, enquiries.
 //   GET   /submissions?form=&status=&q=&page=    list + form names
 //   PATCH /submissions/:id                       change status
+//   GET   /nav-counts                            numbers for the menu badges
 //   GET   /submissions/export?form=              Excel file
 const { Router } = require('express');
 const pool = require('../db');
 const { requireAction, seesAllChats } = require('../middleware/access');
+const { isAdmin, holdsAny } = require('../permissions');
 const { safeCell } = require('../util/spreadsheet');
 
 const router = Router();
@@ -25,6 +27,18 @@ function filters(req) {
 const wrap = (fn) => async (req, res) => {
   try { await fn(req, res); } catch (e) { console.error('[submissions]', e.message); res.status(500).json({ error: 'Could not load the answers' }); }
 };
+
+// Numbers for the menu badges: customers waiting for a team member (only requests offered to this
+// person) and applications nobody has handled yet. Zero for anything the person may not open.
+router.get('/nav-counts', wrap(async (req, res) => {
+  const can = (a) => isAdmin(req.user) || !!(req.businessActions && holdsAny(req.businessActions, a));
+  const own = filters({ user: req.user, businessRole: req.businessRole, businessActions: req.businessActions, query: { status: 'new' } });
+  const [support, applications] = await Promise.all([
+    can(['chats.view', 'chats.reply']) ? require('../services/chatRequests').listForUser(req.user, { limit: 200 }).then(r => r.length) : 0,
+    can('customers.view') ? pool.query(`SELECT COUNT(*)::int AS n FROM coexistence.flow_submissions s WHERE ${own.where}`, own.params).then(r => r.rows[0].n) : 0,
+  ]);
+  res.json({ support, applications });
+}));
 
 router.get('/submissions', requireAction('customers.view'), wrap(async (req, res) => {
   const { where, params } = filters(req);

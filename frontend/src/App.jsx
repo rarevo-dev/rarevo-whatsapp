@@ -33,6 +33,7 @@ import TeamPage from './pages/TeamPage.jsx';
 import SupportPage from './pages/SupportPage.jsx';
 import SupportDeskPage from './pages/SupportDeskPage.jsx';
 import { useIsPhone } from './hooks/useIsPhone.js';
+import { useNavCounts } from './hooks/useNavCounts.js';
 import SubmissionsPage from './pages/SubmissionsPage.jsx';
 import { getBusinessId, setBusinessId, onBusinessChange } from './tenant.js';
 
@@ -72,6 +73,8 @@ export default function App() {
       .catch(() => { if (!cancelled) setBizActions(null); });
     return () => { cancelled = true; };
   }, [user, businessId]);
+
+  const counts = useNavCounts(user ? businessId : null, user?.role === 'admin' || (Array.isArray(bizActions) && bizActions.includes('chats.view')));
 
   // Load the selected business (name for the switcher/sidebar). If it is gone or
   // forbidden, tenant.js clears the selection and we fall back to the dashboard.
@@ -265,6 +268,7 @@ export default function App() {
         onSelectBusiness={(id) => openBusiness(id, page === 'businesses' ? 'home' : page)}
         onAllBusinesses={singleBusiness ? null : allBusinesses}
         onChangePassword={() => setPwOpen(true)}
+        menuCount={(counts.chats || 0) + (counts['support-desk'] || 0) + (counts.submissions || 0)}
         onMenu={isPhone && hasSidebar ? () => setMenuOpen(o => !o) : null}
         onOpenLink={(bid, link) => (bid ? openBusiness(bid, link) : navigate(link))}
       />
@@ -281,6 +285,7 @@ export default function App() {
             activePage={page}
             onPageChange={(p) => { setMenuOpen(false); setPage(p); }}
             phone={isPhone}
+            counts={counts}
             collapsed={!isPhone && sidebarCollapsed}
             setCollapsed={setSidebarCollapsed}
             user={user}

@@ -41,7 +41,8 @@ router.get('/events', (req, res) => {
   for (const event of FORWARDED_EVENTS) {
     handlers[event] = (payload) => {
       // Only forward events that belong to the business this tab is viewing.
-      if (payload && payload.businessId != null && payload.businessId !== req.business?.id) return;
+      // (Ids can be a number or a database string, so compare them as numbers.)
+      if (payload && payload.businessId != null && Number(payload.businessId) !== Number(req.business?.id)) return;
       // A chat request goes only to the people it was offered to (admins see all).
       if (event === 'chat-request' && Array.isArray(payload?.candidateUserIds) && payload.candidateUserIds.length
           && req.user?.role !== 'admin' && !payload.candidateUserIds.map(Number).includes(Number(req.user?.id))) return;

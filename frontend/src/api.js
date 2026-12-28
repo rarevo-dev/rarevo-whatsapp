@@ -60,6 +60,7 @@ export const api = {
   dashboardDetails: (metric, range = '7d') =>
     req(`/dashboard/details?metric=${encodeURIComponent(metric)}&range=${encodeURIComponent(range)}`),
   numbers: () => req('/numbers'),
+  navCounts: () => req('/nav-counts'),
   // Answers collected by automations (applications, bookings, enquiries).
   submissions: {
     list: (params) => req(`/submissions?${new URLSearchParams(params)}`),

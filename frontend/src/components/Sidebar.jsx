@@ -3,7 +3,6 @@ import {
   Megaphone, Target, Image as ImageIcon, Info, KanbanSquare, Bot,
   ChevronLeft, ChevronRight, Building2, ArrowLeft, ClipboardList, HardDrive, Shield, Inbox, ListChecks, BarChart3, AlertTriangle, Headset, FileText,
 } from 'lucide-react';
-import { useEffect, useState } from 'react';
 import { C, FONT } from '../constants.js';
 import { api } from '../api.js';
 
@@ -34,27 +33,13 @@ export const NAV_ITEMS = [
   { id: 'about', label: 'About Us', Icon: Info, group: 'Business' },
 ];
 
-// Unread chats in this business (refreshed every 60 s) for the Chats badge.
-function useUnreadChats(enabled, businessId) {
-  const [n, setN] = useState(0);
-  useEffect(() => {
-    if (!enabled || !businessId) { setN(0); return undefined; }
-    let cancelled = false;
-    const load = () => api.numbers()
-      .then(rows => { if (!cancelled) setN((Array.isArray(rows) ? rows : []).reduce((s, r) => s + (Number(r.unread_chats) || 0), 0)); })
-      .catch(() => {});
-    load();
-    const t = setInterval(load, 60000);
-    return () => { cancelled = true; clearInterval(t); };
-  }, [enabled, businessId]);
-  return n;
-}
+// What each badge counts, for screen readers and the collapsed menu's tooltip.
+const BADGE_TEXT = { chats: 'unread', 'support-desk': 'waiting for support', submissions: 'new' };
+const show = (n) => (n > 99 ? '99+' : String(n));
 
-export default function Sidebar({ phone = false, activePage, onPageChange, collapsed, setCollapsed, user, business, bizActions, onAllBusinesses }) {
+export default function Sidebar({ phone = false, counts = {}, activePage, onPageChange, collapsed, setCollapsed, user, business, bizActions, onAllBusinesses }) {
   // Platform admins see every page. Other members see the pages their role in THIS business
   // allows (bizActions from /me/permissions). Before that loads, fall back to user.pages.
-  const canSeeChats = user?.role === 'admin' || (Array.isArray(bizActions) && bizActions.includes('chats.view'));
-  const unreadChats = useUnreadChats(canSeeChats, business?.id);
   const visibleItems = user?.role === 'admin'
     ? NAV_ITEMS
     : Array.isArray(bizActions)
@@ -97,7 +82,7 @@ export default function Sidebar({ phone = false, activePage, onPageChange, colla
         {visibleItems.map((item, i) => {
           const active = activePage === item.id;
           const newGroup = item.group && item.group !== visibleItems[i - 1]?.group;
-          const badge = item.id === 'chats' && unreadChats > 0 ? (unreadChats > 99 ? '99+' : String(unreadChats)) : null;
+          const badge = counts[item.id] > 0 ? show(counts[item.id]) : null;
           return (
             <div key={item.id}>
               {newGroup && (collapsed
@@ -105,7 +90,7 @@ export default function Sidebar({ phone = false, activePage, onPageChange, colla
                 : <div style={{ fontSize: 10.5, fontWeight: 700, color: C.textMuted, letterSpacing: '.06em', textTransform: 'uppercase', padding: i === 0 ? '4px 12px 6px' : '14px 12px 6px', fontFamily: FONT }}>{item.group}</div>)}
               <div
                 onClick={() => onPageChange(item.id)}
-                title={collapsed ? (badge ? `${item.label} (${badge} unread)` : item.label) : ''}
+                title={collapsed ? (badge ? `${item.label} (${badge} ${BADGE_TEXT[item.id]})` : item.label) : ''}
                 className={active ? 'rv-nav rv-nav-active' : 'rv-nav'}
                 style={{
                   position: 'relative',
@@ -132,8 +117,8 @@ export default function Sidebar({ phone = false, activePage, onPageChange, colla
                 </span>
                 {!collapsed && <span style={{ letterSpacing: '-.01em', flex: 1 }}>{item.label}</span>}
                 {badge && (collapsed
-                  ? <span style={{ position: 'absolute', top: 6, right: 10, width: 8, height: 8, borderRadius: 4, background: C.primary }} />
-                  : <span style={{ minWidth: 20, height: 18, padding: '0 6px', borderRadius: 9, background: C.primary, color: '#fff', fontSize: 10.5, fontWeight: 800, display: 'inline-flex', alignItems: 'center', justifyContent: 'center' }}>{badge}</span>)}
+                  ? <span aria-label={`${badge} ${BADGE_TEXT[item.id]}`} style={{ position: 'absolute', top: 2, right: 2, minWidth: 18, height: 18, padding: '0 4px', borderRadius: 9, background: C.primary, color: '#fff', fontSize: 11, fontWeight: 800, display: 'inline-flex', alignItems: 'center', justifyContent: 'center', boxSizing: 'border-box' }}>{badge}</span>
+                  : <span aria-label={`${badge} ${BADGE_TEXT[item.id]}`} style={{ minWidth: 20, height: 18, padding: '0 6px', borderRadius: 9, background: C.primary, color: '#fff', fontSize: 10.5, fontWeight: 800, display: 'inline-flex', alignItems: 'center', justifyContent: 'center' }}>{badge}</span>)}
               </div>
             </div>
           );
