@@ -58,6 +58,25 @@ test('every ready-made flow is valid, with and without a sheet', () => {
   for (const item of LIBRARY) for (const sheet of [null, { googleAccountId: 1, spreadsheetId: 's', sheetName: 't' }]) {
     const { errors, warnings } = validateWorkflow(build(item, { sheet }));
     assert.deepEqual([errors, warnings], [[], []], item.key);
-    for (const n of item.steps) for (const o of n.options || []) assert.ok(o.title.length <= 24, o.title);
+    for (const n of build(item).nodes.filter(x => x.type === 'choice')) for (const o of n.options || []) assert.ok(o.title.length <= 24, o.title);
   }
+});
+
+test('words match whole words only', () => {
+  const { hasAnyWord } = require('../src/engine/automationEngine');
+  assert.equal(hasAnyWord('Hi, I saw you on WhatsApp and I am happy', 'app, website'), false);
+  assert.equal(hasAnyWord('need an APP!', 'app, website'), true);
+  assert.equal(hasAnyWord('need digital-marketing', 'digital marketing'), true);
+  assert.equal(hasAnyWord('hello', ''), false);
+});
+
+test('new-customer flow: every option leads somewhere and only existing tags are used', () => {
+  const item = LIBRARY.find(i => i.key === 'new_customer');
+  const cfg = build(item, { tags: ['WEBSITE'] });
+  for (const n of cfg.nodes.filter(x => x.type === 'choice')) for (const h of [...n.options.map(o => `opt_${o.id}`), 'other']) {
+    assert.ok(cfg.edges.some(e => e.from === n.id && e.fromHandle === h), `${n.id} ${h}`);
+  }
+  const tags = cfg.nodes.flatMap(n => n.actions || []).filter(a => a.kind === 'Add Tag').map(a => a.value);
+  assert.deepEqual([...new Set(tags)], ['WEBSITE']);
+  assert.equal(cfg.nodes[0].runLimit, 'once');
 });

@@ -2,7 +2,7 @@ const { Router } = require('express');
 const pool = require('../db');
 const { decrypt } = require('../util/crypto');
 const { safeEqual, verifyMetaSignature } = require('../util/webhookSignature');
-const { evaluateTriggers, resumeAutomation } = require('../engine/automationEngine');
+const { evaluateTriggers, resumeAutomation, stopWaitingFlows } = require('../engine/automationEngine');
 const agentRouter = require('../services/agentRouter');
 const { markPending, MEDIA_TYPES } = require('../services/mediaDownloader');
 const { enqueueMediaDownload } = require('../queue/mediaQueue');
@@ -539,6 +539,12 @@ router.post('/webhook/whatsapp', async (req, res) => {
       for (const r of allRecords) {
         if (r.direction !== 'incoming' || ['status', 'reaction'].includes(r.message_type) || r.isDuplicate) continue;
         try { await require('../services/followUps').onInbound(r); } catch (e) { console.error('[webhook] follow-up check failed:', e.message); }
+      }
+
+      // Someone replied from the WhatsApp Business phone app: a waiting flow in that chat stops.
+      for (const r of allRecords) {
+        if (r.direction !== 'outgoing' || ['status', 'reaction'].includes(r.message_type) || r.isDuplicate) continue;
+        try { await stopWaitingFlows(r.wa_number, r.contact_number); } catch (e) { console.error('[webhook] stop flows failed:', e.message); }
       }
 
       // Track every message that came from a Meta ad (independent of automations).

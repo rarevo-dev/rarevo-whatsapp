@@ -300,7 +300,7 @@ async function executeSubflowNode(client, executionId, node, context, { logStep,
 // ── Choice (ask a question with options 1..10, branch on the answer) ──────
 function choiceOptions(node) {
   return (Array.isArray(node.options) ? node.options : [])
-    .map((o, i) => ({ id: String((o && o.id) || `o${i + 1}`), title: String((o && o.title) || '').trim() }))
+    .map((o, i) => ({ id: String((o && o.id) || `o${i + 1}`), title: String((o && o.title) || '').trim(), words: String((o && o.words) || '') }))
     .filter(o => o.title);
 }
 // Which option did the customer pick? Accepts a button/list tap (its title), the
@@ -314,6 +314,9 @@ function matchChoice(options, text) {
   if (exact) return exact;
   const num = nt.match(/^(?:option |no |number )?(\d{1,2})$/);
   if (num) return options[parseInt(num[1], 10) - 1] || null;
+  // Other words that mean the same option ("yeah" for Yes), only when they point to one option.
+  const alias = options.filter(o => (o.words || '').split(',').some(w => norm(w) && (` ${nt} `).includes(` ${norm(w)} `)));
+  if (alias.length === 1) return alias[0];
   const inside = options.filter(o => norm(o.title).length >= 3 && (` ${nt} `).includes(` ${norm(o.title)} `));
   return inside.length === 1 ? inside[0] : null;
 }
@@ -349,6 +352,9 @@ function resolveChoiceReply(node, context) {
     delete context.vars[triesKey];
     return { handle: `opt_${pick.id}`, pick, number: n };
   }
+  // Typed something of their own ("around 30000"): keep it and go on instead of asking again.
+  const typed = String(context.message_body || '').trim();
+  if (node.keepTyped && typed) { delete context.vars[triesKey]; return { handle: 'other', typed: typed.slice(0, 500) }; }
   const tries = parseInt(context.vars[triesKey] || '0', 10);
   if (node.askAgain !== false && tries < 2) { context.vars[triesKey] = String(tries + 1); return { handle: 'again' }; }
   delete context.vars[triesKey];

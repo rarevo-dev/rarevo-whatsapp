@@ -27,7 +27,7 @@ function remember(context, node, value, extra = {}) {
   context.vars = context.vars || {};
   const k = key(node.saveAs);
   if (k) context.vars[k] = extra.link || value;
-  const list = Array.isArray(context.vars.__answers) ? context.vars.__answers.filter(a => a.node !== node.id) : [];
+  const list = Array.isArray(context.vars.__answers) ? context.vars.__answers.filter(a => a.node !== node.id && (!k || a.key !== k)) : [];
   list.push({ node: node.id, key: k, label: String(node.label || node.saveAs || node.question || 'Answer').replace(/_/g, ' ').slice(0, 80), value, ...extra });
   context.vars.__answers = list.slice(-60);
 }

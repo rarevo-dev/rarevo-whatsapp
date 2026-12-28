@@ -12,7 +12,7 @@ const wrap = (fn) => async (req, res) => {
 };
 
 router.get('/automation-library', requireAction(['automations.view', 'automations.edit']), (req, res) => res.json({
-  items: LIBRARY.map(i => ({ key: i.key, name: i.name, group: i.group, description: i.description, keyword: i.keyword, columns: headers(i) })),
+  items: LIBRARY.map(i => ({ key: i.key, name: i.name, group: i.group, description: i.description, keyword: i.keyword || null, startsText: i.startsText || null, columns: headers(i) })),
 }));
 
 // Always a draft: the team checks the wording, then turns it on.
@@ -24,10 +24,11 @@ router.post('/automation-library', requireAction('automations.edit'), wrap(async
     const { rows } = await pool.query('SELECT 1 FROM coexistence.google_oauth_credentials WHERE id = $1', [parseInt(sheet.googleAccountId, 10) || 0]).catch(() => ({ rows: [] }));
     if (!rows[0] || !sheet.spreadsheetId || !sheet.sheetName) return res.status(400).json({ error: 'Choose the Google account, spreadsheet and tab' });
   }
-  const config = build(item, { keyword: String(keyword || '').trim().slice(0, 300), sheet });
+  const { rows: tags } = await pool.query('SELECT name FROM coexistence.tags');
+  const config = build(item, { keyword: String(keyword || '').trim().slice(0, 300), sheet, tags: tags.map(t => t.name) });
   const { rows } = await pool.query(
-    `INSERT INTO coexistence.chatbots (name, description, status, trigger_type, config) VALUES ($1,$2,'draft','keyword',$3) RETURNING *`,
-    [String(name || item.name).trim().slice(0, 200) || item.name, item.description, JSON.stringify(config)]);
+    `INSERT INTO coexistence.chatbots (name, description, status, trigger_type, config) VALUES ($1,$2,'draft',$4,$3) RETURNING *`,
+    [String(name || item.name).trim().slice(0, 200) || item.name, item.description, JSON.stringify(config), item.start || 'keyword']);
   await pool.query(`INSERT INTO coexistence.automation_versions (automation_id, version, config, note, saved_by) VALUES ($1,1,$2,'Created',(SELECT id FROM coexistence.forgecrm_users WHERE id = $3)) ON CONFLICT DO NOTHING`,
     [rows[0].id, JSON.stringify(config), req.user && req.user.id]);
   return res.status(201).json({ ...rows[0], validation: validateWorkflow(config, { automationId: rows[0].id }) });

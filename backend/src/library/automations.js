@@ -10,7 +10,15 @@ const save = (formName) => ({ type: 'save', title: 'Save answers', sub: `Keep in
 const lead = (source) => ({ type: 'action', title: 'Create lead', sub: 'Save as a lead', actions: [{ kind: 'Create Lead', value: source }] });
 const team = () => ({ type: 'handoff', title: 'Talk to Support', sub: 'First team member to accept gets the chat', assignMode: 'first_accept', assigned: [], priority: 'high' });
 
+const { buildNewCustomer, COLUMNS } = require('./newCustomer');
+
 const LIBRARY = [
+  {
+    key: 'new_customer', name: 'New customer: website and marketing', group: 'Sales', start: 'newContact',
+    description: 'New customers only. Finds website, marketing or both, then asks requirement and budget.',
+    startsText: 'Starts once, on the first message from a new customer. Old contacts, earlier chats and existing leads get nothing.',
+    columns: ['Date', 'Name', 'Phone', ...COLUMNS.map(c => c[0])], build: buildNewCustomer,
+  },
   {
     key: 'enquiry', name: 'New enquiry', group: 'Sales',
     description: 'Asks name, what they need, budget and date, then saves a lead.',
@@ -110,7 +118,8 @@ const LIBRARY = [
 ];
 
 /** Straight-line steps -> automation config. Each option of a choice leads to the next step. */
-function build(item, { keyword, sheet } = {}) {
+function build(item, { keyword, sheet, tags } = {}) {
+  if (item.build) return item.build({ sheet, tags });
   const steps = [trigger(keyword || item.keyword), ...item.steps.map(s => structuredClone(s))];
   if (sheet) {
     const vars = item.steps.filter(s => s.saveAs && s.saveAs !== 'full_name').map(s => `{{${s.saveAs}}}`);
@@ -132,6 +141,6 @@ function build(item, { keyword, sheet } = {}) {
   nodes.push({ id: helpId, x: 440, y: 420, ...team() });
   return { nodes, edges };
 }
-const headers = (item) => ['Date', 'Name', 'Phone', ...item.steps.filter(s => s.saveAs && s.saveAs !== 'full_name').map(s => s.label)];
+const headers = (item) => item.columns || ['Date', 'Name', 'Phone', ...item.steps.filter(s => s.saveAs && s.saveAs !== 'full_name').map(s => s.label)];
 
 module.exports = { LIBRARY, build, headers };

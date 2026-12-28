@@ -56,8 +56,8 @@ export function AutomationLibraryModal({ onClose, onCreate }) {
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState('');
   useEffect(() => { api.library.automations().then(d => setItems(d.items)).catch(e => { setItems([]); setErr(e.message); }); }, []);
-  const choose = (i) => { setSel(i); setName(i.name); setKeyword(i.keyword); };
-  const off = busy || !sel || !name.trim() || !keyword.trim() || (useSheet && !sheet);
+  const choose = (i) => { setSel(i); setName(i.name); setKeyword(i.keyword || ''); };
+  const off = busy || !sel || !name.trim() || (!sel.startsText && !keyword.trim()) || (useSheet && !sheet);
   const create = async () => {
     setBusy(true); setErr('');
     try { onCreate(await api.library.createAutomation({ key: sel.key, name, keyword, sheet: useSheet ? sheet : undefined })); } catch (e) { setErr(e.message); setBusy(false); }
@@ -76,7 +76,9 @@ export function AutomationLibraryModal({ onClose, onCreate }) {
       {sel && (
         <>
           <label style={label}>Name<input value={name} onChange={e => setName(e.target.value)} style={field} /></label>
-          <label style={label}>Starts when the message contains any of these words<input value={keyword} onChange={e => setKeyword(e.target.value)} style={field} /></label>
+          {sel.startsText
+            ? <p style={{ fontSize: 13, color: C.textSecondary, margin: '0 0 12px', lineHeight: 1.5 }}>{sel.startsText}</p>
+            : <label style={label}>Starts when the message contains any of these words<input value={keyword} onChange={e => setKeyword(e.target.value)} style={field} /></label>}
           <label style={{ display: 'flex', gap: 8, alignItems: 'center', fontSize: 13, color: C.text, marginBottom: 10 }}><input type="checkbox" checked={useSheet} onChange={e => { setUseSheet(e.target.checked); setSheet(null); }} /> Also add each answer to a Google Sheet</label>
           {useSheet && (
             <>

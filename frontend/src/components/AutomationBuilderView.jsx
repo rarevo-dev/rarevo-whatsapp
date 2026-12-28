@@ -706,6 +706,7 @@ const ACTION_KINDS = [
   { kind:"Subscribe Contact",  icon:IC.bcast,    valueType:"none",    emptyText:"Contact is subscribed" },
   { kind:"Unsubscribe Contact",icon:IC.bcast,    valueType:"none",    emptyText:"Contact is unsubscribed" },
   { kind:"Send Email",         icon:IC.mail,     valueType:"email",   emptyText:"Enter email address", placeholder:"name@domain.com" },
+  { kind:"Save Answer",        icon:IC.tpl, valueType:"text", emptyText:"Service = Website", placeholder:"Name = value, e.g. Service = Website" },
   { kind:"Create Lead",        icon:IC.user || IC.chart, valueType:"text", emptyText:"Lead source (e.g. WhatsApp)", placeholder:"Lead source, e.g. WhatsApp" },
   { kind:"Update Lead Status", icon:IC.chart,    valueType:"leadStatus", emptyText:"Choose a status" },
   { kind:"Start Sequence",     icon:IC.flow,     valueType:"sequence", emptyText:"Choose a follow-up sequence" },
@@ -740,10 +741,10 @@ const CONDITION_SOURCES = [
   { id:"time",   label:"Time" },
 ];
 // System fields the engine resolves directly.
-const WA_SYSTEM_FIELDS = ["name","phone","lead_score","last_message"];
+const WA_SYSTEM_FIELDS = ["name","phone","lead_score","last_message","everything_said"];
 const GENERAL_FIELDS = ["city","state","pincode","budget","timeline","bhk_type","lead_score","source","notes"];
 // Operator strings MUST match the engine's evaluateRule() switch exactly.
-const OPERATORS = ["equals","not equals","contains","not contains","starts with","ends with","is empty","is not empty","greater than","less than","has tag","not has tag","is true","is false"];
+const OPERATORS = ["equals","not equals","contains","not contains","has any word","starts with","ends with","is empty","is not empty","greater than","less than","has tag","not has tag","is true","is false"];
 // Starter conditions grounded in what THIS build actually evaluates: tags
 // (real JSONB on contacts), the inbound message, IST business hours, and the
 // saved contact name. Each is a one-click template the user can tweak.
@@ -764,7 +765,7 @@ const evalConditionField = (source, field, contact, messageBody = "") => {
   if (source === "custom" || source === "system") {
     if (field === "name") return (contact && contact.name) || "";
     if (field === "contact_number" || field === "phone") return (contact && contact.contact_number) || "";
-    if (/^(last[_ ]?message|message)$/i.test(field)) return messageBody || "";
+    if (/^(last[_ ]?message|message)$/i.test(field) || field === "everything_said") return messageBody || "";
     return cf[field] ?? "";
   }
   if (source === "tags") {
@@ -802,6 +803,10 @@ const evalConditionRule = (r, contact, messageBody = "") => {
     case "is not empty": return sf !== "";
     case "greater than": return Number(fv) > Number(cv);
     case "less than": return Number(fv) < Number(cv);
+    case "has any word": {
+      const norm = (s) => ` ${String(s ?? "").toLowerCase().replace(/[^\p{L}\p{M}\p{N}]+/gu, " ").trim()} `;
+      return String(cv).split(/[,\n]/).some(w => norm(w).trim() && norm(fv).includes(norm(w)));
+    }
     case "has tag": return sf !== "";
     case "not has tag": return sf === "";
     case "is true": return String(fv).toLowerCase() === "true" || fv === true;
@@ -1348,11 +1353,15 @@ const ChoicePanel = ({ node, onUpdateNode, footer }) => {
     <Field label="Save answer as (optional)" hint="The picked option is always available as {{choice}}. Give it a name to keep it too, e.g. interest → {{interest}}.">
       <Input value={node.saveAs || ""} onChange={e => set({ saveAs: e.target.value.replace(/[^a-zA-Z0-9_]/g, "_").toLowerCase() })} placeholder="interest" style={{ fontFamily:"'DM Mono'" }}/>
     </Field>
-    <Field label="Wrong answer">
+    <Field label="If the answer is not an option">
       <label style={{ display:"flex", gap:8, alignItems:"center", fontSize:12, color:C.text2 }}>
+        <input type="checkbox" checked={!!node.keepTyped} onChange={e => set({ keepTyped: e.target.checked })}/>
+        Accept a typed answer: save it and use the "Other" exit
+      </label>
+      {!node.keepTyped && <label style={{ display:"flex", gap:8, alignItems:"center", fontSize:12, color:C.text2, marginTop:8 }}>
         <input type="checkbox" checked={node.askAgain !== false} onChange={e => set({ askAgain: e.target.checked })}/>
         Ask again (up to 2 times), then use the "Other" exit
-      </label>
+      </label>}
     </Field>
     <Alert kind="info">The flow waits for the customer's answer (up to 24 hours), then follows the exit of the option they picked.</Alert>
     {footer}

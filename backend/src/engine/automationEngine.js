@@ -148,6 +148,11 @@ function getFieldValue(source, field, context) {
     if (field === 'name') return contact.name || '';
     if (field === 'contact_number' || field === 'phone') return contact.contact_number || context.contact_number || '';
     if (/^(last[_ ]?message|message)$/i.test(field)) return context.message_body || '';
+    // The customer's first message, their latest one and every answer so far.
+    if (field === 'everything_said') {
+      const v = context.vars || {};
+      return [v.__first_message, context.message_body, ...((v.__answers || []).map(a => a.value))].filter(Boolean).join(' \n ');
+    }
     // Everything else (incl. lead_score) lives in the custom_fields JSONB, keyed by name;
     // values saved by API / AI steps are available too.
     return cf[field] ?? (context.vars && context.vars[String(field).toLowerCase()]) ?? '';
@@ -175,6 +180,13 @@ function getFieldValue(source, field, context) {
   return '';
 }
 
+/** Whole words or phrases only, separated by commas: "app" is not found inside "WhatsApp" or "happy". */
+function hasAnyWord(text, words) {
+  const norm = (s) => ` ${String(s ?? '').toLowerCase().replace(/[^\p{L}\p{M}\p{N}]+/gu, ' ').trim()} `;
+  const t = norm(text);
+  return String(words || '').split(/[,\n]/).some(w => norm(w).trim() && t.includes(norm(w)));
+}
+
 function evaluateRule(rule, context) {
   const { source, field, op, value } = rule;
   const fieldValue = getFieldValue(source, field, context);
@@ -193,6 +205,7 @@ function evaluateRule(rule, context) {
     case 'is not empty': return strField !== '';
     case 'greater than': return Number(fieldValue) > Number(compareValue);
     case 'less than': return Number(fieldValue) < Number(compareValue);
+    case 'has any word': return hasAnyWord(fieldValue, compareValue);
     case 'has tag': return strField !== '';
     case 'not has tag': return strField === '';
     case 'is true': return String(fieldValue).toLowerCase() === 'true' || fieldValue === true;
@@ -839,6 +852,15 @@ async function executeActionNode(client, executionId, node, context) {
         if (r.status === 'error') stepStatus = 'error';
         continue;
       }
+      if (a.kind === 'Save Answer') {
+        // "Name = value": kept like an answer the customer gave ({{name}}, Applications page, sheet).
+        const raw = String(a.value || ''); const ix = raw.indexOf('=');
+        const label = (ix >= 0 ? raw.slice(0, ix) : '').trim(); const value = resolveVariables(raw.slice(ix + 1).trim(), context);
+        if (!label || !value) { results.push({ ...base, status: 'error', error: 'Write it as Name = value' }); stepStatus = 'error'; continue; }
+        F.remember(context, { id: `${node.id}:${label}`, saveAs: label, label }, value);
+        results.push({ ...base, status: 'applied', note: `${label}: ${value}` });
+        continue;
+      }
       if (a.kind === 'Send Email') {
         // Real e-mail through SMTP. The address may use variables, e.g. {{email}}; several can be comma-separated.
         const { sendMail, EMAIL_RE } = require('../util/mailer');
@@ -1063,6 +1085,8 @@ async function executeAutomation(client, automation, context, opts = {}) {
   const nodes = config.nodes || [];
   const edges = config.edges || [];
 
+  context.vars = { ...(context.vars || {}) };
+  if (context.vars.__first_message === undefined) context.vars.__first_message = (context.trigger_data && context.trigger_data.message_body) || context.message_body || '';
   if (nodes.length === 0) {
     console.log(`[engine] Automation ${automation.id} has no nodes`);
     return null;
@@ -1285,13 +1309,13 @@ async function resumeAutomation(client, executionId, record) {
     const r = X.resolveChoiceReply(pausedNode, context);
     if (r.handle === 'again') startNodeId = pausedNode.id; // ask the same question again
     else {
-      if (r.pick && pausedNode.saveAs) F.remember(context, pausedNode, r.pick.title);
+      if ((r.pick || r.typed) && pausedNode.saveAs) F.remember(context, pausedNode, r.pick ? r.pick.title : r.typed);
       const ex = edges.find(e => e.from === pausedNode.id && e.fromHandle === r.handle);
       startNodeId = ex ? ex.to : null;
     }
     try {
       await logStep(client, executionId, { ...pausedNode, title: `${pausedNode.title || 'Choice'} — answer` },
-        { reply: context.message_body }, r.pick ? { picked: r.pick.title, number: r.number } : { picked: null, next: r.handle === 'again' ? 'asked again' : 'other answer' }, 'success');
+        { reply: context.message_body }, r.pick ? { picked: r.pick.title, number: r.number } : { picked: null, next: r.handle === 'again' ? 'asked again' : r.typed ? 'typed answer kept' : 'other answer' }, 'success');
     } catch (e) { /* log only */ }
   }
   // An Ask block: check the answer, then go on, ask again, or take the "Other" exit.
@@ -1426,6 +1450,34 @@ async function retryExecution(executionId) {
 
 // ─── Trigger Evaluation ──────────────────────────────────────────────
 
+/**
+ * New = this is the first message in the chat (from either side) AND the person was not already
+ * known: no contact saved, imported or written to earlier, and no earlier lead with this phone.
+ * The few minutes of slack cover the contact and lead rows Rarevo makes for this very message.
+ */
+async function isNewCustomer(client, record) {
+  const { rows } = await client.query(
+    `WITH cur AS (SELECT id, timestamp, created_at FROM coexistence.chat_history WHERE message_id = $3)
+     SELECT EXISTS (SELECT 1 FROM cur) AS stored,
+       EXISTS (SELECT 1 FROM coexistence.chat_history h, cur WHERE h.wa_number = $1 AND h.contact_number = $2 AND h.id <> cur.id
+                AND (h.timestamp, h.id) < (cur.timestamp, cur.id)) AS earlier_chat,
+       EXISTS (SELECT 1 FROM coexistence.contacts c, cur WHERE c.contact_number = $2 AND c.created_at < cur.created_at - INTERVAL '3 minutes') AS known_contact,
+       EXISTS (SELECT 1 FROM coexistence.leads l, cur WHERE RIGHT(regexp_replace(COALESCE(l.phone, ''), '\\D', '', 'g'), 10) = RIGHT($2, 10)
+                AND l.created_at < cur.created_at - INTERVAL '3 minutes') AS known_lead`,
+    [record.wa_number, record.contact_number, record.message_id]);
+  const r = rows[0];
+  return r.stored && !r.earlier_chat && !r.known_contact && !r.known_lead;
+}
+
+/** A person from the team wrote in the chat: a flow waiting for this customer's answer stops, so nobody talks over them. */
+async function stopWaitingFlows(waNumber, contactNumber) {
+  const { rowCount } = await pool.query(
+    `UPDATE coexistence.automation_executions
+        SET status = 'cancelled', awaiting_node_id = NULL, pause_kind = NULL, resume_at = NULL, completed_at = NOW(), error_message = 'Stopped: a team member replied'
+      WHERE wa_number = $1 AND contact_number = $2 AND status = 'paused'`, [waNumber, contactNumber]);
+  return rowCount;
+}
+
 async function evaluateTriggers(messageRecord) {
   const client = await pool.connect();
   const executions = [];
@@ -1497,13 +1549,7 @@ async function evaluateTriggers(messageRecord) {
     let firstEver = null;
     const isFirstEver = async () => {
       if (firstEver !== null) return firstEver;
-      try {
-        const { rows } = await client.query(
-          `SELECT COUNT(*)::int AS n FROM coexistence.chat_history
-            WHERE wa_number = $1 AND contact_number = $2 AND direction = 'incoming'`,
-          [messageRecord.wa_number, messageRecord.contact_number]);
-        firstEver = rows[0].n <= 1; // the current message is already stored
-      } catch (e) { firstEver = false; }
+      try { firstEver = await isNewCustomer(client, messageRecord); } catch (e) { console.error('[engine] new-customer check failed (treated as old):', e.message); firstEver = false; }
       return firstEver;
     };
     const inAnotherFlow = async () => {
@@ -1642,6 +1688,9 @@ async function evaluateTriggers(messageRecord) {
 
 module.exports = {
   audienceAllows,
+  stopWaitingFlows,
+  isNewCustomer,
+  hasAnyWord,
   resumeDueDelays,
   executeActionNode,
   retryExecution,

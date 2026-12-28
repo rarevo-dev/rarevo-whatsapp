@@ -8,7 +8,7 @@ const state = { automations: [], incomingCount: 1, priorRuns: 0, todayRuns: 0, e
 const fakeClient = {
   async query(sql, params) {
     if (/FROM coexistence\.chatbots/.test(sql)) return { rows: state.automations };
-    if (/COUNT\(\*\)::int AS n FROM coexistence\.chat_history/.test(sql)) return { rows: [{ n: state.incomingCount }] };
+    if (/AS earlier_chat/.test(sql)) return { rows: [{ stored: true, earlier_chat: state.incomingCount > 1, known_contact: !!state.known, known_lead: false }] };
     if (/created_at >= date_trunc/.test(sql)) return { rows: [{ n: state.todayRuns }] };
     if (/WHERE automation_id = \$1 AND contact_number = \$2/.test(sql)) return { rows: state.priorRuns ? [{ x: 1 }] : [] };
     if (/INSERT INTO coexistence\.automation_executions/.test(sql)) { state.executed.push(params[0]); return { rows: [{ id: state.executed.length, automation_id: params[0] }] }; }
@@ -54,6 +54,13 @@ test('new contact welcome fires only on first message, then keyword', async () =
   reset(state.automations, { incomingCount: 3 });
   await engine.evaluateTriggers(msg('hi'));
   assert.deepStrictEqual(state.executed, [2]);
+});
+
+test('a contact known before this message is not new, even on their first message', async () => {
+  reset([bot(1, { triggerKind: 'newContact' })], { incomingCount: 1, known: true });
+  await engine.evaluateTriggers(msg('hi'));
+  state.known = false;
+  assert.deepStrictEqual(state.executed, []);
 });
 
 test('status receipts never trigger', async () => {
