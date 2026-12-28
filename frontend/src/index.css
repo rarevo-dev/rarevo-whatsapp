@@ -10,6 +10,10 @@ html, body, #root {
   overflow: hidden;
 }
 
+/* iPhone home-screen app: keep clear of the home bar and the notch, and follow the real screen height. */
+@supports (height: 100dvh) { html, body { height: 100dvh; } }
+#root { padding: 0 env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left); }
+
 /* App-wide scale (APP_ZOOM in constants.js sets --app-zoom). #root is drawn larger and
    scaled down so the layout fills the window exactly. */
 :root { --app-zoom: 0.8; }
@@ -120,6 +124,8 @@ div:has(> table) { overflow-x: auto !important; }
 
 /* Phones (same width as PHONE_QUERY in constants.js) */
 @media (max-width: 760px) {
+  /* iPhones zoom the whole page when a text box smaller than 16px is tapped. */
+  input:not([type="checkbox"]):not([type="radio"]), select, textarea, [contenteditable="true"] { font-size: 16px !important; }
   .rv-logo { display: none !important; }
   .rv-phone-hide { display: none !important; }
   div:has(> table) > table { min-width: 640px; }

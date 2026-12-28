@@ -2,6 +2,7 @@ import './tenant.js'; // must load first: patches fetch/EventSource with the cur
 import React from 'react';
 import ReactDOM from 'react-dom/client';
 import App from './App.jsx';
+import UpdateBar from './components/UpdateBar.jsx';
 import InviteAcceptPage from './pages/InviteAcceptPage.jsx';
 import './index.css';
 
@@ -17,5 +18,6 @@ const root = invite
 ReactDOM.createRoot(document.getElementById('root')).render(
   <React.StrictMode>
     {root}
+    <UpdateBar />
   </React.StrictMode>
 );
