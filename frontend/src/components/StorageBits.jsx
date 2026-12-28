@@ -24,12 +24,12 @@ export function StorageBar({ s, compact = false, onManage }) {
   const pct = Math.min(100, Number(s.pct) || 0);
   return (
     <div style={{ fontFamily: FONT }}>
-      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'baseline', fontSize: compact ? 11.5 : 12.5, color: C.textSecondary, marginBottom: 4, gap: 8 }}>
+      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'baseline', fontSize: compact ? 13 : 12.5, color: C.textSecondary, marginBottom: 4, gap: 8 }}>
         <span><b style={{ color: C.text }}>{fmtBytes(s.usedBytes)}</b> of {fmtBytes(s.limitBytes)}</span>
         <span style={{ display: 'flex', gap: 6, alignItems: 'center' }}>
           {s.level !== 'ok' && <span style={{ fontSize: 10.5, fontWeight: 700, padding: '1px 6px', borderRadius: 6, background: lv.bg, color: lv.fg }}>{lv.label}</span>}
           <b style={{ color: s.level === 'ok' ? C.textSecondary : lv.fg }}>{Number(s.pct).toFixed(1)}%</b>
-          {onManage && <button onClick={onManage} style={{ border: `1px solid ${C.border}`, background: 'transparent', borderRadius: 6, fontSize: 11, padding: '1px 7px', cursor: 'pointer', color: C.textSecondary, fontFamily: FONT }}>Manage</button>}
+          {onManage && <button onClick={onManage} style={{ border: `1px solid ${C.border}`, background: 'transparent', borderRadius: 6, fontSize: 13, padding: '2px 8px', cursor: 'pointer', color: C.textSecondary, fontFamily: FONT }}>Manage</button>}
         </span>
       </div>
       <div role="progressbar" aria-valuenow={pct} aria-valuemin={0} aria-valuemax={100} title={`${fmtBytes(s.usedBytes)} used · ${fmtBytes(s.remainingBytes)} free`}

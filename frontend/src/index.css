@@ -114,3 +114,6 @@ tbody tr:hover > td { background-color: var(--c-hover); }
 .rv-card:hover { box-shadow: 0 6px 18px rgba(0,0,0,.07) !important; }
 .rv-nav:not(.rv-nav-active):hover { background: #F2F1EC !important; color: #111 !important; }
 .rv-menuitem:hover { background: #F6F6F3 !important; }
+
+/* Phones: keep the logo mark only, so the business switcher fits. */
+@media (max-width: 700px) { .rv-logo > div { display: none; } .rv-logo { min-width: 0 !important; } }

@@ -121,19 +121,18 @@ export default function Topbar({ user, onLogout, onNavigate, business, onSelectB
       {/* Logo area — aligns with sidebar */}
       <button
         onClick={() => onNavigate('businesses')}
+        className="rv-logo"
+        aria-label="Rarevo WhatsApp, all businesses"
         style={{
-          width: 224,
+          minWidth: 224,
           flexShrink: 0,
           display: 'flex',
           alignItems: 'center',
-          paddingLeft: 15,
+          padding: '0 6px 0 15px',
           gap: 8,
-          borderRight: `1px solid ${C.headerBorder}`,
           height: '100%',
           background: 'transparent',
           border: 'none',
-          borderRightWidth: 1,
-          borderRightStyle: 'solid',
           cursor: 'pointer',
           textAlign: 'left',
         }}
@@ -153,7 +152,7 @@ export default function Topbar({ user, onLogout, onNavigate, business, onSelectB
             gap: 6,
           }}>
             RAREVO
-            <span style={{
+            <span className="rv-logo-word" style={{
               background: C.primary,
               color: '#fff',
               padding: '2px 7px',

@@ -1,6 +1,6 @@
 import { useState, useEffect, useMemo, useRef, useCallback } from 'react';
 import {
-  Plus, Search, MoreVertical, Building2, MessageCircle, Users, Zap, KanbanSquare,
+  Plus, Search, MoreVertical, Zap,
   Phone, X, Check, ExternalLink, Pause, Play, Archive, Pencil, Link2,
   UserCog, History, Copy, AlertTriangle, ChevronRight, ChevronLeft, Loader2, Sparkles, Activity, Trash2, RotateCcw, HardDrive, BarChart3,
 } from 'lucide-react';
@@ -712,6 +712,8 @@ function CrmModal({ biz, onClose, onChanged }) {
 
 function CardMenu({ items, onClose }) {
   const ref = useRef(null);
+  // Near the bottom of the page, scroll so the whole menu can be seen.
+  useEffect(() => { ref.current?.scrollIntoView?.({ block: 'nearest' }); }, []);
   useEffect(() => {
     const h = (e) => { if (ref.current && !ref.current.contains(e.target)) onClose(); };
     document.addEventListener('mousedown', h);
@@ -719,7 +721,7 @@ function CardMenu({ items, onClose }) {
   }, [onClose]);
   return (
     <div ref={ref} style={{
-      position: 'absolute', top: 38, right: 10, zIndex: 20, width: 214, background: C.cardBg, borderRadius: 6,
+      position: 'absolute', top: 44, right: 0, zIndex: 20, width: 214, background: C.cardBg, borderRadius: 6,
       border: `1px solid ${C.border}`, boxShadow: C.shadowMd, padding: 5, fontFamily: FONT,
     }}>
       {items.filter(Boolean).map((it, i) => it.divider
@@ -771,12 +773,16 @@ function BusinessCard({ b, isAdmin, onOpen, onAction, storage }) {
     finally { setChecking(false); onAction('reload', b); }
   };
   const canManage = isAdmin || b.myRole === 'business_manager';
-  const Stat = ({ Icon, value, label }) => (
-    <div style={{ flex: 1, textAlign: 'center' }}>
-      <div style={{ fontSize: 16, fontWeight: 800, color: C.text, letterSpacing: '-.01em' }}>{value}</div>
-      <div style={{ fontSize: 10.5, color: C.textMuted, display: 'flex', gap: 3, justifyContent: 'center', alignItems: 'center' }}><Icon size={10} />{label}</div>
+  const Stat = ({ value, label, warn }) => (
+    <div style={{ minWidth: 0 }}>
+      <dd style={{ margin: 0, fontSize: 18, fontWeight: 700, color: C.text, fontVariantNumeric: 'tabular-nums' }}>{value}</dd>
+      <dt style={{ fontSize: 13, color: warn ? '#B45309' : C.textSecondary }}>{label}</dt>
     </div>
   );
+  const { automationsActive: on, automationsTotal: total } = b.stats;
+  const lim = b.dailyMessageLimit; const used = b.stats.sentToday || 0;
+  const pct = lim ? Math.min(100, Math.round((used / lim) * 100)) : 0;
+  const hot = !!lim && used >= lim;
   const items = [
     { label: 'Open workspace', Icon: ExternalLink, onClick: () => onOpen(b.id, 'home') },
     { divider: true },
@@ -795,84 +801,86 @@ function BusinessCard({ b, isAdmin, onOpen, onAction, storage }) {
     isAdmin && { label: 'Delete permanently', Icon: Trash2, danger: true, onClick: () => onAction('deletePermanent', b) },
   ];
   return (
-    <div className="rv-card" style={{
-      position: 'relative', background: C.cardBg, border: `1px solid ${C.border}`, borderRadius: 12, padding: 18,
-      boxShadow: C.shadowSm, display: 'flex', flexDirection: 'column', gap: 12, fontFamily: FONT, opacity: b.status === 'paused' ? 0.82 : 1,
-    }}>
-      <button aria-label="More actions" onClick={() => setMenu(m => !m)} style={{
-        position: 'absolute', top: 10, right: 10, width: 30, height: 30, borderRadius: 6, border: 'none', background: menu ? C.hover : 'transparent', cursor: 'pointer',
-        display: 'flex', alignItems: 'center', justifyContent: 'center', color: C.textSecondary,
-      }}><MoreVertical size={17} /></button>
-      {menu && <CardMenu items={items} onClose={() => setMenu(false)} />}
-
-      <div style={{ display: 'flex', gap: 12, alignItems: 'center', paddingRight: 28 }}>
-        <Avatar b={b} />
+    <article className="rv-biz" style={{ background: C.cardBg, border: `1px solid ${C.border}`, opacity: b.status === 'paused' ? 0.82 : 1 }}>
+      <div className="rv-biz-name">
+        <Avatar b={b} size={48} />
         <div style={{ minWidth: 0 }}>
-          <div style={{ fontSize: 15, fontWeight: 800, color: C.text, letterSpacing: '-.01em', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{b.name}</div>
-          <div style={{ display: 'flex', gap: 6, alignItems: 'center', marginTop: 3 }}>
-            <span style={{ fontSize: 11, fontWeight: 700, background: st.bg, color: st.fg, padding: '2px 8px', borderRadius: 6 }}>{st.label}</span>
-            {b.industry && <span style={{ fontSize: 11.5, color: C.textMuted }}>{b.industry}</span>}
+          <h2 style={{ margin: 0, fontSize: 17, fontWeight: 700, color: C.text, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{b.name}</h2>
+          <div style={{ display: 'flex', gap: 8, alignItems: 'center', flexWrap: 'wrap', marginTop: 4, fontSize: 13, color: C.textSecondary }}>
+            <span style={{ fontWeight: 700, background: st.bg, color: st.fg, padding: '1px 8px', borderRadius: 6 }}>{st.label}</span>
+            {b.industry && <span>{b.industry}</span>}
+            <span>{b.stats.lastActivity ? `Last activity ${relativeTime(b.stats.lastActivity)}` : 'No activity yet'}</span>
           </div>
         </div>
       </div>
 
       {main ? (
-        <div style={{ display: 'flex', alignItems: 'center', gap: 8, background: C.surfaceAlt, borderRadius: 6, padding: '8px 10px', fontSize: 12.5 }}>
-          <Phone size={13} color={C.textSecondary} />
-          <b style={{ flex: 1 }}>{main.displayPhoneNumber ? `+${main.displayPhoneNumber}` : main.displayName}{b.accounts.length > 1 ? ` (+${b.accounts.length - 1})` : ''}</b>
-          <span title={main.lastErrorMessage || health.label} style={{ display: 'flex', alignItems: 'center', gap: 5, color: C.textSecondary, fontSize: 11.5 }}>
-            <span style={{ width: 8, height: 8, borderRadius: 6, background: health.color }} />{checking ? 'Checking…' : health.label}
-          </span>
-          {main.healthStatus !== 'healthy' && (
-            <button onClick={checkNow} disabled={checking} title="Ask Meta now whether this number works"
-              style={{ ...btn('ghost', { height: 24, padding: '0 8px', fontSize: 11 }) }}>Check now</button>
-          )}
+        <div>
+          <div style={{ fontSize: 15, fontWeight: 700, color: C.text }}>{main.displayPhoneNumber ? `+${main.displayPhoneNumber}` : main.displayName}{b.accounts.length > 1 ? ` (+${b.accounts.length - 1})` : ''}</div>
+          <div title={main.lastErrorMessage || undefined} style={{ display: 'flex', alignItems: 'center', gap: 6, marginTop: 4, fontSize: 13, color: C.textSecondary }}>
+            <span style={{ width: 8, height: 8, borderRadius: '50%', background: health.color }} />{checking ? 'Checking…' : health.label}
+            {main.healthStatus !== 'healthy' && <button onClick={checkNow} disabled={checking} style={btn('ghost', { height: 28, padding: '0 9px', fontSize: 13, marginLeft: 6 })}>Check now</button>}
+          </div>
         </div>
       ) : (
-        <div style={{ display: 'flex', alignItems: 'center', gap: 8, background: '#FFFBEB', borderRadius: 6, padding: '8px 10px', fontSize: 12.5, color: '#92400E' }}>
-          <AlertTriangle size={13} /><span style={{ flex: 1 }}>WhatsApp not connected</span>
-          {isAdmin && <button onClick={() => onAction('whatsapp', b)} style={{ ...btn('ghost', { height: 26, padding: '0 9px', fontSize: 11.5 }) }}>Connect</button>}
+        <div style={{ fontSize: 14, color: '#92400E' }}>
+          <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}><AlertTriangle size={14} /> WhatsApp not connected</div>
+          {isAdmin && <button onClick={() => onAction('whatsapp', b)} style={btn('ghost', { height: 30, padding: '0 10px', fontSize: 13, marginTop: 6 })}>Connect</button>}
         </div>
       )}
 
-      <div style={{ display: 'flex', borderTop: `1px solid ${C.border}`, borderBottom: `1px solid ${C.border}`, padding: '10px 0' }}>
-        <Stat Icon={Users} value={fmt(b.stats.contacts)} label="Contacts" />
-        <Stat Icon={MessageCircle} value={fmt(b.stats.messages7d)} label="Msgs 7d" />
-        <Stat Icon={Zap} value={`${b.stats.automationsActive}/${b.stats.automationsTotal}`} label="Automations" />
-        <Stat Icon={KanbanSquare} value={fmt(b.stats.openDeals)} label="Open deals" />
+      <dl className="rv-biz-stats">
+        <Stat value={fmt(b.stats.contacts)} label="Contacts" />
+        <Stat value={fmt(b.stats.messages7d)} label="Messages, 7 days" />
+        <Stat value={`${fmt(on)} of ${fmt(total)}`} label={total > 0 && !on ? 'Automations, all off' : 'Automations on'} warn={total > 0 && !on} />
+        <Stat value={fmt(b.stats.openDeals)} label="Open deals" />
+      </dl>
+
+      <div style={{ fontSize: 13, color: C.textSecondary, minWidth: 0 }}>
+        <div style={{ display: 'flex', justifyContent: 'space-between', gap: 8, marginBottom: lim ? 4 : 10, color: hot ? '#B91C1C' : undefined }}>
+          <span>Sent today</span><b style={{ color: hot ? '#B91C1C' : C.text }}>{fmt(used)}{lim ? ` of ${fmt(lim)}${hot ? ', limit reached' : ''}` : ''}</b>
+        </div>
+        {lim && <div role="progressbar" aria-label="Messages sent today" aria-valuenow={pct} aria-valuemin={0} aria-valuemax={100} style={{ height: 6, background: C.hover, borderRadius: 6, overflow: 'hidden', marginBottom: 10 }}>
+          <div style={{ width: `${pct}%`, height: '100%', background: hot ? '#DC2626' : pct >= 80 ? '#D97706' : '#16A34A' }} />
+        </div>}
+        {storage && <><div style={{ marginBottom: 2 }}>Storage</div><StorageBar s={storage} compact onManage={isAdmin ? () => onAction('storage', b) : undefined} /></>}
       </div>
 
-      {(() => {
-        const lim = b.dailyMessageLimit; const used = b.stats.sentToday || 0;
-        const pct = lim ? Math.min(100, Math.round((used / lim) * 100)) : 0;
-        const hot = lim && used >= lim; const warn = lim && pct >= 80;
-        return (
-          <div style={{ marginBottom: 10 }}>
-            <div style={{ display: 'flex', fontSize: 11.5, color: hot ? '#B91C1C' : C.textSecondary, fontWeight: 600, marginBottom: 4 }}>
-              <span style={{ flex: 1 }}>Sent today</span>
-              <span>{fmt(used)}{lim ? ` / ${fmt(lim)}` : ' · no limit'}{hot ? ' · LIMIT REACHED' : ''}</span>
-            </div>
-            {lim && <div style={{ height: 5, background: C.hover, borderRadius: 6, overflow: 'hidden' }}>
-              <div style={{ width: `${pct}%`, height: '100%', background: hot ? '#DC2626' : warn ? '#D97706' : '#16A34A' }} />
-            </div>}
-          </div>
-        );
-      })()}
-      {storage && (
-        <div style={{ marginBottom: 6 }} title="Storage used by this business">
-          <div style={{ fontSize: 11.5, color: C.textSecondary, fontWeight: 600, marginBottom: 3, display: 'flex', alignItems: 'center', gap: 4 }}><HardDrive size={11} /> Storage</div>
-          <StorageBar s={storage} compact onManage={isAdmin ? () => onAction('storage', b) : undefined} />
+      <div className="rv-biz-actions">
+        <button style={btn('ghost', { height: 38, padding: '0 13px', fontSize: 14 })} onClick={() => onAction('crm', b)}><Link2 size={15} /> {b.crmConnected ? 'CRM connected' : 'Connect CRM'}</button>
+        <button style={btn('primary', { height: 38, padding: '0 16px', fontSize: 14 })} onClick={() => onOpen(b.id, 'home')}>Open <ChevronRight size={15} /></button>
+        <div style={{ position: 'relative' }}>
+          <button aria-label={`More actions for ${b.name}`} aria-expanded={menu} onClick={() => setMenu(m => !m)} style={btn('ghost', { height: 38, width: 38, padding: 0, justifyContent: 'center' })}><MoreVertical size={17} /></button>
+          {menu && <CardMenu items={items} onClose={() => setMenu(false)} />}
         </div>
-      )}
-      <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-        <div style={{ flex: 1, fontSize: 11.5, color: C.textMuted }}>{b.stats.lastActivity ? `Last activity ${relativeTime(b.stats.lastActivity)}` : 'No activity yet'}</div>
-        <button style={btn('ghost', { height: 32, padding: '0 11px', fontSize: 12.5 })} onClick={() => onAction('crm', b)}><Link2 size={13} /> {b.crmConnected ? 'CRM ✓' : 'CRM'}</button>
-        <button style={btn('primary', { height: 32, padding: '0 12px', fontSize: 12.5 })} onClick={() => onOpen(b.id, 'home')}>Open <ChevronRight size={14} /></button>
       </div>
-    </div>
+    </article>
   );
 }
 
+// Container queries, because the app is drawn at its own scale (APP_ZOOM), so screen-size queries do not match.
+const PAGE_CSS = `
+.rv-bizpage { container-type: inline-size; }
+.rv-biz { display: grid; gap: 16px 28px; align-items: center; padding: 18px 20px; border-radius: 10px;
+  grid-template-columns: minmax(250px, 1.2fr) minmax(170px, .7fr) minmax(430px, 1.6fr) minmax(210px, .9fr) auto; }
+.rv-biz-name { display: flex; gap: 14px; align-items: center; min-width: 0; }
+.rv-biz-stats { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; margin: 0; }
+.rv-biz-actions { display: flex; gap: 8px; justify-content: flex-end; }
+.rv-tiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 12px; margin-bottom: 12px; }
+@container (max-width: 1500px) {
+  .rv-biz { grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr) auto; }
+  .rv-biz-actions { grid-column: 3; grid-row: 1; }
+  .rv-biz-stats { grid-column: 1; }
+  .rv-biz-stats + div { grid-column: 2 / -1; }
+}
+@container (max-width: 860px) {
+  .rv-biz { grid-template-columns: minmax(0, 1fr); }
+  .rv-biz > * { grid-column: 1 !important; grid-row: auto !important; }
+  .rv-biz-stats { grid-template-columns: repeat(2, 1fr); }
+  .rv-biz-actions { justify-content: flex-start; flex-wrap: wrap; }
+  .rv-tiles { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+`;
 
 /* ───────────────────────── bulk import ───────────────────────── */
 
@@ -1025,37 +1033,39 @@ export default function BusinessesPage({ user, onOpenBusiness, onNavigate }) {
   };
   const close = () => setModal(null);
   const Stat = ({ label, value, sub, warn }) => (
-    <div style={{ flex: 1, minWidth: 150, background: C.cardBg, border: `1px solid ${warn ? '#FCA5A5' : C.border}`, borderRadius: 6, padding: '12px 15px' }}>
-      <div style={{ fontSize: 11.5, color: C.textSecondary, fontWeight: 600 }}>{label}</div>
-      <div style={{ fontSize: 24, fontWeight: 800, letterSpacing: '-.02em', color: warn ? '#B91C1C' : C.text }}>{value}</div>
-      {sub && <div style={{ fontSize: 11, color: C.textMuted }}>{sub}</div>}
+    <div style={{ minWidth: 0, background: C.cardBg, border: `1px solid ${warn ? '#FCA5A5' : C.border}`, borderRadius: 10, padding: '14px 16px' }}>
+      <div style={{ fontSize: 13, color: C.textSecondary }}>{label}</div>
+      <div style={{ fontSize: 26, fontWeight: 700, color: warn ? '#B91C1C' : C.text, margin: '2px 0' }}>{value}</div>
+      {sub && <div style={{ fontSize: 13, color: C.textSecondary }}>{sub}</div>}
     </div>
   );
+  const nav = btn('ghost', { height: 40, padding: '0 14px', fontSize: 14 });
 
   return (
-    <div style={{ padding: '26px 30px 40px', fontFamily: FONT, maxWidth: 1400, width: '100%', boxSizing: 'border-box' }}>
+    <div className="rv-bizpage" style={{ padding: '26px 30px 40px', fontFamily: FONT, maxWidth: 2200, margin: '0 auto', width: '100%', boxSizing: 'border-box' }}>
+      <style>{PAGE_CSS}</style>
       <div style={{ display: 'flex', alignItems: 'center', gap: 14, flexWrap: 'wrap', marginBottom: 18 }}>
         <div style={{ flex: 1, minWidth: 220 }}>
-          <div style={{ fontSize: 24, fontWeight: 800, letterSpacing: '-.02em', color: C.text, display: 'flex', alignItems: 'center', gap: 10 }}><Building2 size={24} /> Businesses</div>
-          <div style={{ fontSize: 13, color: C.textSecondary, marginTop: 3 }}>Every client you run on Rarevo — each with its own WhatsApp number, automations and a view-only CRM link.</div>
+          <h1 style={{ margin: 0, fontSize: 26, fontWeight: 700, color: C.text }}>Businesses</h1>
+          <div style={{ fontSize: 14, color: C.textSecondary, marginTop: 3 }}>WhatsApp number, automations and CRM link for each client.</div>
         </div>
-        {onNavigate && <button style={btn('ghost', { height: 40, padding: '0 16px', fontSize: 13.5 })} onClick={() => onNavigate('health')}><Activity size={15} /> Health &amp; Errors</button>}
-        {isAdmin && onNavigate && <button style={btn('ghost', { height: 40, padding: '0 16px', fontSize: 13.5 })} onClick={() => onNavigate('storage')}><HardDrive size={15} /> Storage</button>}
-        {isAdmin && onNavigate && <button style={btn('ghost', { height: 40, padding: '0 16px', fontSize: 13.5 })} onClick={() => onNavigate('platform-reports')}><BarChart3 size={15} /> Reports</button>}
-        {isAdmin && onNavigate && <button style={btn('ghost', { height: 40, padding: '0 16px', fontSize: 13.5 })} onClick={() => onNavigate('team')}><UserCog size={15} /> Team</button>}
-        {isAdmin && <button style={btn('ghost', { height: 40, padding: '0 16px', fontSize: 13.5 })} onClick={() => setModal({ type: 'import' })}>Import CSV</button>}
-        {isAdmin && <button style={btn('primary', { height: 40, padding: '0 18px', fontSize: 14 })} onClick={() => setModal({ type: 'add', k: Date.now() })}><Plus size={16} /> Add Business</button>}
+        {onNavigate && <button style={nav} onClick={() => onNavigate('health')}><Activity size={15} /> Health and errors</button>}
+        {isAdmin && onNavigate && <button style={nav} onClick={() => onNavigate('storage')}><HardDrive size={15} /> Storage</button>}
+        {isAdmin && onNavigate && <button style={nav} onClick={() => onNavigate('platform-reports')}><BarChart3 size={15} /> Reports</button>}
+        {isAdmin && onNavigate && <button style={nav} onClick={() => onNavigate('team')}><UserCog size={15} /> Team</button>}
+        {isAdmin && <button style={nav} onClick={() => setModal({ type: 'import' })}>Import CSV</button>}
+        {isAdmin && <button style={btn('primary', { height: 40, padding: '0 18px', fontSize: 14 })} onClick={() => setModal({ type: 'add', k: Date.now() })}><Plus size={16} /> Add business</button>}
       </div>
 
       {error && <Notice>{error}</Notice>}
 
       {isAdmin && overview && (
         <>
-          <div style={{ display: 'flex', gap: 12, flexWrap: 'wrap', marginBottom: 12 }}>
-            <Stat label="Businesses" value={overview.businesses} sub={`${overview.active} active · ${overview.onboarding} onboarding · ${overview.paused} paused`} />
+          <div className="rv-tiles">
+            <Stat label="Businesses" value={overview.businesses} sub={overview.onboarding || overview.paused ? `${overview.active} active, ${overview.onboarding} onboarding, ${overview.paused} paused` : 'All active'} />
             <Stat label="WhatsApp numbers" value={overview.numbers} sub={overview.numbersUnhealthy ? `${overview.numbersUnhealthy} need attention` : 'All healthy'} warn={overview.numbersUnhealthy > 0} />
             <Stat label="Messages today" value={fmt(overview.messagesToday)} sub={`${fmt(overview.messages7d)} in 7 days`} />
-            <Stat label="Contacts (all)" value={fmt(overview.contacts)} />
+            <Stat label="Contacts" value={fmt(overview.contacts)} />
             <Stat label="Active automations" value={fmt(overview.automationsActive)} />
             {Object.keys(storageMap).length > 0 && (() => { const v = Object.values(storageMap); const used = v.reduce((a, x) => a + x.usedBytes, 0); const alloc = v.reduce((a, x) => a + x.limitBytes, 0); const warn = v.filter(x => x.level !== 'ok').length;
               return <Stat label="Storage used" value={fmtBytes(used)} sub={`of ${fmtBytes(alloc)} allocated${warn ? ` · ${warn} near limit` : ''}`} warn={warn > 0} />; })()}
@@ -1077,7 +1087,7 @@ export default function BusinessesPage({ user, onOpenBusiness, onNavigate }) {
           <input style={{ ...inputStyle, paddingLeft: 33 }} placeholder="Search name, industry, number…" value={q} onChange={e => setQ(e.target.value)} />
         </div>
         {['all', 'active', 'onboarding', 'paused', ...(isAdmin && counts.archived ? ['archived'] : [])].map(f => (
-          <button key={f} onClick={() => { setFilter(f); setPage(1); }} style={btn(filter === f ? 'primary' : 'ghost', { height: 32, padding: '0 12px', fontSize: 12.5, textTransform: 'capitalize' })}>
+          <button key={f} aria-pressed={filter === f} onClick={() => { setFilter(f); setPage(1); }} style={btn('ghost', { height: 38, padding: '0 14px', fontSize: 14, textTransform: 'capitalize', ...(filter === f ? { background: C.primaryLight, borderColor: C.primary, color: C.primary } : {}) })}>
             {f} <span style={{ opacity: .75 }}>{counts[f]}</span>
           </button>
         ))}
@@ -1086,18 +1096,15 @@ export default function BusinessesPage({ user, onOpenBusiness, onNavigate }) {
       {data == null ? (
         <div style={{ color: C.textMuted, fontSize: 14, padding: 40, textAlign: 'center' }}>Loading businesses…</div>
       ) : (
-        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(330px, 1fr))', gap: 16 }}>
+        <div style={{ display: 'grid', gridTemplateColumns: filter === 'archived' ? 'repeat(auto-fill, minmax(330px, 1fr))' : 'minmax(0, 1fr)', gap: 12 }}>
           {filter === 'archived'
             ? shown.map(b => <ArchivedCard key={b.id} b={b} onAction={onAction} />)
             : shown.map(b => <BusinessCard key={b.id} b={b} isAdmin={isAdmin} onOpen={onOpenBusiness} onAction={onAction} storage={storageMap[b.id]} />)}
-          {isAdmin && page === 1 && !dq && filter === 'all' && (
-            <div onClick={() => setModal({ type: 'add', k: Date.now() })} style={{
-              border: `2px dashed ${C.borderDark}`, borderRadius: 6, minHeight: 250, display: 'flex', flexDirection: 'column', gap: 8,
-              alignItems: 'center', justifyContent: 'center', cursor: 'pointer', color: C.textSecondary, fontWeight: 700, fontSize: 14,
-            }}>
-              <div style={{ width: 44, height: 44, borderRadius: 6, background: C.primaryLight, color: C.primary, display: 'flex', alignItems: 'center', justifyContent: 'center' }}><Plus size={22} /></div>
-              Add Business
-              <div style={{ fontSize: 12, fontWeight: 500, color: C.textMuted }}>Details · WhatsApp · Automation</div>
+          {isAdmin && data.total === 0 && !dq && filter === 'all' && (
+            <div style={{ border: `1px solid ${C.border}`, borderRadius: 10, background: C.cardBg, padding: '48px 20px', textAlign: 'center', color: C.textSecondary, fontSize: 14 }}>
+              <div style={{ fontSize: 17, fontWeight: 700, color: C.text, marginBottom: 6 }}>Add your first business</div>
+              You need its name and WhatsApp number.
+              <div style={{ marginTop: 14 }}><button style={btn('primary', { height: 40, padding: '0 18px', fontSize: 14 })} onClick={() => setModal({ type: 'add', k: Date.now() })}><Plus size={16} /> Add business</button></div>
             </div>
           )}
           {shown.length === 0 && !isAdmin && (
