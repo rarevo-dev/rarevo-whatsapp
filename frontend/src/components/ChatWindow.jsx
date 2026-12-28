@@ -823,7 +823,7 @@ export default function ChatWindow({ waNumber, contactNumber, onContactSaved }) 
       background: 'var(--c-chatWall)',
     }}>
       {/* Chat header — WhatsApp dark green style */}
-      <div style={{
+      <div className="rv-chat-head" style={{
         padding: '10px 16px',
         background: '#008069',
         display: 'flex', alignItems: 'center', gap: 12,
@@ -1350,7 +1350,7 @@ export default function ChatWindow({ waNumber, contactNumber, onContactSaved }) 
               }
               disabled={!windowStatus?.canSendFreeForm || sending || !!pendingFile || !!audioBlob}
               style={{
-                flex: 1, padding: '10px 14px', borderRadius: 6, border: 'none',
+                flex: 1, minWidth: 0, padding: '10px 14px', borderRadius: 6, border: 'none',
                 fontSize: 14, fontFamily: FONT, outline: 'none',
                 background: windowStatus?.canSendFreeForm && !pendingFile && !audioBlob ? 'var(--c-cardBg)' : 'var(--c-hover)',
                 color: windowStatus?.canSendFreeForm && !pendingFile && !audioBlob ? C.text : C.textMuted,

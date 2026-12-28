@@ -34,6 +34,7 @@ body {
 
 input, button, textarea, select {
   font-family: inherit;
+  min-width: 0; /* text boxes shrink instead of pushing the buttons beside them off the screen */
 }
 
 /* ─── Color palette (light only) ────────────────────────────────────────
@@ -142,5 +143,9 @@ div:has(> table) { overflow-x: auto !important; }
   .rv-builder-bar { overflow-x: auto; }
   .rv-builder-bar > * { flex-shrink: 0 !important; }
   .rv-step-panel { position: absolute; inset: 0; width: 100% !important; z-index: 40; border-left: none !important; }
+  .rv-chat-head { gap: 6px !important; padding: 8px 10px !important; }
   .rv-2col { grid-template-columns: minmax(0, 1fr) !important; }
 }
+
+/* Smallest phones: the customer name matters more than the picture. */
+@media (max-width: 385px) { .rv-chat-head > div:first-child:not(:only-child) { display: none !important; } }
