@@ -8,6 +8,7 @@ const { markPending, MEDIA_TYPES } = require('../services/mediaDownloader');
 const { enqueueMediaDownload } = require('../queue/mediaQueue');
 const bus = require('../events');
 const { runInBusiness, runAsPlatform } = require('../tenant');
+const chatImport = require('../services/chatImport');
 
 // phone_number_id -> owning business. Looked up at platform level (no business
 // context exists yet); tiny TTL cache keeps the hot path off the database.
@@ -80,6 +81,8 @@ function parseMetaPayload(body) {
   for (const entry of entries) {
     const changes = entry.changes || [];
     for (const change of changes) {
+      // Old chats are kept separately (services/chatImport.js) and never trigger automations.
+      if (change.field === 'history' || change.field === 'smb_app_state_sync') continue;
       const value = change.value || {};
       if (value.messaging_product !== 'whatsapp') continue;
 
@@ -353,6 +356,20 @@ router.post('/webhook/whatsapp', async (req, res) => {
     // Support both a single payload and an array of payloads (batched)
     const payloads = Array.isArray(payload) ? payload : [payload];
     const allRecords = [];
+    let historyStored = 0;
+    try {
+      for (const change of payloads.flatMap(chatImport.historyChanges)) {
+        const h = chatImport.readHistoryChange(change, parseMetaPayload);
+        const biz = await resolveBusinessByPhoneNumberId(h.phoneNumberId);
+        if (biz) historyStored += await runInBusiness(biz.id, () => chatImport.stageHistory(h));
+        else console.warn('[webhook] old chats ignored: number is not connected to any business');
+      }
+    } catch (err) {
+      // Meta sends old chats only once: answer 500 so it tries this part again.
+      console.error('[webhook] saving old chats failed:', err.message);
+      await logWebhookProcessed(auditId, { status: 'error', error: err.message, processingMs: Date.now() - startTime });
+      return res.status(500).json({ ok: false, error: 'Processing error' });
+    }
     for (const p of payloads) {
       const records = parseMetaPayload(p);
       allRecords.push(...records);
@@ -360,8 +377,8 @@ router.post('/webhook/whatsapp', async (req, res) => {
 
     if (allRecords.length === 0) {
       // Acknowledge non-message webhooks (e.g. verification, errors)
-      await logWebhookProcessed(auditId, { status: 'processed', recordsExtracted: 0, processingMs: Date.now() - startTime });
-      return res.status(200).json({ ok: true, stored: 0 });
+      await logWebhookProcessed(auditId, { status: 'processed', recordsExtracted: historyStored, processingMs: Date.now() - startTime });
+      return res.status(200).json({ ok: true, stored: historyStored });
     }
 
     // ── Multi-business routing ────────────────────────────────────────────
@@ -572,8 +589,10 @@ router.post('/webhook/whatsapp', async (req, res) => {
             // message, so answering a stale one always fails. Keep it in the chat,
             // but don't run automations or the AI agent on it.
             if (isTooOldToReply(record)) { await setOutcome(record, 'stale'); continue; }
+            // Meta sent the same message again: it must not answer the next question of a waiting flow.
+            if (record.isDuplicate) { await setOutcome(record, 'duplicate'); continue; }
             // Outside office hours: polite "we're closed" reply (once per 12 h); the bot still runs.
-            if (!record.isDuplicate) await require('../services/officeHours').sendClosedReplyIfNeeded(record, require('../tenant').getBusinessId());
+            await require('../services/officeHours').sendClosedReplyIfNeeded(record, require('../tenant').getBusinessId());
             const { rows: pausedRows } = await pool.query(
               `SELECT id FROM coexistence.automation_executions
                 WHERE wa_number=$1 AND contact_number=$2
@@ -592,7 +611,6 @@ router.post('/webhook/whatsapp', async (req, res) => {
               await setOutcome(record, 'in_flow');
               continue; // do not also fire fresh triggers
             }
-            if (record.isDuplicate) { await setOutcome(record, 'duplicate'); continue; }
             const fired = await evaluateTriggers(record);
             if (fired && fired.length) await setOutcome(record, 'replied', fired[0].automation_id, fired[0].id);
             else if (fired && fired.skipped) await setOutcome(record, 'limit', fired.skipped.automation_id);
@@ -704,4 +722,4 @@ router.get('/webhook/whatsapp', async (req, res) => {
   res.status(403).json({ error: 'Verification failed' });
 });
 
-module.exports = { router };
+module.exports = { router, parseMetaPayload };

@@ -19,6 +19,16 @@ async function req(path, opts = {}) {
   return res.json();
 }
 
+async function postForm(path, fields, file) {
+  const form = new FormData();
+  Object.entries(fields).forEach(([k, v]) => form.append(k, v));
+  form.append('file', file);
+  const res = await fetch(`/api${path}`, { method: 'POST', credentials: 'include', body: form });
+  const json = await res.json().catch(() => ({}));
+  if (!res.ok) throw new Error(json.error || `Request failed (${res.status})`);
+  return json;
+}
+
 export const api = {
   auth: {
     me: () => req('/auth/me'),
@@ -50,6 +60,33 @@ export const api = {
   dashboardDetails: (metric, range = '7d') =>
     req(`/dashboard/details?metric=${encodeURIComponent(metric)}&range=${encodeURIComponent(range)}`),
   numbers: () => req('/numbers'),
+  // Answers collected by automations (applications, bookings, enquiries).
+  submissions: {
+    list: (params) => req(`/submissions?${new URLSearchParams(params)}`),
+    setStatus: (id, status) => req(`/submissions/${id}`, { method: 'PATCH', body: JSON.stringify({ status }) }),
+  },
+  // Ready-made automations and message templates.
+  library: {
+    automations: () => req('/automation-library'),
+    createAutomation: (data) => req('/automation-library', { method: 'POST', body: JSON.stringify(data) }),
+    templates: () => req('/template-library'),
+    addTemplates: (data) => req('/template-library', { method: 'POST', body: JSON.stringify(data) }),
+  },
+  // WhatsApp login codes for the business's own website.
+  otp: {
+    get: () => req('/otp-connection'),
+    connect: (templateId) => req('/otp-connection', { method: 'POST', body: JSON.stringify({ templateId }) }),
+    disconnect: () => req('/otp-connection', { method: 'DELETE' }),
+  },
+  // Old WhatsApp chats, by date.
+  chatImport: {
+    status: () => req('/chat-import/status'),
+    request: (waNumber) => req('/chat-import/request', { method: 'POST', body: JSON.stringify({ waNumber }) }),
+    preview: (params) => req(`/chat-import/preview?${new URLSearchParams(params)}`),
+    add: (data) => req('/chat-import/add', { method: 'POST', body: JSON.stringify(data) }),
+    checkFile: (file) => postForm('/chat-import/file', { mode: 'check' }, file),
+    addFile: (file, data) => postForm('/chat-import/file', { mode: 'add', ...data }, file),
+  },
   contacts: (waNumber, timeRange) =>
     req(`/contacts?waNumber=${encodeURIComponent(waNumber)}&timeRange=${timeRange}`),
   messages: (params) => {

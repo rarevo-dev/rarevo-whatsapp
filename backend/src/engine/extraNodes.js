@@ -4,9 +4,10 @@
 const dns = require('dns').promises;
 const net = require('net');
 const pool = require('../db');
+const { safeCell } = require('../util/spreadsheet');
 
 // ── Validation ────────────────────────────────────────────────────────────
-const KNOWN = new Set(['trigger', 'message', 'condition', 'delay', 'action', 'api', 'handoff', 'ai', 'subflow', 'choice', 'sheet']);
+const KNOWN = new Set(['trigger', 'message', 'condition', 'delay', 'action', 'api', 'handoff', 'ai', 'subflow', 'choice', 'sheet', 'ask', 'save']);
 /** Returns { errors: [{nodeId, message}], warnings: [...] } */
 function validateWorkflow(config, { automationId, otherIds = [] } = {}) {
   const errors = []; const warnings = [];
@@ -46,6 +47,12 @@ function validateWorkflow(config, { automationId, otherIds = [] } = {}) {
       if (opts.length > 10) errors.push({ nodeId: n.id, message: `"${label}": at most 10 options.` });
       opts.forEach((o, i) => { if (!edges.some(e => e.from === n.id && e.fromHandle === `opt_${o.id}`)) warnings.push({ nodeId: n.id, message: `"${label}": option ${i + 1} (${o.title}) is not connected.` }); });
     }
+    if (n.type === 'ask') {
+      if (!String(n.question || '').trim()) errors.push({ nodeId: n.id, message: `"${label}": type the question.` });
+      if (n.answerType === 'multi' && choiceOptions(n).length < 2) errors.push({ nodeId: n.id, message: `"${label}": add at least 2 options.` });
+      if (!edges.some(e => e.from === n.id && (e.fromHandle || 'default') === 'default')) warnings.push({ nodeId: n.id, message: `"${label}": nothing happens after the answer. Connect the next step.` });
+    }
+    if (n.type === 'save' && !String(n.formName || '').trim()) errors.push({ nodeId: n.id, message: `"${label}": type a name for the list.` });
     if (n.type === 'sheet') {
       if (!n.googleAccountId || !n.spreadsheetId || !n.sheetName) errors.push({ nodeId: n.id, message: `"${label}": choose the Google account, sheet and tab.` });
       if (!(n.columns || []).some(c => String(c || '').trim())) errors.push({ nodeId: n.id, message: `"${label}": add at least one column.` });
@@ -350,7 +357,8 @@ function resolveChoiceReply(node, context) {
 
 // ── Google Sheet: add one row ─────────────────────────────────────────────
 async function executeSheetNode(client, executionId, node, context, { logStep, resolveVariables }) {
-  const values = (node.columns || []).map(c => resolveVariables(String(c == null ? '' : c), context));
+  // A customer's text must never run as a formula in the sheet; a value nobody gave stays empty.
+  const values = (node.columns || []).map(c => safeCell(resolveVariables(String(c == null ? '' : c), context).replace(/\{\{[a-zA-Z0-9_]+\}\}/g, '')));
   const input = { spreadsheet: node.spreadsheetName || node.spreadsheetId, tab: node.sheetName, values };
   try {
     if (!node.googleAccountId || !node.spreadsheetId || !node.sheetName) throw new Error('Google sheet not chosen');

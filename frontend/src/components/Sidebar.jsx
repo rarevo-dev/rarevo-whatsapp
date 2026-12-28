@@ -1,7 +1,7 @@
 import {
   Home, Zap, LayoutTemplate, MessageCircle, Users,
   Megaphone, Target, Image as ImageIcon, Info, KanbanSquare, Bot,
-  ChevronLeft, ChevronRight, Building2, ArrowLeft, ClipboardList, HardDrive, Shield, Inbox, ListChecks, BarChart3, AlertTriangle, Headset,
+  ChevronLeft, ChevronRight, Building2, ArrowLeft, ClipboardList, HardDrive, Shield, Inbox, ListChecks, BarChart3, AlertTriangle, Headset, FileText,
 } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { C, FONT } from '../constants.js';
@@ -15,6 +15,7 @@ export const NAV_ITEMS = [
   { id: 'chats', label: 'Chats', Icon: MessageCircle, need: ['chats.view'], group: 'Work' },
   { id: 'contacts', label: 'Contacts', Icon: Users, need: ['customers.view'], group: 'Work' },
   { id: 'leads', label: 'Leads', Icon: Inbox, need: ['customers.view'], group: 'Work' },
+  { id: 'submissions', label: 'Applications', Icon: FileText, need: ['customers.view'], group: 'Work' },
   { id: 'records', label: 'Records', Icon: ClipboardList, need: ['customers.view'], group: 'Work' },
   { id: 'pipelines', label: 'Pipelines', Icon: KanbanSquare, need: ['customers.view'], group: 'Work' },
   { id: 'follow-ups', label: 'Follow-ups', Icon: ListChecks, need: ['automations.view', 'customers.view'], group: 'Work' },

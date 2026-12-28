@@ -3,6 +3,7 @@ import { Plus, Pencil, Trash2, Loader2, Search, Bot, X, Copy, Upload, BarChart3,
 import DeleteConfirmModal from '../components/DeleteConfirmModal.jsx';
 import AutomationBuilderView from '../components/AutomationBuilderView.jsx';
 import { useTableSelection, SelectAllCheckbox, RowCheckbox, BulkDeleteButton, runBulkDelete } from '../components/TableSelection.jsx';
+import { AutomationLibraryModal } from '../components/LibraryModals.jsx';
 import { api } from '../api.js';
 import { C, FONT } from '../constants.js';
 
@@ -553,7 +554,7 @@ function AutomationOverview({ chatbots = [], onAdd }) {
   );
 }
 
-function ChatbotList({ chatbots, loading, onAdd, onEdit, onDelete, onDuplicate, onBulkDelete, onImport }) {
+function ChatbotList({ onLibrary, chatbots, loading, onAdd, onEdit, onDelete, onDuplicate, onBulkDelete, onImport }) {
   const [deleteModal, setDeleteModal] = useState({ open: false, chatbot: null });
   const [stats, setStats] = useState({});
   const [statsFor, setStatsFor] = useState(null);
@@ -601,6 +602,7 @@ function ChatbotList({ chatbots, loading, onAdd, onEdit, onDelete, onDuplicate, 
               </button>
             </>
           )}
+          <button onClick={onLibrary} style={{ padding: '10px 16px', background: 'var(--c-cardBg)', color: B.t2, border: '1.5px solid #D5D5D0', borderRadius: 6, fontSize: 13, fontWeight: 700, cursor: 'pointer', fontFamily: FONT }}>Ready-made flows</button>
           <button
             onClick={onAdd}
             style={{ padding: '10px 18px', background: C.primary, color: '#fff', border: 'none', borderRadius: 6, fontSize: 13, fontWeight: 700, cursor: 'pointer', fontFamily: FONT, display: 'flex', alignItems: 'center', gap: 6, transition: 'background .15s' }}
@@ -728,6 +730,7 @@ export default function ChatbotBuilderPage({ subParts = [], navigate }) {
   const [loading, setLoading] = useState(true);
   const [editingChatbot, setEditingChatbot] = useState(null);
   const [showModal, setShowModal] = useState(false);
+  const [showLibrary, setShowLibrary] = useState(false);
   const [builderTab, setBuilderTab] = useState('editor'); // 'editor' | 'executions'
 
   const routeId = subParts[0] || null;
@@ -903,6 +906,7 @@ export default function ChatbotBuilderPage({ subParts = [], navigate }) {
   return (
     <>
       <ChatbotList
+        onLibrary={() => setShowLibrary(true)}
         chatbots={chatbots}
         loading={loading}
         onAdd={handleAdd}
@@ -912,6 +916,7 @@ export default function ChatbotBuilderPage({ subParts = [], navigate }) {
         onBulkDelete={handleBulkDelete}
         onImport={handleImport}
       />
+      {showLibrary && <AutomationLibraryModal onClose={() => setShowLibrary(false)} onCreate={(a) => { setShowLibrary(false); handleModalCreate(a); }} />}
       <NewAutomationModal
         open={showModal}
         onClose={() => setShowModal(false)}

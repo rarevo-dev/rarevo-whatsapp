@@ -207,10 +207,21 @@ async function applyAutomationAction(client, a, context, resolveVariables) {
   const { rows: leads } = await client.query(`SELECT * FROM coexistence.leads WHERE phone = $1 ORDER BY id DESC LIMIT 1`, [phone]);
   let lead = leads[0];
   if (a.kind === 'Create Lead') {
-    if (lead) return { status: 'skipped', note: `Lead already exists (#${lead.id})`, leadId: Number(lead.id) };
-    const name = context.contact && (context.contact.name || context.contact.profile_name);
+    // Answers the flow collected say more than the customer's last message.
+    const answers = ((context.vars && context.vars.__answers) || []).filter(x => x.value).map(x => `${x.label}: ${x.value}`).join('\n').slice(0, 2000);
+    const typed = context.contact && context.contact.name; const profile = context.contact && context.contact.profile_name;
+    if (lead) {
+      if (!answers) return { status: 'skipped', note: `Lead already exists (#${lead.id})`, leadId: Number(lead.id) };
+      // A lead is made automatically on first contact: add what the customer told us, without replacing the team's own entries.
+      await client.query(
+        `UPDATE coexistence.leads SET requirement = COALESCE(NULLIF(requirement, ''), $2),
+                name = CASE WHEN $3::text IS NOT NULL AND (COALESCE(name, '') = '' OR name = $4) THEN $3 ELSE name END, updated_at = NOW() WHERE id = $1`,
+        [lead.id, answers, typed || null, profile || null]);
+      return { status: 'applied', leadId: Number(lead.id), note: `Answers added to lead #${lead.id}` };
+    }
+    const name = typed || profile;
     const { rows } = await client.query(`INSERT INTO coexistence.leads (name, phone, enquiry_at, source, requirement) VALUES ($1,$2,NOW(),$3,$4) RETURNING *`,
-      [name || null, phone, val || 'WhatsApp', context.message_body || null]);
+      [name || null, phone, val || 'WhatsApp', answers || context.message_body || null]);
     await onLeadCreated(client, rows[0]);
     return { status: 'applied', leadId: Number(rows[0].id), note: 'Lead created' };
   }

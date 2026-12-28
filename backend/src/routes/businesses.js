@@ -687,10 +687,10 @@ router.put('/meta/embedded-signup/settings', adminOnly, async (req, res) => {
 router.post('/businesses/:id/whatsapp/embedded', adminOnly, async (req, res) => {
   try {
     const b = await loadBusiness(req, res, { needManager: true }); if (!b) return;
-    const { code, wabaId, phoneNumberId } = req.body || {};
+    const { code, wabaId, phoneNumberId, keepApp } = req.body || {};
     if (!code) return res.status(400).json({ error: 'Missing authorization code from Facebook' });
     let found;
-    try { found = await completeEmbeddedSignup({ code, wabaId, phoneNumberId }); }
+    try { found = await completeEmbeddedSignup({ code, wabaId, phoneNumberId, keepApp: keepApp === true }); }
     catch (err) { return res.status(err.status || 400).json({ error: `Facebook signup failed: ${err.message}` }); }
     const accounts = []; const warnings = [];
     for (const f of found) {

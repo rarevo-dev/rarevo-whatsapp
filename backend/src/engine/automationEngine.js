@@ -812,6 +812,7 @@ async function executeConditionNode(client, executionId, node, context) {
 }
 
 const X = require('./extraNodes');
+const F = require('./formNodes');
 const H = () => ({ logStep, resolveVariables, executeAutomation, executeMessageNode });
 async function executeDelayNode(client, executionId, node, context) { return X.executeDelayNode(client, executionId, node, context, H()); }
 
@@ -1051,6 +1052,8 @@ const NODE_HANDLERS = {
   subflow: executeSubflowNode,
   choice: (client, executionId, node, context) => X.executeChoiceNode(client, executionId, node, context, H()),
   sheet: (client, executionId, node, context) => X.executeSheetNode(client, executionId, node, context, H()),
+  ask: (client, executionId, node, context) => F.executeAskNode(client, executionId, node, context, H()),
+  save: (client, executionId, node, context) => F.executeSaveNode(client, executionId, node, context, H()),
 };
 
 // ─── Graph Walker ────────────────────────────────────────────────────
@@ -1282,12 +1285,23 @@ async function resumeAutomation(client, executionId, record) {
     const r = X.resolveChoiceReply(pausedNode, context);
     if (r.handle === 'again') startNodeId = pausedNode.id; // ask the same question again
     else {
+      if (r.pick && pausedNode.saveAs) F.remember(context, pausedNode, r.pick.title);
       const ex = edges.find(e => e.from === pausedNode.id && e.fromHandle === r.handle);
       startNodeId = ex ? ex.to : null;
     }
     try {
       await logStep(client, executionId, { ...pausedNode, title: `${pausedNode.title || 'Choice'} — answer` },
         { reply: context.message_body }, r.pick ? { picked: r.pick.title, number: r.number } : { picked: null, next: r.handle === 'again' ? 'asked again' : 'other answer' }, 'success');
+    } catch (e) { /* log only */ }
+  }
+  // An Ask block: check the answer, then go on, ask again, or take the "Other" exit.
+  if (pausedNode.type === 'ask' && record.message_type !== 'resume') {
+    const r = await F.resolveAskReply(client, pausedNode, context, record);
+    if (r.handle === 'again') startNodeId = pausedNode.id;
+    else if (r.handle === 'other') { const ex = edges.find(e => e.from === pausedNode.id && e.fromHandle === 'other'); startNodeId = ex ? ex.to : null; }
+    try {
+      await logStep(client, executionId, { ...pausedNode, title: `${pausedNode.title || 'Ask'} — answer` },
+        { reply: context.message_body }, r.handle === 'default' ? { saved: r.value } : { saved: null, next: r.handle === 'again' ? 'asked again' : 'other answer' }, 'success');
     } catch (e) { /* log only */ }
   }
   if (!startNodeId) {

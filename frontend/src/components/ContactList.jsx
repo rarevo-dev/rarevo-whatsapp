@@ -1,9 +1,10 @@
 import { useState, useEffect } from 'react';
-import { Search, User } from 'lucide-react';
+import { Search, User, History } from 'lucide-react';
 import { usePolling } from '../hooks/usePolling.js';
 import { api } from '../api.js';
 import { C, FONT, relativeTime, maskPhone, darkenColor } from '../constants.js';
 import TagMultiSelect from './TagMultiSelect.jsx';
+import ChatImportModal from './ChatImportModal.jsx';
 
 export default function ContactList({ waNumber, width = 380, selectedContact, onSelectContact, refreshKey, user }) {
   const [search, setSearch] = useState('');
@@ -23,8 +24,13 @@ export default function ContactList({ waNumber, width = 380, selectedContact, on
     }).catch(() => {});
     return () => { alive = false; };
   }, [waNumber]);
+  const [range, setRange] = useState('30d');
+  const [importing, setImporting] = useState(false);
+  const [canImport, setCanImport] = useState(false);
+  useEffect(() => { api.myPermissions?.().then(p => setCanImport((p?.actions || []).includes('whatsapp.connect'))).catch(() => {}); }, []);
   // Polling refresh (every 30s).
-  const { data, loading, refetch } = usePolling(() => api.contacts(waNumber, '30d'), 30000);
+  const { data, loading, refetch } = usePolling(() => api.contacts(waNumber, range), 30000);
+  useEffect(() => { refetch(); }, [range, refetch]);
 
   // Tag taxonomy for the filter dropdown.
   useEffect(() => {
@@ -64,6 +70,7 @@ export default function ContactList({ waNumber, width = 380, selectedContact, on
       display: 'flex', flexDirection: 'column',
       flexShrink: 0, height: '100%', overflow: 'hidden',
     }}>
+      {importing && <ChatImportModal waNumber={waNumber} onClose={() => setImporting(false)} onAdded={refetch} />}
       {/* Header */}
       <div style={{
         padding: '12px 16px',
@@ -79,6 +86,13 @@ export default function ContactList({ waNumber, width = 380, selectedContact, on
             {contacts.length} contacts
           </span>
         </div>
+        {canImport && (
+          <button onClick={() => setImporting(true)} style={{
+            display: 'inline-flex', alignItems: 'center', gap: 6, height: 32, padding: '0 10px', flexShrink: 0,
+            border: `1px solid ${C.borderDark}`, borderRadius: 6, background: 'var(--c-cardBg)', color: C.text,
+            fontSize: 12, fontWeight: 700, fontFamily: FONT, cursor: 'pointer',
+          }}><History size={14} /> Get old chats</button>
+        )}
       </div>
 
       {/* Search + tag filter */}
@@ -107,6 +121,15 @@ export default function ContactList({ waNumber, width = 380, selectedContact, on
           minWidth="100%"
           placeholder="Filter by tag"
         />
+        <select aria-label="Show chats from" value={range} onChange={e => setRange(e.target.value)} style={{
+          height: 32, border: `1px solid ${C.borderDark}`, borderRadius: 6, padding: '0 8px', fontSize: 13,
+          fontFamily: FONT, background: 'var(--c-cardBg)', color: C.text,
+        }}>
+          <option value="7d">Last 7 days</option>
+          <option value="30d">Last 30 days</option>
+          <option value="90d">Last 90 days</option>
+          <option value="180d">Last 6 months</option>
+        </select>
       </div>
 
       {/* Contact list */}

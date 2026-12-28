@@ -32,13 +32,14 @@ import RecordsPage from './pages/RecordsPage.jsx';
 import TeamPage from './pages/TeamPage.jsx';
 import SupportPage from './pages/SupportPage.jsx';
 import SupportDeskPage from './pages/SupportDeskPage.jsx';
+import SubmissionsPage from './pages/SubmissionsPage.jsx';
 import { getBusinessId, setBusinessId, onBusinessChange } from './tenant.js';
 
 const VALID_PAGES = new Set([
   'home', 'chatbot-builder', 'template-builder', 'chats', 'records',
   'contacts', 'pipelines', 'bulk-message', 'admin-settings', 'media-library', 'about',
   'ai-agent-builder', 'businesses', 'team', 'health', 'storage', 'business-storage', 'business-team', 'leads',
-  'follow-ups', 'marketing', 'reports', 'platform-reports', 'customer', 'support', 'support-desk',
+  'follow-ups', 'marketing', 'reports', 'platform-reports', 'customer', 'support', 'support-desk', 'submissions',
 ]);
 
 // Pages that work without a selected business (platform level).
@@ -226,6 +227,7 @@ export default function App() {
       case 'support': return <SupportPage user={user} bizActions={bizActions || []} />;
       case 'business-team': return <BusinessTeamPage user={user} bizActions={bizActions || []} />;
       case 'businesses': return <BusinessesPage user={user} onOpenBusiness={openBusiness} onNavigate={navigate} />;
+      case 'submissions': return <SubmissionsPage navigate={navigate} bizActions={bizActions || []} isAdmin={user?.role === 'admin'} />;
       case 'records': return <RecordsPage navigate={navigate} />;
       case 'team': return <TeamPage user={user} navigate={navigate} />;
       case 'health': return <HealthPage user={user} navigate={navigate} subParts={subParts} onOpenBusiness={openBusiness} />;

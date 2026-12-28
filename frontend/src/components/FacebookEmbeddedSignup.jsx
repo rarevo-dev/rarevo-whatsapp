@@ -28,6 +28,7 @@ export default function FacebookEmbeddedSignup({ businessId, onConnected, onErro
   const [cfg, setCfg] = useState(null);
   const [busy, setBusy] = useState(false);
   const [editing, setEditing] = useState(false);
+  const [keepApp, setKeepApp] = useState(false); // number stays in the WhatsApp Business app too
   const session = useRef({});
 
   useEffect(() => {
@@ -74,7 +75,7 @@ export default function FacebookEmbeddedSignup({ businessId, onConnected, onErro
         // Give the FINISH postMessage a moment to arrive (it can trail the login callback).
         setTimeout(async () => {
           try {
-            const r = await api.businesses.connectWhatsappEmbedded(businessId, { code, ...session.current });
+            const r = await api.businesses.connectWhatsappEmbedded(businessId, { code, ...session.current, keepApp });
             onConnected?.(r);
           } catch (e) {
             onError?.(e?.message || String(e));
@@ -84,7 +85,7 @@ export default function FacebookEmbeddedSignup({ businessId, onConnected, onErro
         config_id: cfg.configId,
         response_type: 'code',
         override_default_response_type: true,
-        extras: { setup: {}, featureType: '', sessionInfoVersion: '3' },
+        extras: { setup: {}, featureType: keepApp ? 'whatsapp_business_app_onboarding' : '', sessionInfoVersion: '3' },
       });
     } catch (e) {
       setBusy(false); onError?.(e.message);
@@ -93,6 +94,10 @@ export default function FacebookEmbeddedSignup({ businessId, onConnected, onErro
 
   return (
     <div style={{ marginBottom: 16 }}>
+      <label style={{ display: 'flex', alignItems: 'center', gap: 8, fontSize: 13, marginBottom: 10, cursor: 'pointer' }}>
+        <input type="checkbox" checked={keepApp} onChange={e => setKeepApp(e.target.checked)} />
+        This number is used in the WhatsApp Business app on a phone (keep it there)
+      </label>
       <button type="button" onClick={start} disabled={busy}
         style={{ display: 'inline-flex', alignItems: 'center', gap: 8, height: 38, padding: '0 16px', border: 'none', borderRadius: 4,
           background: '#1877F2', color: '#fff', fontWeight: 700, fontSize: 14, cursor: busy ? 'wait' : 'pointer', opacity: busy ? 0.7 : 1 }}>

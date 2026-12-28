@@ -4,6 +4,7 @@ import { api } from '../../api.js';
 import { C, FONT } from '../../constants.js';
 import GoogleIntegrationsTab from './GoogleIntegrationsTab.jsx';
 import AiModelsTab from './AiModelsTab.jsx';
+import OtpTab from './OtpTab.jsx';
 
 /**
  * Settings → Integrations.
@@ -27,6 +28,9 @@ export default function IntegrationsTab({ subParts = [], navigate }) {
   }
   if (selected === 'ai-models') {
     return <DetailShell title="AI Models" onBack={goCards}><AiModelsTab /></DetailShell>;
+  }
+  if (selected === 'otp') {
+    return <DetailShell title="WhatsApp login codes" onBack={goCards}><OtpTab /></DetailShell>;
   }
   return <CardGrid onOpen={goDetail} />;
 }
@@ -114,6 +118,7 @@ function CardGrid({ onOpen }) {
             }
             onClick={() => onOpen('ai-models')}
           />
+          <IntegrationCard title="WhatsApp login codes" status={<Muted>OTP for your website or app</Muted>} onClick={() => onOpen('otp')} />
         </div>
 
         <div style={{ marginTop: 24, padding: 14, background: 'var(--c-surfaceAlt)', border: `1px solid ${C.border}`, borderRadius: 6, fontSize: 12, color: C.textSecondary, lineHeight: 1.7 }}>

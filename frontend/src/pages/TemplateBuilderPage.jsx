@@ -11,6 +11,7 @@ import DeleteConfirmModal from '../components/DeleteConfirmModal.jsx';
 import { useTableSelection, SelectAllCheckbox, RowCheckbox, BulkDeleteButton, runBulkDelete } from '../components/TableSelection.jsx';
 import { PhoneFrame } from '../components/WhatsAppPreview.jsx';
 import SearchableSelect from '../components/SearchableSelect.jsx';
+import { TemplateLibraryModal } from '../components/LibraryModals.jsx';
 import { api } from '../api.js';
 import { C, FONT, maskPhone } from '../constants.js';
 
@@ -470,7 +471,7 @@ function ButtonsSection({ buttons, onAdd, onRemove, onUpdate, category, errors }
 
 
 // ─── List View ────────────────────────────────────────────────────────────────
-function TemplateList({ templates, loading, onAdd, onEdit, onDelete, onView, onBulkDelete, onDuplicate, onBulkSubmit, onSyncAll, syncingAll, accounts, groupByTranslation, onToggleGroup }) {
+function TemplateList({ onLibrary, templates, loading, onAdd, onEdit, onDelete, onView, onBulkDelete, onDuplicate, onBulkSubmit, onSyncAll, syncingAll, accounts, groupByTranslation, onToggleGroup }) {
   const [deleteModal, setDeleteModal] = useState({ open: false, template: null });
   const [search, setSearch] = useState('');
   const [statusFilter, setStatusFilter] = useState('all');
@@ -546,6 +547,7 @@ function TemplateList({ templates, loading, onAdd, onEdit, onDelete, onView, onB
             {syncingAll ? <Loader2 size={13} style={{ animation: 'spin 1s linear infinite' }} /> : <Search size={13} />}
             Refresh All from Meta
           </button>
+          <button onClick={onLibrary} style={{ padding: '9px 14px', background: 'var(--c-cardBg)', color: B.t3, border: `1px solid ${B.cardBorder}`, borderRadius: 6, fontSize: 12, fontWeight: 600, cursor: 'pointer', fontFamily: FONT }}>Ready-made</button>
           <button
             onClick={onAdd}
             style={{ padding: '10px 18px', background: C.primary, color: '#fff', border: 'none', borderRadius: 6, fontSize: 13, fontWeight: 700, cursor: 'pointer', fontFamily: FONT, display: 'flex', alignItems: 'center', gap: 6, transition: 'background .15s' }}
@@ -1731,6 +1733,7 @@ function TemplateLibraryPickerModal({ headerType, accountId, onClose, onPicked }
 
 // ─── Main Page Component ──────────────────────────────────────────────────────
 export default function TemplateBuilderPage({ subParts = [], navigate }) {
+  const [library, setLibrary] = useState(false);
   const [view, setView] = useState('list'); // 'list' | 'builder' | 'view'
   const [templates, setTemplates] = useState([]);
   const [accounts, setAccounts] = useState([]);
@@ -1857,8 +1860,10 @@ export default function TemplateBuilderPage({ subParts = [], navigate }) {
     return <BuilderView template={selectedTemplate} onBack={handleBack} onSave={handleSave} readOnly={true} accounts={accounts} />;
   }
 
-  return (
+  return (<>
+    {library && <TemplateLibraryModal accounts={accounts} onClose={() => setLibrary(false)} onAdded={loadTemplates} />}
     <TemplateList
+      onLibrary={() => setLibrary(true)}
       templates={templates}
       loading={loading}
       onAdd={handleAdd}
@@ -1874,5 +1879,5 @@ export default function TemplateBuilderPage({ subParts = [], navigate }) {
       groupByTranslation={groupByTranslation}
       onToggleGroup={setGroupByTranslation}
     />
-  );
+  </>);
 }

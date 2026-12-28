@@ -47,6 +47,13 @@ let queueEvents = null;
  *   }
  * }
  */
+// Login codes wait in the queue encrypted and are opened only here.
+function codeComponents(sealed) {
+  const text = require('../util/crypto').decrypt(sealed);
+  if (!text) throw new Error('Login code could not be read');
+  return [{ type: 'body', parameters: [{ type: 'text', text }] }, { type: 'button', sub_type: 'url', index: '0', parameters: [{ type: 'text', text }] }];
+}
+
 async function processJobInner(job) {
   const { kind, accountId, to, localMessageId, payload, originRef } = job.data || {};
   const account = await getAccountWithToken(accountId);
@@ -65,7 +72,7 @@ async function processJobInner(job) {
     if (kind === 'text') {
       result = await sendText({ ...args, body: payload.body, previewUrl: payload.previewUrl, contextMessageId: payload.contextMessageId });
     } else if (kind === 'template') {
-      result = await sendTemplate({ ...args, templateName: payload.name, languageCode: payload.languageCode, components: payload.components });
+      result = await sendTemplate({ ...args, templateName: payload.name, languageCode: payload.languageCode, components: payload.sealedCode ? codeComponents(payload.sealedCode) : payload.components });
     } else if (kind === 'media') {
       result = await sendMedia({ ...args, type: payload.type, mediaId: payload.mediaId, link: payload.link, caption: payload.caption, filename: payload.filename, contextMessageId: payload.contextMessageId });
     } else if (kind === 'interactive') {

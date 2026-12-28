@@ -164,6 +164,8 @@ function timeRangeToInterval(range) {
     '7d': "INTERVAL '7 days'",
     '14d': "INTERVAL '14 days'",
     '30d': "INTERVAL '30 days'",
+    '90d': "INTERVAL '90 days'",
+    '180d': "INTERVAL '180 days'",
   };
   return map[range] || null;
 }
@@ -843,7 +845,7 @@ router.get('/messages', requireAction(['chats.view', 'customers.view']), async (
     const conditions = [
       'wa_number = $1',
       'contact_number = $2',
-      `timestamp >= NOW() - ${DEFAULT_DATA_WINDOW}`,
+      // No date limit here: an opened chat shows its full history, one page at a time.
       // Defensive: never render status-receipt rows as chat bubbles (legacy
       // phantom "Status: delivered" rows; the webhook no longer creates these).
       `message_type <> 'status'`,

@@ -99,12 +99,13 @@ async function registerNumber(phoneNumberId, token, pin) {
  * Complete the signup: returns [{ phoneNumberId, wabaId, accessToken, displayName, displayPhoneNumber, warnings[] }].
  * If phoneNumberId is given, only that number is returned; otherwise every number on the WABA(s).
  */
-async function completeEmbeddedSignup({ code, wabaId, phoneNumberId }) {
+async function completeEmbeddedSignup({ code, wabaId, phoneNumberId, keepApp }) {
   const token = await exchangeCode(String(code));
   const wabaIds = wabaId ? [String(wabaId)] : await discoverWabaIds(token);
   if (wabaIds.length === 0) throw Object.assign(new Error('No WhatsApp Business Account was shared during signup. Please run the signup again and select a WhatsApp account.'), { status: 400 });
 
-  const pin = (process.env.META_ES_REGISTER_PIN || '').trim();
+  // A number that stays in the WhatsApp Business app is already registered: registering it again could disconnect the phone.
+  const pin = keepApp ? '' : (process.env.META_ES_REGISTER_PIN || '').trim();
   const results = [];
   for (const w of wabaIds) {
     const warnings = [];

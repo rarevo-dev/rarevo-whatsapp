@@ -83,9 +83,10 @@ function buildPayload(data) {
     components.push(hc);
   }
 
-  const bc = { type: 'BODY', text: body };
+  // Meta writes the text of login-code templates itself and rejects custom text.
+  const bc = category === 'AUTHENTICATION' ? { type: 'BODY' } : { type: 'BODY', text: body };
   if (security_recommendation && category === 'AUTHENTICATION') bc.add_security_recommendation = true;
-  const bv = extractVars(body);
+  const bv = category === 'AUTHENTICATION' ? [] : extractVars(body);
   if (bv.length > 0) bc.example = { body_text: [bv.map(v => samples[v] || `sample_${v}`)] };
   components.push(bc);
 

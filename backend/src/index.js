@@ -112,6 +112,8 @@ app.use(require('./middleware/originCheck').originCheck); // CSRF: data-changing
 require('./services/errorLog').installConsoleCapture();     // "[tag] …" errors are stored per business
 // Capture the raw request body so the webhook route can verify Meta's
 // X-Hub-Signature-256 HMAC over the exact bytes Meta signed.
+// Meta's old-chat webhooks can hold thousands of messages in one request.
+app.use('/api/webhook/whatsapp', express.json({ limit: '20mb', verify: (req, _res, buf) => { req.rawBody = buf; } }));
 app.use(express.json({ limit: '1mb', verify: (req, _res, buf) => { req.rawBody = buf; } }));
 
 // Serve uploaded files statically
@@ -152,6 +154,7 @@ app.use('/api', webhookRouter);
 app.use('/api', googleIntegrationsPublicRouter);
 // MCP API — authenticates via its OWN bearer middleware (not the JWT cookie)
 app.use('/api/mcp/v1', mcpApiRouter);
+app.use('/api/otp/v1', require('./routes/otp').apiRouter); // WhatsApp login codes for the business's own website (own key)
 app.use('/api/crm/v1', crmApiRouter); // read-only external CRM API (own key + password auth)
 // Remote (Streamable HTTP) MCP connector — key in the URL path, public.
 app.all('/api/mcp/http/:key', mcpHttpHandler);
@@ -181,6 +184,10 @@ app.use('/api', authMiddleware, tenantMiddleware()); // runs once; sets the busi
 app.use('/api', require('./services/errorLog').captureServerErrors); // 5xx answers are stored in the error log
 app.use('/api', messagesRouter);
 app.use('/api', recordsRouter);
+app.use('/api', require('./routes/chatImport').router); // old WhatsApp chats, by date
+app.use('/api', require('./routes/submissions').router); // answers collected by automations
+app.use('/api', require('./routes/library').router); // ready-made automations and templates
+app.use('/api', require('./routes/otp').adminRouter); // WhatsApp login codes: settings
 app.use('/api', recordsExportRouter);
 app.use('/api', reportsRouter);
 app.use('/api', require('./routes/customers').router);
