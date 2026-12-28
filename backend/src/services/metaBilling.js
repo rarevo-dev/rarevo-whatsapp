@@ -53,7 +53,7 @@ async function billing(opts = {}) {
   const { rows } = await pool.query('SELECT * FROM coexistence.whatsapp_accounts WHERE is_active ORDER BY is_default DESC, id');
   const numbers = await Promise.all(rows.map(async (row) => {
     let data = row.meta_billing?.month === m.month ? row.meta_billing : null; let at = data ? row.meta_billing_at : null; let error = null;
-    if (!at || Date.now() - new Date(at).getTime() > FRESH_MS) {
+    if (!at || Date.now() - new Date(at).getTime() > (opts.maxAge ?? FRESH_MS)) {
       try {
         data = { month: m.month, ...(await ask(row, Number(m.start), opts)) }; at = new Date();
         await pool.query('UPDATE coexistence.whatsapp_accounts SET meta_billing = $2, meta_billing_at = $3 WHERE id = $1 AND access_token_encrypted = $4', [row.id, JSON.stringify(data), at, row.access_token_encrypted]);
@@ -75,4 +75,14 @@ async function billing(opts = {}) {
   return { month: m.month, renewsOn: m.next, rates: RATES, numbers };
 }
 
-module.exports = { billing, tierSize, sumPoints };
+/** The stored numbers of one account for the Businesses page; null when there are none for this month yet. */
+function usageView(account, timezone, now = new Date()) {
+  const b = account.metaBilling; if (!b) return null;
+  const [y, m] = new Intl.DateTimeFormat('en-CA', { timeZone: safeTz(timezone), year: 'numeric', month: '2-digit' }).format(now).split('-').map(Number);
+  if (b.month !== `${y}-${String(m).padStart(2, '0')}`) return null; // last month's numbers must not look like this month's
+  const used = Number(b.freeReplies) || 0;
+  return { freeTotal: RATES.freeReplies, freeUsed: used, freeLeft: Math.max(0, RATES.freeReplies - used), limit: tierSize(b.tier), cost: b.cost, currency: b.currency || null,
+    renewsOn: m === 12 ? `${y + 1}-01-01` : `${y}-${String(m + 1).padStart(2, '0')}-01` };
+}
+
+module.exports = { usageView, billing, tierSize, sumPoints };

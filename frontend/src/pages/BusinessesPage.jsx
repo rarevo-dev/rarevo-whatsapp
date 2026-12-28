@@ -7,6 +7,7 @@ import {
 import { StorageBar, ManageStorageModal, fmtBytes } from '../components/StorageBits.jsx';
 import { api } from '../api.js';
 import BusinessAccess, { OptionPicker, LoginFields, LoginDetails, loginLink } from '../components/BusinessAccess.jsx';
+import MessageUsage from '../components/MessageUsage.jsx';
 import MetaStatus, { metaLook } from '../components/MetaStatus.jsx';
 import FacebookEmbeddedSignup from '../components/FacebookEmbeddedSignup.jsx';
 import { C, FONT, relativeTime, PAGE_WIDTH } from '../constants.js';
@@ -887,6 +888,7 @@ function BusinessCard({ b, isAdmin, onOpen, onAction, storage }) {
       </div>
       {b.accounts?.length > 0 && (
         <div className="rv-biz-meta">
+          <MessageUsage stats={b.stats} accounts={b.accounts} />
           {b.accounts.map(a => <MetaStatus key={a.id} account={a} showNumber={b.accounts.length > 1} checking={checking === a.id} error={checkErr[a.id]} onCheck={() => checkNow(a)} />)}
         </div>
       )}

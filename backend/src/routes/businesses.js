@@ -26,6 +26,7 @@ const { Router } = require('express');
 const pool = require('../db');
 const { ACTIONS, normalizeBusinessRole, effectiveBusinessActions, cleanOverrides } = require('../permissions');
 const { visibleFeatures, cleanFeatures, capActions, routeAllowed, DEFAULT_FEATURES } = require('../features');
+const { usageView } = require('../services/metaBilling');
 const { checkLogin, addMember } = require('../services/memberAccount');
 const { syncMemberships, parseDesired } = require('../services/memberAccess');
 const { encrypt, maskSecret, decrypt } = require('../util/crypto');
@@ -200,7 +201,11 @@ const STATS_SQL = `
     (SELECT COUNT(*)::int FROM coexistence.chat_history h
        WHERE h.business_id = b.id AND h.timestamp > NOW() - INTERVAL '7 days')                         AS messages_7d,
     (SELECT COUNT(*)::int FROM coexistence.chat_history h
-       WHERE h.business_id = b.id AND h.timestamp > date_trunc('month', NOW()))                        AS messages_month,
+       WHERE h.business_id = b.id AND h.direction = 'outgoing' AND COALESCE(h.status, '') <> 'failed' AND h.message_type NOT IN ('status','reaction')
+         AND h.timestamp >= date_trunc('month', NOW() AT TIME ZONE COALESCE((SELECT z.name FROM pg_timezone_names z WHERE z.name = b.timezone LIMIT 1), 'Asia/Kolkata')) AT TIME ZONE COALESCE((SELECT z.name FROM pg_timezone_names z WHERE z.name = b.timezone LIMIT 1), 'Asia/Kolkata')) AS sent_month,
+    (SELECT COUNT(*)::int FROM coexistence.chat_history h
+       WHERE h.business_id = b.id AND h.direction = 'incoming' AND h.message_type NOT IN ('status','reaction')
+         AND h.timestamp >= date_trunc('month', NOW() AT TIME ZONE COALESCE((SELECT z.name FROM pg_timezone_names z WHERE z.name = b.timezone LIMIT 1), 'Asia/Kolkata')) AT TIME ZONE COALESCE((SELECT z.name FROM pg_timezone_names z WHERE z.name = b.timezone LIMIT 1), 'Asia/Kolkata')) AS received_month,
     (SELECT COUNT(*)::int FROM coexistence.chat_history h
        WHERE h.business_id = b.id AND h.direction = 'outgoing' AND h.status <> 'failed'
          AND h.timestamp >= (date_trunc('day', NOW() AT TIME ZONE COALESCE((SELECT z.name FROM pg_timezone_names z WHERE z.name = b.timezone LIMIT 1), 'Asia/Kolkata'))
@@ -212,7 +217,7 @@ const STATS_SQL = `
     (SELECT COUNT(*)::int FROM coexistence.business_members m WHERE m.business_id = b.id)              AS members_count,
     COALESCE((SELECT json_agg(json_build_object(
         'id', wa.id, 'displayName', wa.display_name, 'displayPhoneNumber', wa.display_phone_number,
-        'isDefault', wa.is_default, 'isActive', wa.is_active, 'healthStatus', COALESCE(wa.health_status,'unknown'), 'lastErrorMessage', wa.last_error_message, 'metaStatus', wa.meta_status, 'metaCheckedAt', wa.meta_checked_at)
+        'isDefault', wa.is_default, 'isActive', wa.is_active, 'healthStatus', COALESCE(wa.health_status,'unknown'), 'lastErrorMessage', wa.last_error_message, 'metaStatus', wa.meta_status, 'metaCheckedAt', wa.meta_checked_at, 'metaBilling', wa.meta_billing)
         ORDER BY wa.is_default DESC, wa.id)
       FROM coexistence.whatsapp_accounts wa WHERE wa.business_id = b.id), '[]'::json)                  AS accounts
   FROM coexistence.businesses b
@@ -283,11 +288,11 @@ router.get('/businesses', async (req, res) => {
         ...forViewer(req, businessShape(r)),
         myRole: req.user?.role === 'admin' ? 'business_manager' : normalizeBusinessRole(roles.get(Number(r.id))),
         stats: {
-          contacts: r.contacts_count, sentToday: r.sent_today, messages7d: r.messages_7d, messagesMonth: r.messages_month,
+          contacts: r.contacts_count, sentToday: r.sent_today, messages7d: r.messages_7d, messagesMonth: r.sent_month + r.received_month, sentMonth: r.sent_month, receivedMonth: r.received_month,
           lastActivity: r.last_activity, automationsActive: r.automations_active,
           automationsTotal: r.automations_total, openDeals: r.open_deals, members: r.members_count,
         },
-        accounts: r.accounts,
+        accounts: r.accounts.map(({ metaBilling, ...a }) => ({ ...a, usage: usageView({ metaBilling }, r.timezone) })),
       })),
       total: tot[0].n, page, pageSize, counts,
     });
@@ -759,6 +764,7 @@ router.post('/businesses/:id/whatsapp/:accId/check', async (req, res) => {
     if (!a) return res.status(404).json({ error: 'Number not found' });
     const r = await require('../services/metaStatus').checkAccount(a);
     if (!r.checked) return res.status(502).json({ error: r.error });
+    await require('../tenant').runInBusiness(b.id, () => require('../services/metaBilling').billing({ maxAge: 0 })).catch(e => console.error('[businesses] usage:', e.message));
     res.json({ ok: r.level === 'ok' || r.level === 'limited', level: r.level, title: r.title, reasons: r.reasons });
   } catch (err) {
     console.error('[businesses] check number error:', err.message);

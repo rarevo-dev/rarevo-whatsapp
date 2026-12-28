@@ -4,7 +4,7 @@ const Module = require('module');
 const orig = Module._load;
 Module._load = function (req, ...rest) { return req === '../db' ? { query: async () => ({ rows: [] }) } : orig.call(this, req, ...rest); };
 const { decide } = require('../src/services/optionStatus');
-const { tierSize, sumPoints } = require('../src/services/metaBilling');
+const { tierSize, sumPoints, usageView } = require('../src/services/metaBilling');
 Module._load = orig;
 const good = { connected: true, meta: { level: 'ok', reasons: [] }, approvedTemplates: 2, otpTemplate: true, otpConnected: true, activeAutomations: 1, automations: 1, activeAgents: 1, agents: 1, aiModels: 1, activeFollowUps: 1, followUps: 1, freeUsed: 5 };
 const pay = { level: 'partial', reasons: [{ title: 'Payment problem', fix: 'Add a card', link: 'https://x', blocks: true }] };
@@ -32,4 +32,13 @@ test('limits and usage from Meta', () => {
   assert.deepEqual(['TIER_250', 'TIER_10K', 'TIER_UNLIMITED', null].map(tierSize), [250, 10000, 'unlimited', null]);
   const r = sumPoints([{ pricing_category: 'SERVICE', pricing_type: 'FREE_CUSTOMER_SERVICE', volume: 5, cost: 0 }, { pricing_category: 'SERVICE', pricing_type: 'FREE_ENTRY_POINT', volume: 9, cost: 0 }, { pricing_category: 'MARKETING', pricing_type: 'REGULAR', volume: 10, cost: 8.631 }]);
   assert.equal(r.freeReplies, 5); assert.equal(r.cost, 8.63); assert.equal(r.by.marketing.delivered, 10); assert.equal(r.by.service.free, 14);
+});
+
+test('usage on the Businesses page belongs to this month, in the business time zone', () => {
+  const a = { metaBilling: { month: '2026-12', freeReplies: 34, tier: 'TIER_10K', cost: 0 } };
+  const u = usageView(a, 'Asia/Kolkata', new Date('2026-12-31T18:00:00Z'));
+  assert.equal(u.freeLeft, 966); assert.equal(u.limit, 10000); assert.equal(u.renewsOn, '2027-01-01');
+  assert.equal(usageView(a, 'Asia/Kolkata', new Date('2026-12-31T18:31:00Z')), null); // already January in India
+  assert.equal(usageView({ metaBilling: null }, 'Asia/Kolkata'), null);
+  assert.equal(usageView({ metaBilling: { ...a.metaBilling, freeReplies: 1200 } }, 'Asia/Kolkata', new Date('2026-12-05T00:00:00Z')).freeLeft, 0);
 });

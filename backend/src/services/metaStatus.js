@@ -159,6 +159,11 @@ async function checkAll(opts) {
       `SELECT wa.* FROM coexistence.whatsapp_accounts wa JOIN coexistence.businesses b ON b.id = wa.business_id
         WHERE wa.is_active AND b.deleted_at IS NULL AND b.status IN ('onboarding','active') ORDER BY wa.meta_checked_at NULLS FIRST, wa.id`));
     for (const row of rows) await checkAccount(row, opts).catch(e => console.error(`[metaStatus] number ${row.id}:`, e.message));
+    // Free replies, sending limit and charges for the Businesses page.
+    const { runInBusiness } = require('../tenant');
+    for (const id of new Set(rows.map(r => Number(r.business_id)))) {
+      await runInBusiness(id, () => require('./metaBilling').billing({ ...opts, maxAge: 5 * 60 * 1000 })).catch(e => console.error(`[metaBilling] business ${id}:`, e.message));
+    }
     return rows.length;
   } finally { running = false; }
 }
