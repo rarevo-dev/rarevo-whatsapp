@@ -4,8 +4,9 @@ import { api } from '../api.js';
 import { C, FONT } from '../constants.js';
 import BusinessLogo from '../components/BusinessLogo.jsx';
 
-/** After sign-in, a person who belongs to several businesses chooses one. Shows only their own. */
-export default function BusinessPicker({ onOpen }) {
+/** A person who belongs to several businesses chooses one. Shows only their own.
+ *  `embedded`: shown inside the login page, right after the ID and password. */
+export default function BusinessPicker({ onOpen, embedded = false }) {
   const [data, setData] = useState(null);
   const [page, setPage] = useState(1);
   const [err, setErr] = useState('');
@@ -17,7 +18,7 @@ export default function BusinessPicker({ onOpen }) {
     return () => { off = true; };
   }, [page]);
   return (
-    <div style={{ width: '100%', maxWidth: 620, margin: '0 auto', padding: '40px 20px', boxSizing: 'border-box', fontFamily: FONT }}>
+    <div style={{ width: '100%', maxWidth: 620, margin: '0 auto', padding: embedded ? 0 : '40px 20px', boxSizing: 'border-box', fontFamily: FONT }}>
       <h1 style={{ fontSize: 24, fontWeight: 700, color: C.text, margin: '0 0 6px' }}>Choose your business</h1>
       <p style={{ fontSize: 14, color: C.textSecondary, margin: '0 0 20px' }}>You can switch later from the top of the page.</p>
       {err && <p role="alert" style={{ color: '#B91C1C', fontSize: 14 }}>{err}</p>}

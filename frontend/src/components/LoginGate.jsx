@@ -3,12 +3,14 @@ import { Lock, LogIn, Eye, EyeOff } from 'lucide-react';
 import { api } from '../api.js';
 import RarevoMark from './RarevoMark.jsx';
 import BusinessLogo from './BusinessLogo.jsx';
+import BusinessPicker from '../pages/BusinessPicker.jsx';
 import { C, FONT } from '../constants.js';
 
 /** Sign-in page. With `slug` it is one business's own page: its name and logo, and only its people get in. */
 export default function LoginGate({ onLogin, slug = '' }) {
   const [biz, setBiz] = useState(null);
   const [badLink, setBadLink] = useState('');
+  const [chooser, setChooser] = useState(null); // signed in, still has to choose one of several businesses
   useEffect(() => { if (slug) api.auth.business(slug).then(setBiz).catch(e => setBadLink(e.message)); }, [slug]);
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
@@ -23,6 +25,11 @@ export default function LoginGate({ onLogin, slug = '' }) {
     setLoading(true);
     try {
       const { user, businessId } = await api.auth.login(email, password, slug || undefined);
+      if (!slug && user.role !== 'admin') {
+        const mine = await api.businesses.list({ pageSize: 2, slim: true }).catch(() => null);
+        if (mine?.total > 1) { setPassword(''); setChooser(user); return; }
+        if (mine?.total === 1) { onLogin(user, mine.items[0].id); return; }
+      }
       onLogin(user, businessId);
     } catch (err) {
       setError(err.message || 'Invalid credentials');
@@ -142,7 +149,7 @@ export default function LoginGate({ onLogin, slug = '' }) {
         background: C.pageBg,
         display: 'flex',
         flexDirection: 'column',
-        justifyContent: 'center',
+        justifyContent: 'safe center', // a long list of businesses must still scroll from its top
         alignItems: 'center',
         padding: '40px 48px',
         overflowY: 'auto',
@@ -151,6 +158,13 @@ export default function LoginGate({ onLogin, slug = '' }) {
           width: '100%',
           maxWidth: 400,
         }}>
+          {chooser ? <>
+            <BusinessPicker embedded onOpen={(id) => onLogin(chooser, id)} />
+            <button type="button" onClick={async () => { await api.auth.logout().catch(() => {}); setChooser(null); }}
+              style={{ marginTop: 18, padding: 0, border: 'none', background: 'none', color: C.primary, fontFamily: FONT, fontSize: 14, fontWeight: 600, cursor: 'pointer' }}>
+              Use another login
+            </button>
+          </> : <>
           {biz && <div style={{ marginBottom: 18 }}><BusinessLogo name={biz.name} logoUrl={biz.logoUrl} size={64} /></div>}
           <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 6 }}>
             <Lock size={14} color={C.primary} />
@@ -307,6 +321,7 @@ export default function LoginGate({ onLogin, slug = '' }) {
               {loading ? 'Signing in…' : 'Sign in'}
             </button>
           </form>}
+          </>}
         </div>
       </div>
 
