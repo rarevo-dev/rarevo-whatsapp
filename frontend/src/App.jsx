@@ -327,7 +327,9 @@ export default function App() {
       <PasswordBanner user={user} onChange={() => setPwOpen(true)} />
       {/* Team members who can reply get the live "Customer waiting → Accept" popup. */}
       {businessId && Array.isArray(bizActions) && bizActions.includes('chats.reply') && (isPlatformAdmin || !bizFeatures || bizFeatures.includes('support-desk')) && (
-        <ChatRequestPopup businessId={businessId} onOpenChat={(wa, contact) => navigate('chats', wa, contact)} />
+        <div style={{ display: isPhone && menuOpen ? 'none' : undefined }}>{/* the open phone menu must stay readable; the sound goes on */}
+          <ChatRequestPopup businessId={businessId} onOpenChat={(wa, contact) => navigate('chats', wa, contact)} />
+        </div>
       )}
       {pwOpen && <ChangePasswordModal onClose={() => setPwOpen(false)} onChanged={() => setUser(u => (u ? { ...u, mustChangePassword: false } : u))} />}
       <div style={{ display: 'flex', flex: 1, overflow: 'hidden', position: 'relative' }}>

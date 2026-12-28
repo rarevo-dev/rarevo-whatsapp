@@ -258,7 +258,7 @@ export default function SupportPage({ user, bizActions = [] }) {
     <div style={{ padding: '24px 28px', fontFamily: FONT, ...PAGE_WIDTH }}>
       <div style={{ display: 'flex', alignItems: 'center', gap: 10, marginBottom: 4 }}>
         <Headset size={22} color={C.primary} />
-        <h1 style={{ margin: 0, fontSize: 22, color: C.text }}>Support</h1>
+        <h1 style={{ margin: 0, fontSize: 22, color: C.text }}>Support tools</h1>
       </div>
       <p style={{ margin: '0 0 16px', fontSize: 13, color: C.textMuted }}>How your team handles customers: performance, saved answers and office hours.</p>
       <div role="tablist" style={{ display: 'flex', gap: 4, borderBottom: `1px solid ${C.border}`, marginBottom: 18 }}>

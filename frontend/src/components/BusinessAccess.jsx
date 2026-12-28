@@ -31,7 +31,8 @@ export function OptionPicker({ catalog, value, onChange, presets = [], supportTe
     } else { next.add(f.key); [...f.needs, ...f.goesWith].forEach(k => next.add(k)); } // turning one on also shows what it works with
     onChange(catalog.map(x => x.key).filter(k => next.has(k)));
   };
-  const groups = [...new Set(catalog.map(f => f.group))];
+  const ORDER = ['Daily work', 'Grow', 'Reports', 'Manage', 'Settings']; // same sections as the menu
+  const groups = [...new Set(catalog.map(f => f.group))].sort((a, b) => ORDER.indexOf(a) - ORDER.indexOf(b));
   return (
     <div>
       {presets.length > 0 && (
