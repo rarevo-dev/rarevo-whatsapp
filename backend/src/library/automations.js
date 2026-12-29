@@ -12,8 +12,21 @@ const team = () => ({ type: 'handoff', title: 'Talk to Support', sub: 'First tea
 
 const { buildNewCustomer, COLUMNS } = require('./newCustomer');
 const { buildAllServices, COLUMNS: ALL_COLUMNS } = require('./allServices');
+const { buildThreeButtons, COLUMNS: BUTTON_COLUMNS } = require('./threeButtons');
 
 const LIBRARY = [
+  {
+    key: 'three_buttons', name: 'New customer: 3 buttons', group: 'Sales', start: 'newContact',
+    description: 'Every question shows 3 buttons in the chat: website and app, marketing, CRM and software. Only the name is typed.',
+    startsText: 'Starts once, on the first message from a new customer. Old contacts, earlier chats and existing leads get nothing.',
+    columns: ['Date', 'Name', 'Phone', ...BUTTON_COLUMNS.map(c => c[0])], build: buildThreeButtons,
+  },
+  {
+    key: 'three_buttons_hi', name: '3 buttons: starts on hi', group: 'Sales',
+    description: 'The same 3-button questions for anyone, old or new, who sends hi.',
+    startsText: 'Starts each time someone sends hi.',
+    columns: ['Date', 'Name', 'Phone', ...BUTTON_COLUMNS.map(c => c[0])], build: (o) => buildThreeButtons({ ...o, start: 'hi' }),
+  },
   {
     key: 'all_services', name: 'New customer: all services', group: 'Sales', start: 'newContact',
     description: 'The customer taps the service, type, need, budget and start, and types only their name.',
