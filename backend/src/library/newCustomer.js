@@ -119,4 +119,4 @@ function buildNewCustomer({ tags = [], sheet } = {}) {
 }
 const COLUMNS = [['Service', 'service'], ['What to build', 'build_type'], ['Marketing services', 'marketing_services'], ['Requirement', 'requirement'], ['Budget', 'budget'], ['Monthly budget', 'monthly_budget'], ['CRM needed', 'crm']];
 
-module.exports = { buildNewCustomer, COLUMNS };
+module.exports = { buildNewCustomer, COLUMNS, JOBS };

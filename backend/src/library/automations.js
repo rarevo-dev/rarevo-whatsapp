@@ -11,8 +11,15 @@ const lead = (source) => ({ type: 'action', title: 'Create lead', sub: 'Save as 
 const team = () => ({ type: 'handoff', title: 'Talk to Support', sub: 'First team member to accept gets the chat', assignMode: 'first_accept', assigned: [], priority: 'high' });
 
 const { buildNewCustomer, COLUMNS } = require('./newCustomer');
+const { buildAllServices, COLUMNS: ALL_COLUMNS } = require('./allServices');
 
 const LIBRARY = [
+  {
+    key: 'all_services', name: 'New customer: all services', group: 'Sales', start: 'newContact',
+    description: 'The customer taps the service, type, need, budget and start, and types only their name.',
+    startsText: 'Starts once, on the first message from a new customer. Old contacts, earlier chats and existing leads get nothing.',
+    columns: ['Date', 'Name', 'Phone', ...ALL_COLUMNS.map(c => c[0])], build: buildAllServices,
+  },
   {
     key: 'new_customer', name: 'New customer: website and marketing', group: 'Sales', start: 'newContact',
     description: 'New customers only. Finds website, marketing or both, then asks requirement and budget.',
