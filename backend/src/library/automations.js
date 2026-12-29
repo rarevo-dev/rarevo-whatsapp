@@ -40,6 +40,22 @@ const LIBRARY = [
     columns: ['Date', 'Name', 'Phone', ...COLUMNS.map(c => c[0])], build: buildNewCustomer,
   },
   {
+    key: 'shop', name: 'Shop: products, order and payment', group: 'Sales',
+    description: 'Three buttons: see products, my order, talk to us. Customers order and get the payment QR in the chat. Needs the Shop option.',
+    startsText: 'Starts each time someone writes one of the words: shop, buy, products, order.',
+    columns: ['Date', 'Name', 'Phone'],
+    build: () => ({
+      nodes: [
+        { id: 'start', x: 380, y: 60, ...trigger('shop, buy, products, product, catalogue, catalog, order'), matchType: 'contains' },
+        { id: 'menu', x: 380, y: 250, ...pick('shop_menu', 'Shop menu', 'Welcome to our shop! What would you like to do?', ['See products', 'My order', 'Talk to us']), showAs: 'buttons' },
+        { id: 'products', x: 80, y: 450, type: 'shop', title: 'Show products', sub: 'Order and pay in the chat', shopAction: 'products', text: '' },
+        { id: 'status', x: 380, y: 450, type: 'shop', title: 'Order status', sub: 'The latest order', shopAction: 'status', text: '' },
+        { id: 'help', x: 680, y: 450, ...team() },
+      ],
+      edges: [['start', 'menu', 'default'], ['menu', 'products', 'opt_o1'], ['menu', 'status', 'opt_o2'], ['menu', 'help', 'opt_o3'], ['menu', 'help', 'other']].map(([from, to, fromHandle]) => ({ from, to, fromHandle })),
+    }),
+  },
+  {
     key: 'enquiry', name: 'New enquiry', group: 'Sales',
     description: 'Asks name, what they need, budget and date, then saves a lead.',
     keyword: 'enquiry, price, quote',

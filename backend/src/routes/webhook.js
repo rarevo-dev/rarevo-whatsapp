@@ -174,6 +174,7 @@ function parseMetaPayload(body) {
         } else if (type === 'interactive' && msg.interactive) {
           const reply = msg.interactive.button_reply || msg.interactive.list_reply || {};
           record.message_body = reply.title || 'Interactive response';
+          record.button_id = reply.id || null;
           record.message_type = 'interactive';
         } else if (type === 'reaction' && msg.reaction) {
           record.message_body = `Reaction: ${msg.reaction.emoji || ''}`;
@@ -589,6 +590,8 @@ router.post('/webhook/whatsapp', async (req, res) => {
             if (isTooOldToReply(record)) { await setOutcome(record, 'stale'); continue; }
             // Meta sent the same message again: it must not answer the next question of a waiting flow.
             if (record.isDuplicate) { await setOutcome(record, 'duplicate'); continue; }
+            // Shop buttons, order codes, delivery address, payment screenshot: answered by Shop alone.
+            if (await require('../services/shopChat').onInbound(record).catch(e => { console.error('[shop] chat:', e.message); return false; })) { await setOutcome(record, 'replied'); continue; }
             // Outside office hours: polite "we're closed" reply (once per 12 h); the bot still runs.
             await require('../services/officeHours').sendClosedReplyIfNeeded(record, require('../tenant').getBusinessId());
             const { rows: pausedRows } = await pool.query(

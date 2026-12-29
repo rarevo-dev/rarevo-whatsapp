@@ -1057,6 +1057,7 @@ const NODE_HANDLERS = {
   sheet: (client, executionId, node, context) => X.executeSheetNode(client, executionId, node, context, H()),
   ask: (client, executionId, node, context) => F.executeAskNode(client, executionId, node, context, H()),
   save: (client, executionId, node, context) => F.executeSaveNode(client, executionId, node, context, H()),
+  shop: (client, executionId, node, context) => require('../services/shopChat').executeShopNode(client, executionId, node, context, H()),
 };
 
 // ─── Graph Walker ────────────────────────────────────────────────────

@@ -4,12 +4,13 @@ import {
   LogOut, Trash2, FormInput, Users as UsersIcon, Shield, Copy,
   ArrowLeft, Plus, X, ChevronLeft, Eye, EyeOff,
   Loader2, MessageSquare, Key, Check, Globe,
-  PlugZap, Terminal, ChevronRight,
+  PlugZap, Terminal, ChevronRight, ShoppingBag,
 } from 'lucide-react';
 import { api } from '../api.js';
 import { C, FONT, MONO, maskPhone } from '../constants.js';
 import DeleteConfirmModal from '../components/DeleteConfirmModal.jsx';
 import SearchableSelect from '../components/SearchableSelect.jsx';
+import ShopSwitch from '../components/settings/ShopSwitch.jsx';
 import IntegrationsTab from '../components/settings/IntegrationsTab.jsx';
 import { useTableSelection, SelectAllCheckbox, RowCheckbox, BulkDeleteButton, runBulkDelete } from '../components/TableSelection.jsx';
 
@@ -20,6 +21,7 @@ const TABS = [
   { key: 'fields', label: 'Fields', icon: FormInput },
   { key: 'whatsapp-accounts', label: 'WhatsApp Accounts', icon: MessageSquare },
   { key: 'integrations', label: 'Integrations', icon: Globe },
+  { key: 'shop', label: 'Shop', icon: ShoppingBag },
   { key: 'mcp', label: 'MCP Tools', icon: PlugZap },
   { key: 'users', label: 'Users', icon: UsersIcon },
 ];
@@ -1910,18 +1912,18 @@ function McpToolsTab() {
 
 
 // Settings a business may be given. Everything else on this page is for the platform admin.
-const OPTION_TABS = { tags: 'settings', category: 'settings', fields: 'settings', integrations: 'integrations' };
+const OPTION_TABS = { tags: 'settings', category: 'settings', fields: 'settings', integrations: 'integrations', shop: 'shop' };
 
-export default function AdminSettingsPage({ onLogout, onNavigate, subParts = [], navigate, user, bizFeatures = null }) {
+export default function AdminSettingsPage({ onLogout, onNavigate, subParts = [], navigate, user, bizFeatures = null, shop = {}, onShop }) {
   // 'google-integrations' kept as a back-compat deep link (old bookmarks /
   // any cached OAuth redirects) — it maps onto Integrations → Google below.
-  const VALID_TABS = ['general', 'tags', 'category', 'fields', 'whatsapp-accounts', 'integrations', 'google-integrations', 'mcp', 'users'];
+  const VALID_TABS = ['general', 'tags', 'category', 'fields', 'whatsapp-accounts', 'integrations', 'google-integrations', 'shop', 'mcp', 'users'];
   // Admins see every tab; other roles see only tabs granted by their pages
   // (e.g. Sales users get General only).
-  const visibleTabs = (user?.role === 'admin' || (!bizFeatures && !Array.isArray(user?.pages)))
+  const visibleTabs = ((user?.role === 'admin' || (!bizFeatures && !Array.isArray(user?.pages)))
     ? TABS
     : bizFeatures ? TABS.filter(t => OPTION_TABS[t.key] && bizFeatures.includes(OPTION_TABS[t.key]))
-    : TABS.filter(t => user.pages.includes(`admin-settings:${t.key}`));
+    : TABS.filter(t => user.pages.includes(`admin-settings:${t.key}`))).filter(t => t.key !== 'shop' || user?.role === 'admin' || shop.approved);
   const allowedTabKeys = visibleTabs.map(t => t.key);
   const requestedTab = VALID_TABS.includes(subParts[0]) ? subParts[0] : 'general';
   const activeTab = allowedTabKeys.includes(requestedTab) ? requestedTab : (allowedTabKeys[0] || 'general');
@@ -1968,6 +1970,7 @@ export default function AdminSettingsPage({ onLogout, onNavigate, subParts = [],
       );
     }
     switch (activeTab) {
+      case 'shop': return <ShopSwitch shop={shop} onShop={onShop} isAdmin={user?.role === 'admin'} navigate={navigate} />;
       case 'general': return <GeneralTab onLogout={onLogout} user={user} />;
       case 'tags': return (
         <TagsTab

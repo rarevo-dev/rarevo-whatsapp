@@ -119,7 +119,7 @@ export default function BusinessAccess({ biz, onSaved }) {
     Promise.all([api.businesses.get(biz.id), api.permissionCatalog(), api.businessTeam.list(biz.id)]).then(([b, cat, t]) => {
       setD(b); setCatalog(cat.features || []); setExtra({ presets: cat.presets || [], supportTeam: cat.supportTeam || [] }); setTeam(t.members);
       // Nothing chosen yet: everything except settings is ticked, ready to be reduced.
-      setOpts(b.features || (cat.features || []).filter(f => f.group !== 'Settings').map(f => f.key));
+      setOpts(b.features || (cat.features || []).filter(f => f.group !== 'Settings' && !f.optIn).map(f => f.key));
     }).catch(e => setErr(e.message));
   }, [biz.id]);
   const run = async (what, fn) => { setBusy(what); setErr(''); setMsg(''); try { await fn(); } catch (e) { setErr(e.message); } finally { setBusy(''); } };

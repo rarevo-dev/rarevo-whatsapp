@@ -15,7 +15,7 @@ export function useNavCounts(businessId, canSeeChats) {
   const [counts, setCounts] = useState({});
   const load = useCallback(() => {
     if (!businessId || document.visibilityState === 'hidden') return;
-    api.navCounts().then(c => setCounts(p => ({ ...p, 'support-desk': c.support, submissions: c.applications }))).catch(() => {});
+    api.navCounts().then(c => setCounts(p => ({ ...p, 'support-desk': c.support, submissions: c.applications, shop: c.shop }))).catch(() => {});
     if (canSeeChats) {
       api.numbers().then(rows => setCounts(p => ({ ...p, chats: (Array.isArray(rows) ? rows : []).reduce((s, r) => s + (Number(r.unread_chats) || 0), 0) }))).catch(() => {});
     }

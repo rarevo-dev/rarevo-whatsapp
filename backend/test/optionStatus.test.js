@@ -6,7 +6,7 @@ Module._load = function (req, ...rest) { return req === '../db' ? { query: async
 const { decide } = require('../src/services/optionStatus');
 const { tierSize, sumPoints, usageView } = require('../src/services/metaBilling');
 Module._load = orig;
-const good = { connected: true, meta: { level: 'ok', reasons: [] }, approvedTemplates: 2, otpTemplate: true, otpConnected: true, activeAutomations: 1, automations: 1, activeAgents: 1, agents: 1, aiModels: 1, activeFollowUps: 1, followUps: 1, freeUsed: 5 };
+const good = { connected: true, meta: { level: 'ok', reasons: [] }, approvedTemplates: 2, otpTemplate: true, otpConnected: true, activeAutomations: 1, automations: 1, activeAgents: 1, agents: 1, aiModels: 1, activeFollowUps: 1, followUps: 1, freeUsed: 5, shopProducts: true, shopSite: true, shopUpi: true };
 const pay = { level: 'partial', reasons: [{ title: 'Payment problem', fix: 'Add a card', link: 'https://x', blocks: true }] };
 
 test('everything set up works', () => assert.ok(Object.values(decide(good)).every(o => o.state === 'ok')));

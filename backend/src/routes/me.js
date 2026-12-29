@@ -4,17 +4,20 @@
 const { Router } = require('express');
 const { isAdmin, ACTIONS } = require('../permissions');
 
-const { visibleFeatures } = require('../features');
+const { visibleFeatures, approved } = require('../features');
 const router = Router();
 
-router.get('/me/permissions', (req, res) => {
+router.get('/me/permissions', async (req, res) => {
   const admin = isAdmin(req.user);
+  const ok = approved(req.business?.features, 'shop');
   res.json({
     businessId: req.business?.id ? Number(req.business.id) : null,
     role: admin ? 'platform_admin' : req.businessRole,
     actions: admin ? ACTIONS : [...(req.businessActions || [])],
     // Options approved for this business; null = no limit (see features.js).
     features: admin ? null : visibleFeatures(req.business?.features),
+    // Shop opens in the menu only when the Super Admin approved it and the business switched it on.
+    shop: { approved: ok, on: ok && !!(await require('../services/shop').connection())?.enabled },
   });
 });
 

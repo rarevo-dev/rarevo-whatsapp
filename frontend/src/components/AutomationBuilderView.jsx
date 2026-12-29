@@ -487,6 +487,7 @@ const NT = {
   sheet:   { bg:"#EEF8F1", border:"#A8D5B5", color:"#1E6B3A", accent:"#15803D", label:"GOOGLE SHEET",  icon:IC.tpl },
   ask:     { bg:"#EFF6FF", border:"#B6CFF0", color:"#1D4E89", accent:"#1D4ED8", label:"QUESTION",      icon:IC.msg },
   save:    { bg:"#EEF8F1", border:"#A8D5B5", color:"#1E6B3A", accent:"#15803D", label:"SAVE ANSWERS",  icon:IC.tpl },
+  shop:    { bg:"#EEF8F1", border:"#A8D5B5", color:"#1E6B3A", accent:"#15803D", label:"SHOP",          icon:IC.tpl },
 };
 // Options of a Choice block, each with a stable id (its exit is "opt_<id>").
 export const choiceOpts = (n) => (Array.isArray(n.options) ? n.options : []).filter(o => o && String(o.title || "").trim());
@@ -640,6 +641,7 @@ export const makeNode = (type, x, y, id, templates) => {
     sheet:      { title:"Save to Google Sheet", sub:"Add the answers as a new row" },
     ask:        { title:"Ask a question", sub:"Name, email, date, file…" },
     save:       { title:"Save answers", sub:"Keep on the Applications page" },
+    shop:       { title:"Shop", sub:"Products, order and payment" },
   }[type] || { title: type, sub: "" };
   const base = { id, type, x, y, title: defs.title, sub: defs.sub };
   if (type === "trigger") return { ...base, triggerKind: "keyword", keyword: "", matchType: "exact", caseSensitive: false };
@@ -655,6 +657,7 @@ export const makeNode = (type, x, y, id, templates) => {
   if (type === "sheet") return { ...base, ...SHEET_DEFAULTS() };
   if (type === "ask") return { ...base, ...ASK_DEFAULTS() };
   if (type === "save") return { ...base, formName: "Applications" };
+  if (type === "shop") return { ...base, shopAction: "products", text: "", path: "", buttonText: "" };
   return base;
 };
 
@@ -1183,6 +1186,8 @@ const BLOCK_GROUPS = [
   { title:"API & Integrations", color:C.teal || C.blue, items:[
     { name:"Save Answers", type:"save", icon:IC.tpl, desc:"Keep the answers on the Applications page",
       defaults:{ formName:"Applications", title:"Save answers", sub:"Keep on the Applications page" } },
+    { name:"Shop", type:"shop", icon:IC.tpl, desc:"Products, website link, order status or payment QR",
+      defaults:{ shopAction:"products", text:"", path:"", buttonText:"", title:"Shop", sub:"Products, order and payment" } },
     { name:"Save to Google Sheet", type:"sheet", icon:IC.tpl, desc:"Add the customer's answers as a row",
       defaults:{ ...SHEET_DEFAULTS(), title:"Save to Google Sheet", sub:"Add the answers as a new row" } },
     { name:"API Request", type:"api", icon:IC.api || IC.cog, desc:"Call your system; branch on success/error",
@@ -1445,6 +1450,25 @@ const SaveAnswersPanel = ({ node, onUpdateNode, footer }) => (<>
   </Field>
   {footer}
 </>);
+
+/* Shop block: works when the Shop option is switched on. */
+const SHOP_ACTIONS = { products: "Show products to order in the chat", link: "Send a link to the website", status: "Tell the status of the latest order", pay: "Send the payment QR of the latest order" };
+const ShopPanel = ({ node, onUpdateNode, footer }) => {
+  const set = (patch) => onUpdateNode(node.id, patch); const mode = node.shopAction || "products";
+  return (<>
+    <Field label="What to do" hint="Needs the Shop option. Switch it on in Settings, Shop.">
+      <select aria-label="What to do" value={mode} onChange={e => set({ shopAction: e.target.value, sub: SHOP_ACTIONS[e.target.value] })} style={{ width:"100%", height:36, border:`1px solid ${C.cardBorder}`, borderRadius:6, padding:"0 8px", fontSize:13, fontFamily:"inherit", background:"#fff" }}>
+        {Object.entries(SHOP_ACTIONS).map(([k, v]) => <option key={k} value={k}>{v}</option>)}
+      </select>
+    </Field>
+    {(mode === "products" || mode === "link") && <Field label="Message"><Textarea rows={3} value={node.text || ""} maxLength={600} onChange={e => set({ text: e.target.value })} placeholder={mode === "link" ? "Tap below to see our products and order." : "Here are our products. Tap the button and choose one."}/></Field>}
+    {mode === "link" && <>
+      <Field label="Button"><Input value={node.buttonText || ""} maxLength={20} onChange={e => set({ buttonText: e.target.value })} placeholder="Open shop"/></Field>
+      <Field label="Page (optional)" hint="A page of your website, for example /bags. Empty opens the home page."><Input value={node.path || ""} maxLength={300} onChange={e => set({ path: e.target.value })} placeholder="/bags"/></Field>
+    </>}
+    {footer}
+  </>);
+};
 
 /* Google Sheet block: pick a connected Google account, spreadsheet and tab; one value per column. */
 const SheetPanel = ({ node, nodes = [], onUpdateNode, contactFields = [], footer }) => {
@@ -3416,6 +3440,14 @@ const SettingsPanel = ({ node, nodes=[], edges=[], onUpdateNode=()=>{}, onDelete
   }
   else if (node.type === "save") {
     content = <SaveAnswersPanel node={node} onUpdateNode={onUpdateNode} footer={
+      <div style={{ display:"flex", gap:6, marginTop:14 }}>
+        <Btn kind="primary" style={{ flex:1, justifyContent:"center" }} onClick={onSaveAndClose}>Save</Btn>
+        <Btn kind="ghost" icon={IC.copy(13)} onClick={()=>onDuplicateNode(node.id)}>Duplicate</Btn>
+        <Btn kind="danger" icon={IC.trash(13)} onClick={()=>onDeleteNode(node.id)}>Delete</Btn>
+      </div>}/>;
+  }
+  else if (node.type === "shop") {
+    content = <ShopPanel node={node} onUpdateNode={onUpdateNode} footer={
       <div style={{ display:"flex", gap:6, marginTop:14 }}>
         <Btn kind="primary" style={{ flex:1, justifyContent:"center" }} onClick={onSaveAndClose}>Save</Btn>
         <Btn kind="ghost" icon={IC.copy(13)} onClick={()=>onDuplicateNode(node.id)}>Duplicate</Btn>

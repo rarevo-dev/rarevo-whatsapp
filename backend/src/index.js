@@ -98,6 +98,8 @@ app.use('/api/public/lead-forms', rateLimit({ windowMs: 10 * 60 * 1000, max: par
 app.use('/api/public/lead-forms', express.json({ limit: '32kb' }), express.urlencoded({ extended: false, limit: '32kb' }));
 app.use('/api', leadFormsPublicRouter);
 
+app.use('/api/public/shop', require('./routes/shop').publicRouter); // shop link, payment page, website button: opened from other websites
+
 app.use(cors({
   credentials: true,
   origin: (origin, callback) => {
@@ -155,6 +157,8 @@ app.use('/api', googleIntegrationsPublicRouter);
 // MCP API — authenticates via its OWN bearer middleware (not the JWT cookie)
 app.use('/api/mcp/v1', mcpApiRouter);
 app.use('/api/otp/v1', require('./routes/otp').apiRouter); // WhatsApp login codes for the business's own website (own key)
+app.use('/api/shop/v1', require('./routes/shop').apiRouter); // orders, products and offers from the business's own backend (own key)
+app.use('/api/shop/hook', require('./routes/shop').hookRouter); // Shopify and WooCommerce (signed)
 app.use('/api/crm/v1', crmApiRouter); // read-only external CRM API (own key + password auth)
 // Remote (Streamable HTTP) MCP connector — key in the URL path, public.
 app.all('/api/mcp/http/:key', mcpHttpHandler);
@@ -188,6 +192,7 @@ app.use('/api', require('./routes/chatImport').router); // old WhatsApp chats, b
 app.use('/api', require('./routes/submissions').router); // answers collected by automations
 app.use('/api', require('./routes/library').router); // ready-made automations and templates
 app.use('/api', require('./routes/otp').adminRouter); // WhatsApp login codes: settings
+app.use('/api', require('./routes/shop').adminRouter); // Shop: products, orders, payments, settings
 app.use('/api', recordsExportRouter);
 app.use('/api', reportsRouter);
 app.use('/api', require('./routes/customers').router);
@@ -313,6 +318,7 @@ async function start() {
       const f = await require('./services/followUps').runDue();
       await require('./routes/broadcasts').runDueScheduled().catch(e => console.error('[broadcasts] scheduled:', e.message)); // scheduled category offers
       await require('./services/chatRequests').sweep().catch(e => console.error('[chatRequests] sweep:', e.message)); // office-hours release + overdue alerts
+      await require('./services/shop').runDue().catch(e => console.error('[shop] scheduler:', e.message)); // unfinished carts
       await require('./services/usageAlerts').checkAll(bid);         // message-limit / storage warnings
       await require('./routes/exports').expireOld();                 // drop export files past their keep date
       if (resumed || f.sent || f.failed || f.stopped) console.log(`[scheduler] business ${bid}: ${resumed} delayed run(s) resumed; follow-ups`, JSON.stringify(f));

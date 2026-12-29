@@ -2,7 +2,7 @@ import { useState } from 'react';
 import {
   Home, Zap, LayoutTemplate, MessageCircle, Users,
   Megaphone, Target, Image as ImageIcon, Info, Bot,
-  ChevronLeft, ChevronRight, Building2, ArrowLeft, ClipboardList, HardDrive, Shield, Inbox, ListChecks, BarChart3, Headset, FileText, Wrench, ChevronDown,
+  ChevronLeft, ChevronRight, Building2, ArrowLeft, ClipboardList, HardDrive, Shield, Inbox, ListChecks, BarChart3, Headset, FileText, Wrench, ChevronDown, ShoppingBag,
 } from 'lucide-react';
 import { C, FONT } from '../constants.js';
 import { OPTION_LOOK } from './OptionStatus.jsx';
@@ -18,6 +18,7 @@ export const NAV_ITEMS = [
   { id: 'submissions', label: 'Applications', Icon: FileText, need: ['customers.view'], group: 'Daily work' },
   { id: 'follow-ups', label: 'Follow-ups', Icon: ListChecks, need: ['automations.view', 'customers.view'], group: 'Daily work' },
   // Grow: answer automatically and reach more people
+  { id: 'shop', label: 'Shop', Icon: ShoppingBag, need: ['customers.view'], group: 'Grow' },
   { id: 'chatbot-builder', label: 'Automations', Icon: Zap, need: ['automations.view'], group: 'Grow' },
   { id: 'ai-agent-builder', label: 'AI Agents', Icon: Bot, need: ['agents.view'], group: 'Grow' },
   { id: 'bulk-message', label: 'Broadcasts', Icon: Megaphone, need: ['campaigns.view'], group: 'Grow' },
@@ -35,23 +36,24 @@ export const NAV_ITEMS = [
 ];
 
 /** May this person open the page? Their role must allow it and the business must have the option. */
-export const canOpen = (item, { admin, actions, features }) => admin || ((!item.need || item.need.some(a => (actions || []).includes(a)))
-  && (!features || item.id === 'about' || features.includes(item.id)));
+// Shop stays locked for everyone until the Super Admin approved it and the business switched it on in Settings.
+export const canOpen = (item, { admin, actions, features, shopOn }) => (item.id !== 'shop' || !!shopOn) && (admin || ((!item.need || item.need.some(a => (actions || []).includes(a)))
+  && (!features || item.id === 'about' || features.includes(item.id))));
 
 // What each badge counts, for screen readers and the collapsed menu's tooltip.
-const BADGE_TEXT = { chats: 'unread', 'support-desk': 'waiting for support', submissions: 'new' };
+const BADGE_TEXT = { chats: 'unread', 'support-desk': 'waiting for support', submissions: 'new', shop: 'to check' };
 const CLOSED_KEY = 'rarevo.menuClosed';
 const readClosed = () => { try { return new Set(JSON.parse(localStorage.getItem(CLOSED_KEY)) || []); } catch { return new Set(); } };
 const show = (n) => (n > 99 ? '99+' : String(n));
 
-export default function Sidebar({ phone = false, counts = {}, activePage, onPageChange, collapsed, setCollapsed, user, business, bizActions, bizFeatures, optionStates = {}, onAllBusinesses }) {
+export default function Sidebar({ phone = false, counts = {}, activePage, onPageChange, collapsed, setCollapsed, user, business, bizActions, bizFeatures, shopOn = false, optionStates = {}, onAllBusinesses }) {
   // Platform admins see every page. Other members see the pages their role in THIS business
   // allows (bizActions from /me/permissions). Before that loads, fall back to user.pages.
   const visibleItems = user?.role === 'admin'
-    ? NAV_ITEMS
+    ? NAV_ITEMS.filter(item => canOpen(item, { admin: true, shopOn }))
     : Array.isArray(bizActions)
-      ? NAV_ITEMS.filter(item => canOpen(item, { actions: bizActions, features: bizFeatures }))
-      : (!Array.isArray(user?.pages) ? NAV_ITEMS : NAV_ITEMS.filter(item => user.pages.includes(item.id)));
+      ? NAV_ITEMS.filter(item => canOpen(item, { actions: bizActions, features: bizFeatures, shopOn }))
+      : NAV_ITEMS.filter(item => item.id !== 'shop' && (!Array.isArray(user?.pages) || user.pages.includes(item.id)));
   // Sections can be closed; the choice is remembered on this device. The section of the open page always shows.
   const [closed, setClosed] = useState(readClosed);
   const toggle = (g) => setClosed(old => {
