@@ -30,23 +30,16 @@ const wrap = (fn) => async (req, res) => {
   try { await fn(req, res); } catch (e) { console.error('[submissions]', e.message); res.status(500).json({ error: 'Could not load the answers' }); }
 };
 
-async function shopToCheck(req) {
-  const scope = await require('../middleware/access').buildWaScope(req, 'o', 1);
-  return (await pool.query(`SELECT COUNT(*)::int AS n FROM coexistence.shop_orders o WHERE o.payment = 'claimed'${scope.sql ? ` AND ${scope.sql}` : ''}`, scope.params)).rows[0].n;
-}
-
 // Numbers for the menu badges: customers waiting for a team member (only requests offered to this
 // person) and applications nobody has handled yet. Zero for anything the person may not open.
 router.get('/nav-counts', wrap(async (req, res) => {
   const can = (a) => isAdmin(req.user) || !!(req.businessActions && holdsAny(req.businessActions, a));
   const own = filters({ user: req.user, businessRole: req.businessRole, businessActions: req.businessActions, canSeeAll: req.canSeeAll, query: { status: 'new' } });
-  const [support, applications, shop] = await Promise.all([
+  const [support, applications] = await Promise.all([
     can(['chats.view', 'chats.reply']) && routeAllowed('GET', '/support-desk', isAdmin(req.user) ? null : req.business?.features) ? require('../services/chatRequests').listForUser(req.user, { limit: 200 }).then(r => r.length) : 0,
     can('customers.view') && routeAllowed('GET', '/submissions', isAdmin(req.user) ? null : req.business?.features) ? pool.query(`SELECT COUNT(*)::int AS n FROM coexistence.flow_submissions s WHERE ${own.where}`, own.params).then(r => r.rows[0].n) : 0,
-    // Orders whose payment a person must check.
-    can('customers.view') && (await require('../services/shop').live()) ? shopToCheck(req) : 0,
   ]);
-  res.json({ support, applications, shop });
+  res.json({ support, applications });
 }));
 
 router.get('/submissions', requireAction('customers.view'), wrap(async (req, res) => {

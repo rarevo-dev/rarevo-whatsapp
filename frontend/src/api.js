@@ -87,20 +87,6 @@ export const api = {
     connect: (templateId) => req('/otp-connection', { method: 'POST', body: JSON.stringify({ templateId }) }),
     disconnect: () => req('/otp-connection', { method: 'DELETE' }),
   },
-  shop: {
-    setOn: (on) => req('/shop/switch', { method: 'PUT', body: JSON.stringify({ on }) }),
-    orders: (params) => req(`/shop/orders?${new URLSearchParams(params)}`),
-    addOrder: (data) => req('/shop/orders', { method: 'POST', body: JSON.stringify(data) }),
-    updateOrder: (id, data) => req(`/shop/orders/${id}`, { method: 'PATCH', body: JSON.stringify(data) }),
-    send: (id, event) => req(`/shop/orders/${id}/send`, { method: 'POST', body: JSON.stringify({ event }) }),
-    products: () => req('/shop/products'),
-    saveProduct: (p) => req(p.id ? `/shop/products/${p.id}` : '/shop/products', { method: p.id ? 'PUT' : 'POST', body: JSON.stringify(p) }),
-    removeProduct: (id) => req(`/shop/products/${id}`, { method: 'DELETE' }),
-    settings: () => req('/shop/settings'),
-    save: (data) => req('/shop/settings', { method: 'PUT', body: JSON.stringify(data) }),
-    secret: (kind) => req(`/shop/secret/${kind}`, { method: 'POST' }),
-    removeKey: () => req('/shop/secret/key', { method: 'DELETE' }),
-  },
   // Old WhatsApp chats, by date.
   chatImport: {
     status: () => req('/chat-import/status'),

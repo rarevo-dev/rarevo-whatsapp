@@ -23,8 +23,6 @@ const FEATURES = [
   { key: 'submissions', group: 'Daily work', label: 'Applications', hint: 'Answers collected by automations', actions: CUSTOMER },
   { key: 'records', group: 'Reports', label: 'Records', hint: 'Message history and export', actions: CUSTOMER },
   { key: 'follow-ups', group: 'Daily work', label: 'Follow-ups', hint: 'Timed messages after a lead arrives', actions: [...AUTOMATION, 'customers.view', 'customers.edit'], goesWith: ['leads', 'template-builder'] },
-  // optIn: never part of "no limit". The Super Admin must tick it, then the business switches it on in Settings.
-  { key: 'shop', group: 'Grow', label: 'Shop', hint: 'Products, orders, payment QR and website connection. They switch it on in Settings', actions: [...CUSTOMER, 'settings.edit'], optIn: true, goesWith: ['chats', 'chatbot-builder', 'template-builder'] },
   { key: 'chatbot-builder', group: 'Grow', label: 'Automations', hint: 'Create and change automatic replies', actions: AUTOMATION, goesWith: ['chats', 'submissions'] },
   { key: 'ai-agent-builder', group: 'Grow', label: 'AI Agents', hint: 'AI that answers customers', actions: ['agents.view', 'agents.edit', 'agents.logs'], goesWith: ['chats', 'integrations'] },
   { key: 'marketing', group: 'Grow', label: 'Marketing', hint: 'Ad and message results', actions: ['automations.view', 'automations.edit', ...CAMPAIGN, 'customers.view', 'customers.export'], goesWith: ['contacts', 'chatbot-builder'] },
@@ -54,9 +52,6 @@ const DEFAULT_FEATURES = ['home', 'chats', 'contacts', 'leads', 'submissions', '
 /** Stored value → Set, or null for "no limit". */
 const featureSet = (stored) => (Array.isArray(stored) ? new Set(stored.filter(k => BY_KEY.has(k))) : null);
 
-/** Is an optIn option approved for this business? */
-const approved = (stored, key) => !!featureSet(stored)?.has(key);
-
 /** Check a list sent by the Super Admin. Returns a clean list, or null when it is not a list of known options. */
 function cleanFeatures(list) {
   if (!Array.isArray(list) || list.some(k => !BY_KEY.has(k))) return null;
@@ -81,7 +76,6 @@ const RULES = [
   { at: 'leads imports lead-forms', any: ['leads'], read: ['follow-ups'] },
   { at: 'submissions', any: ['submissions'] },
   { at: 'records', any: ['records'] },
-  { at: 'shop', any: ['shop'] },
   { at: 'pipelines stages deals', any: [] }, // Pipelines is no longer offered; saved deals stay in the database
   { at: 'chat-requests my-work', any: ['support-desk'] },
   { at: 'customers', any: ['contacts', 'leads', 'chats', 'submissions', 'records'] },
@@ -109,19 +103,19 @@ const RULES = [
 /** May this address be used with these options? `path` is relative to /api. */
 function routeAllowed(method, path, stored) {
   const on = featureSet(stored);
+  if (!on) return true;
   // Express matches addresses without regard to case, so this must too.
   const p = String(path || '').toLowerCase().replace(/^\/+/, '');
   const rule = RULES.find(r => p === r.at || p.startsWith(`${r.at}/`));
-  if (!on) return !rule || !rule.any.length || !rule.any.every(k => BY_KEY.get(k).optIn);
   if (!rule) return true;
   if (rule.any.some(k => on.has(k))) return true;
   if (method !== 'GET' && method !== 'HEAD') return false;
   return rule.read === true || (rule.read || []).some(k => on.has(k));
 }
 
-const featureCatalog = () => FEATURES.map(({ key, group, label, hint, needs, goesWith, optIn }) => ({ optIn: !!optIn, key, group, label, hint, needs: needs || [], goesWith: goesWith || [], basic: DEFAULT_FEATURES.includes(key) }));
+const featureCatalog = () => FEATURES.map(({ key, group, label, hint, needs, goesWith }) => ({ key, group, label, hint, needs: needs || [], goesWith: goesWith || [], basic: DEFAULT_FEATURES.includes(key) }));
 
 /** Stored value cleaned of options that no longer exist; null stays null (no limit). */
 const visibleFeatures = (stored) => { const on = featureSet(stored); return on ? FEATURES.map(f => f.key).filter(k => on.has(k)) : null; };
 
-module.exports = { approved, PRESETS, SUPPORT_TEAM, visibleFeatures, FEATURES, DEFAULT_FEATURES, featureSet, cleanFeatures, capActions, routeAllowed, featureCatalog };
+module.exports = { PRESETS, SUPPORT_TEAM, visibleFeatures, FEATURES, DEFAULT_FEATURES, featureSet, cleanFeatures, capActions, routeAllowed, featureCatalog };

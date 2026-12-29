@@ -37,14 +37,13 @@ import SupportDeskPage from './pages/SupportDeskPage.jsx';
 import { useIsPhone } from './hooks/useIsPhone.js';
 import { useNavCounts } from './hooks/useNavCounts.js';
 import SubmissionsPage from './pages/SubmissionsPage.jsx';
-import ShopPage from './pages/ShopPage.jsx';
 import { getBusinessId, setBusinessId, onBusinessChange } from './tenant.js';
 
 const VALID_PAGES = new Set([
   'home', 'chatbot-builder', 'template-builder', 'chats', 'records',
   'contacts', 'bulk-message', 'admin-settings', 'media-library', 'about',
   'ai-agent-builder', 'businesses', 'team', 'health', 'storage', 'business-storage', 'business-team', 'leads',
-  'follow-ups', 'marketing', 'reports', 'platform-reports', 'customer', 'support', 'support-desk', 'submissions', 'shop',
+  'follow-ups', 'marketing', 'reports', 'platform-reports', 'customer', 'support', 'support-desk', 'submissions',
 ]);
 
 // Pages that work without a selected business (platform level).
@@ -68,14 +67,13 @@ export default function App() {
   // What the user may do in the selected business (drives which sidebar pages show).
   const [bizActions, setBizActions] = useState(null);
   const [bizRole, setBizRole] = useState(null);
-  const [bizShop, setBizShop] = useState({ approved: false, on: false });
   const [bizFeatures, setBizFeatures] = useState(null); // options the admin approved; null = no limit
   useEffect(() => {
-    if (!user || !businessId) { setBizActions(null); setBizRole(null); setBizFeatures(null); setBizShop({}); return; }
+    if (!user || !businessId) { setBizActions(null); setBizRole(null); setBizFeatures(null); return; }
     let cancelled = false;
     setBizActions(null); // never show the last business's menu while the new one loads
     api.myPermissions()
-      .then(p => { if (!cancelled) { setBizShop(p?.shop || {}); setBizFeatures(Array.isArray(p?.features) ? p.features : null); setBizActions(Array.isArray(p?.actions) ? p.actions : null); setBizRole(p?.role || null); } })
+      .then(p => { if (!cancelled) { setBizFeatures(Array.isArray(p?.features) ? p.features : null); setBizActions(Array.isArray(p?.actions) ? p.actions : null); setBizRole(p?.role || null); } })
       .catch(() => { if (!cancelled) setBizActions(null); });
     return () => { cancelled = true; };
   }, [user, businessId]);
@@ -139,9 +137,9 @@ export default function App() {
   }, [bizRole, businessId, page, replaceRoute, bizFeatures]);
 
   // First page this person may open here (Home may not be one of the approved options).
-  const firstPage = Array.isArray(bizActions) ? (NAV_ITEMS.find(i => canOpen(i, { actions: bizActions, features: bizFeatures, shopOn: bizShop.on }))?.id || 'about') : 'home';
-  const canOpenPage = (id) => { const item = NAV_ITEMS.find(i => i.id === id); return !!item && canOpen(item, { admin: user?.role === 'admin', actions: bizActions, features: bizFeatures, shopOn: bizShop.on }); };
-  const showSettings = user?.role === 'admin' || !bizFeatures || bizFeatures.includes('settings') || bizFeatures.includes('integrations') || (bizShop.approved && (bizActions || []).includes('settings.edit'));
+  const firstPage = Array.isArray(bizActions) ? (NAV_ITEMS.find(i => canOpen(i, { actions: bizActions, features: bizFeatures }))?.id || 'about') : 'home';
+  const canOpenPage = (id) => { const item = NAV_ITEMS.find(i => i.id === id); return !!item && canOpen(item, { admin: user?.role === 'admin', actions: bizActions, features: bizFeatures }); };
+  const showSettings = user?.role === 'admin' || !bizFeatures || bizFeatures.includes('settings') || bizFeatures.includes('integrations');
 
   // Page guard: non-admins can only reach pages granted to them (user.pages).
   // admin-settings is allowed if they have any admin-settings:* sub-page.
@@ -152,7 +150,7 @@ export default function App() {
     // Inside a business, the member's role there decides (same rule as the sidebar).
     const navItem = NAV_ITEMS.find(i => i.id === page);
     if (navItem && Array.isArray(bizActions)) {
-      if (!canOpen(navItem, { actions: bizActions, features: bizFeatures, shopOn: bizShop.on })) replaceRoute(firstPage);
+      if (!canOpen(navItem, { actions: bizActions, features: bizFeatures })) replaceRoute(firstPage);
       return;
     }
     if (navItem && businessId) return; // this business's permissions are still loading
@@ -289,7 +287,6 @@ export default function App() {
       case 'businesses': if (!isPlatformAdmin) return singleBusiness || !myBiz ? null : <BusinessPicker onOpen={(id) => openBusiness(id, 'home')} />;
         return <BusinessesPage user={user} onOpenBusiness={openBusiness} onNavigate={navigate} />;
       case 'submissions': return <SubmissionsPage navigate={navigate} bizActions={bizActions || []} isAdmin={user?.role === 'admin'} />;
-      case 'shop': return bizShop.on ? <ShopPage key={businessId} navigate={navigate} subParts={subParts} bizActions={bizActions || []} isAdmin={isPlatformAdmin} /> : null;
       case 'records': return <RecordsPage navigate={navigate} />;
       case 'team': return <TeamPage user={user} navigate={navigate} />;
       case 'health': return <HealthPage user={user} navigate={navigate} subParts={subParts} onOpenBusiness={openBusiness} />;
@@ -302,7 +299,7 @@ export default function App() {
       case 'chatbot-builder': return <ChatbotBuilderPage subParts={subParts} navigate={navigate} />;
       case 'ai-agent-builder': return <AiAgentBuilderPage user={user} navigate={navigate} />;
       case 'about': return <AboutUsPage />;
-      case 'admin-settings': return <AdminSettingsPage onLogout={handleLogout} onNavigate={setPage} subParts={subParts} navigate={navigate} user={user} bizFeatures={isPlatformAdmin ? null : bizFeatures} shop={bizShop} onShop={setBizShop} />;
+      case 'admin-settings': return <AdminSettingsPage onLogout={handleLogout} onNavigate={setPage} subParts={subParts} navigate={navigate} user={user} bizFeatures={isPlatformAdmin ? null : bizFeatures} />;
       default: return <HomePage user={user} onPageChange={setPage} options={options} canOpenPage={canOpenPage} />;
     }
   };
@@ -323,7 +320,7 @@ export default function App() {
         onSelectBusiness={(id) => openBusiness(id, page === 'businesses' ? 'home' : page)}
         onAllBusinesses={singleBusiness ? null : allBusinesses}
         onChangePassword={() => setPwOpen(true)}
-        menuCount={(counts.chats || 0) + (counts['support-desk'] || 0) + (counts.submissions || 0) + (counts.shop || 0)}
+        menuCount={(counts.chats || 0) + (counts['support-desk'] || 0) + (counts.submissions || 0)}
         onMenu={isPhone && hasSidebar ? () => setMenuOpen(o => !o) : null}
         onOpenLink={(bid, link) => (bid ? openBusiness(bid, link) : navigate(link))}
       />
@@ -349,7 +346,6 @@ export default function App() {
             business={business}
             bizActions={bizActions}
             bizFeatures={bizFeatures}
-            shopOn={bizShop.on}
             optionStates={optionStates}
             onAllBusinesses={singleBusiness ? null : allBusinesses}
           />

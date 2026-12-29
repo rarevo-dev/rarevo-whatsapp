@@ -7,7 +7,7 @@ const pool = require('../db');
 const { safeCell } = require('../util/spreadsheet');
 
 // ── Validation ────────────────────────────────────────────────────────────
-const KNOWN = new Set(['trigger', 'message', 'condition', 'delay', 'action', 'api', 'handoff', 'ai', 'subflow', 'choice', 'sheet', 'ask', 'save', 'shop']);
+const KNOWN = new Set(['trigger', 'message', 'condition', 'delay', 'action', 'api', 'handoff', 'ai', 'subflow', 'choice', 'sheet', 'ask', 'save']);
 /** Returns { errors: [{nodeId, message}], warnings: [...] } */
 function validateWorkflow(config, { automationId, otherIds = [] } = {}) {
   const errors = []; const warnings = [];
