@@ -33,4 +33,7 @@ for (const start of ['new', 'hi']) test(`3 buttons (${start}): never a list, not
   for (const e of c.edges) assert.ok(ids.has(e.from) && ids.has(e.to), `${e.from} -> ${e.to}`);
   const seen = new Set(); const go = (id) => { if (!seen.has(id)) { seen.add(id); c.edges.filter(e => e.from === id).forEach(e => go(e.to)); } }; go('start');
   assert.deepEqual([...ids].filter(id => !seen.has(id)), []);
+  const state = new Map(); // 1 = open, 2 = finished: meeting an open step again is a loop
+  const walk = (id) => { assert.notEqual(state.get(id), 1, `loop at ${id}`); if (state.has(id)) return; state.set(id, 1); c.edges.filter(e => e.from === id).forEach(e => walk(e.to)); state.set(id, 2); };
+  walk('start');
 });

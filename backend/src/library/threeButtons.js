@@ -1,10 +1,11 @@
 // "New customer: 3 buttons". Every question shows at most three buttons in the chat, no list to open.
-// category -> service -> need -> budget -> when to start -> name -> lead, answers, team.
+// category -> anything else? -> service -> need (or another service) -> budget -> when to start -> name -> lead, answers, team.
+// A button allows one tap, so "both" is picked by asking "anything else?" with the other options.
 // To change a question or a button, edit the table below (or the flow in the Automations page).
 // WhatsApp shows at most 3 buttons in a message and 20 letters on a button.
 const { JOBS } = require('./newCustomer');
 
-const PEOPLE = ['How many people will use it?', ['1 to 5 people', '6 to 25 people', 'More than 25'], 'Users'];
+const NO_MORE = { title: 'No, that\'s all', words: 'no, nope, nothing, only this, that s all, thats all' };
 const BUDGETS = {
   project: ['What is your budget?', ['Below ₹25,000', '₹25,000 to ₹1 lakh', 'Above ₹1 lakh'], 'Budget'],
   large: ['What is your budget?', ['Below ₹50,000', '₹50,000 to ₹3 lakh', 'Above ₹3 lakh'], 'Budget'],
@@ -17,26 +18,20 @@ const CATEGORIES = [
   { key: 'web', title: 'Website and app', words: 'website, web site, web, app, apps, application, ecommerce', tag: 'Website',
     found: 'website, websites, web site, webpage, web page, web development, web design, web developer, landing page, online store, online shop, ecommerce, e commerce, shopify, wordpress, app, apps, web app, mobile app, application development, android, ios, iphone',
     ask: 'What do you want us to build?',
-    services: [
-      { title: 'Website', words: 'web site, web, online store, landing page', need: PURPOSE, budget: 'project' },
-      { title: 'Mobile app', words: 'app, android, ios, iphone', need: PURPOSE, budget: 'large' },
-      { title: 'Website and app', words: 'both', need: PURPOSE, budget: 'large' }] },
+    services: [{ title: 'Website', words: 'web site, web, online store, landing page' }, { title: 'Mobile app', words: 'app, android, ios, iphone' }, { title: 'Website and app', words: 'both' }],
+    need: PURPOSE },
   { key: 'mkt', title: 'Marketing', words: 'digital marketing, ads, seo, social media, content, reels, branding, design, logo, promotion', tag: 'Marketing',
     found: 'marketing, digital marketing, seo, ads, ad campaign, advertising, advertisement, advertise, google ads, facebook ads, instagram ads, meta ads, social media, instagram page, facebook page, page management, followers, lead generation, promotion, promote, content creation, content creator, reels, video editing, logo, branding, brochure, poster, posters, banner, graphic design',
     ask: 'Which marketing service do you need?',
-    services: [
-      { title: 'Ads and SEO', words: 'ads, seo, leads', need: ['Which one do you need most?', [{ title: 'Google ads', words: 'google' }, { title: 'Facebook/Insta ads', words: 'facebook, instagram, insta, meta' }, { title: 'SEO ranking', words: 'seo' }]], budget: 'monthly' },
-      { title: 'Social media', words: 'instagram, facebook, page', need: ['What do you need most?', [{ title: 'Posts and designs', words: 'posts, post' }, { title: 'Reels and videos', words: 'reels, videos, video' }, { title: 'Full management', words: 'all, everything, management' }]], budget: 'monthly' },
-      { title: 'Content and design', words: 'content, design, logo, branding', need: ['What do you need most?', [{ title: 'Content creation', words: 'content' }, { title: 'Reels and videos', words: 'reels, videos, video' }, { title: 'Logo and branding', words: 'logo, branding' }]], budget: 'project' }] },
+    services: [{ title: 'Ads and SEO', words: 'ads, seo, leads, google' }, { title: 'Social media', words: 'instagram, facebook, page, posts' }, { title: 'Content and design', words: 'content, design, logo, branding, reels, videos' }],
+    more: 'Do you also need another marketing service?' },
   { key: 'crm', title: 'CRM and software', words: 'crm, software, automation, chatbot, erp, system', tag: 'CRM',
     found: 'crm, crms, lead management, customer management, lead tracking, manage leads, automation, whatsapp automation, chatbot, chat bot, software, erp, billing system, management system, booking system, inventory, stock management',
     ask: 'What do you need?',
-    services: [
-      { title: 'CRM for leads', words: 'crm, leads', need: PEOPLE, budget: 'large' },
-      { title: 'WhatsApp automation', words: 'whatsapp, automation, chatbot', need: PEOPLE, budget: 'large' },
-      { title: 'Custom software', words: 'software, erp, billing, system', need: PEOPLE, budget: 'large' }] },
+    services: [{ title: 'CRM for leads', words: 'crm, leads' }, { title: 'WhatsApp automation', words: 'whatsapp, automation, chatbot' }, { title: 'Custom software', words: 'software, erp, billing, system' }],
+    more: 'Do you also need one of these?' },
 ];
-const COLUMNS = [['Category', 'category'], ['Service', 'service'], ['Need', 'need'], ['Budget', 'budget'], ['Start', 'start'], ['Also needs', 'also_needs']];
+const COLUMNS = [['Category', 'category'], ['Also needs', 'also_needs'], ['Website and app', 'web_service'], ['Purpose', 'web_need'], ['Marketing', 'mkt_service'], ['More marketing', 'mkt_more'], ['CRM and software', 'crm_service'], ['More software', 'crm_more'], ['Budget', 'budget'], ['Start', 'start']];
 
 /** start: 'new' = first message of a new customer; 'hi' = anyone who sends hi. tags = tag names that exist in this business. */
 function buildThreeButtons({ tags = [], sheet, start = 'new' } = {}) {
@@ -54,6 +49,8 @@ function buildThreeButtons({ tags = [], sheet, start = 'new' } = {}) {
   const all = (id, to) => { nodes.find(n => n.id === id).options.forEach(o => link(id, to, `opt_${o.id}`)); link(id, to, 'other'); };
   const next = (id, to) => { link(id, to); link(id, to, 'other'); };
   const [web, mkt, crm] = CATEGORIES;
+  /** Checks an earlier answer. rules: [answer, operator, value] */
+  const check = (id, x, y, title, rules, matchMode = 'any') => add(id, x, y, { type: 'condition', title, sub: 'Looks at the earlier answers', matchMode, rules: rules.map(([field, op, value = '']) => ({ source: 'custom', field, op, value })) });
 
   const isNew = start !== 'hi'; const T = isNew ? 6 : 1; // the row of the first question
   if (isNew) {
@@ -61,10 +58,10 @@ function buildThreeButtons({ tags = [], sheet, start = 'new' } = {}) {
     words('is_job', 4, 1, 'Asking about a job?', `${JOBS}, freelancer, freelance, any opportunities, opportunities for me`, 'Hiring');
     words('job_site', 2.5, 1.5, 'Wants a job website?', 'website, web site, portal, app, software, web development'); // a customer, not a job seeker
     words('is_web', 4, 2, 'Website or app?', web.found, 'Website'); words('also_mkt', 2.5, 2.6, 'Marketing too?', mkt.found, 'Marketing');
-    add('both', 1.2, 3.4, { type: 'action', title: 'Also needs marketing', sub: 'Remember it for the team', actions: [{ kind: 'Save Answer', value: 'Also needs = Marketing' }, ...(tag('Marketing') ? [{ kind: 'Add Tag', value: tag('Marketing') }] : [])] });
+    add('both', 1.2, 3.4, { type: 'action', title: 'Category: both', sub: 'Remember both and tag the customer', actions: [{ kind: 'Save Answer', value: `Category = ${web.title}` }, { kind: 'Save Answer', value: `Also needs = ${mkt.title}` }, ...(tag('Website') ? [{ kind: 'Add Tag', value: tag('Website') }] : []), ...(tag('Marketing') ? [{ kind: 'Add Tag', value: tag('Marketing') }] : [])] });
     words('is_crm', 4, 3, 'CRM or software?', crm.found); words('is_mkt', 4, 4, 'Marketing?', mkt.found, 'Marketing');
     link('start', 'is_job'); link('is_job', 'job_site', 'yes'); link('job_site', 'is_web', 'yes'); link('job_site', 'job_name', 'no'); link('is_job', 'is_web', 'no');
-    link('is_web', 'also_mkt', 'yes'); link('also_mkt', 'both', 'yes'); link('both', 'set_web'); link('also_mkt', 'set_web', 'no');
+    link('is_web', 'also_mkt', 'yes'); link('also_mkt', 'both', 'yes'); link('also_mkt', 'set_web', 'no');
     link('is_web', 'is_crm', 'no'); link('is_crm', 'set_crm', 'yes'); link('is_crm', 'is_mkt', 'no'); link('is_mkt', 'set_mkt', 'yes'); link('is_mkt', 'category', 'no');
     ask('job_name', -1, 2, 'name', 'full_name', 'Name', 'Thanks for your interest in working with Rarevo! What is your full name?');
     ask('job_role', -1, 3, 'text', 'position', 'Position', 'Which position are you interested in, and how many years of experience do you have?');
@@ -80,16 +77,41 @@ function buildThreeButtons({ tags = [], sheet, start = 'new' } = {}) {
   pick('category', 4, T, 'category', 'Category', 'Hi! Welcome to Rarevo 👋 What do you need?', CATEGORIES, { keepTyped: false });
   link('category', 'help', 'other'); team('help', 9, T);
   CATEGORIES.forEach((c, i) => {
-    const x = 1 + i * 3; link('category', `set_${c.key}`, `opt_o${i + 1}`);
+    const x = 1 + i * 3; const others = CATEGORIES.filter(o => o !== c);
+    link('category', `set_${c.key}`, `opt_o${i + 1}`);
     add(`set_${c.key}`, x, T + 1, { type: 'action', title: `Category: ${c.title}`, sub: 'Remember it and tag the customer', actions: [{ kind: 'Save Answer', value: `Category = ${c.title}` }, ...(tag(c.tag) ? [{ kind: 'Add Tag', value: tag(c.tag) }] : [])] });
-    pick(`${c.key}_service`, x, T + 2, 'service', 'Service', c.ask, c.services); link(`set_${c.key}`, `${c.key}_service`);
-    c.services.forEach((s, n) => {
-      const id = `${c.key}_need${n + 1}`;
-      pick(id, x - 1 + n, T + 3, 'need', s.need[2] || 'Need', s.need[0], s.need[1]); link(`${c.key}_service`, id, `opt_o${n + 1}`); all(id, `budget_${s.budget}`);
+    pick(`${c.key}_else`, x, T + 2, 'also_needs', 'Also needs', 'Do you need anything else too?', [...others.map(o => ({ title: o.title, words: o.words })), NO_MORE]);
+    link(`set_${c.key}`, `${c.key}_else`);
+    others.forEach((o, n) => {
+      if (tag(o.tag)) { add(`${c.key}_and_${o.key}`, x - 0.5 + n, T + 3, { type: 'action', title: `Also: ${o.title}`, sub: 'Tag the customer', actions: [{ kind: 'Add Tag', value: tag(o.tag) }] }); link(`${c.key}_else`, `${c.key}_and_${o.key}`, `opt_o${n + 1}`); link(`${c.key}_and_${o.key}`, 'needs_web'); }
+      else link(`${c.key}_else`, 'needs_web', `opt_o${n + 1}`);
     });
-    link(`${c.key}_service`, `${c.key}_need1`, 'other'); // typed their own words: kept, and the flow goes on
+    link(`${c.key}_else`, 'needs_web', 'opt_o3'); link(`${c.key}_else`, 'needs_web', 'other');
   });
-  const E = T + 4.3;
+  if (isNew) link('both', 'needs_web');
+
+  // ── One block for each category they picked. With two categories the second question of a block is left out. ──
+  const B = T + 4;
+  CATEGORIES.forEach((c, i) => {
+    const y = B + i * 2.6; const after = CATEGORIES[i + 1] ? `needs_${CATEGORIES[i + 1].key}` : 'budget_web';
+    check(`needs_${c.key}`, 4, y, `Needs ${c.title.toLowerCase()}?`, [['category', 'equals', c.title], ['also_needs', 'equals', c.title]]);
+    pick(`${c.key}_service`, 5.2, y + 0.2, `${c.key}_service`, c.title, c.ask, c.services);
+    check(`${c.key}_only`, 6.4, y + 0.4, 'Only this one?', CATEGORIES.filter(o => o !== c).flatMap(o => [['category', 'not equals', o.title], ['also_needs', 'not equals', o.title]]), 'all');
+    link(`needs_${c.key}`, `${c.key}_service`, 'yes'); link(`needs_${c.key}`, after, 'no'); all(`${c.key}_service`, `${c.key}_only`); link(`${c.key}_only`, after, 'no');
+    if (c.need) { pick(`${c.key}_need`, 7.6, y + 0.6, `${c.key}_need`, 'Purpose', c.need[0], c.need[1]); link(`${c.key}_only`, `${c.key}_need`, 'yes'); all(`${c.key}_need`, after); return; }
+    // Another service of the same category: offer only the two they did not pick.
+    c.services.forEach((sv, n) => {
+      const id = `${c.key}_more${n + 1}`; const rest = c.services.filter(o => o !== sv);
+      pick(id, 8.8 + n, y + 1, `${c.key}_more`, `More ${c.key === 'mkt' ? 'marketing' : 'software'}`, c.more, [...rest, NO_MORE]); all(id, after);
+      if (n < 2) { check(`${c.key}_is${n + 1}`, 7.6, y + 0.6 + n * 0.8, `Picked ${sv.title}?`, [[`${c.key}_service`, 'equals', sv.title]]); link(`${c.key}_is${n + 1}`, id, 'yes'); }
+    });
+    link(`${c.key}_only`, `${c.key}_is1`, 'yes'); link(`${c.key}_is1`, `${c.key}_is2`, 'no'); link(`${c.key}_is2`, `${c.key}_more3`, 'no');
+  });
+
+  // ── Budget: the ranges fit what they picked ──
+  const E = B + 9.6;
+  check('budget_web', 4, B + 7.8, 'Building something?', [['web_service', 'is not empty']]); check('budget_site', 2.8, B + 8.4, 'Only a website?', [['web_service', 'equals', 'Website']]); check('budget_soft', 5.2, B + 8.4, 'CRM or software?', [['crm_service', 'is not empty']]);
+  link('budget_web', 'budget_site', 'yes'); link('budget_web', 'budget_soft', 'no'); link('budget_site', 'budget_project', 'yes'); link('budget_site', 'budget_large', 'no'); link('budget_soft', 'budget_large', 'yes'); link('budget_soft', 'budget_monthly', 'no');
   Object.entries(BUDGETS).forEach(([k, b], i) => { pick(`budget_${k}`, 1 + i * 3, E, 'budget', b[2], b[0], b[1]); all(`budget_${k}`, 'begin'); });
   pick('begin', 4, E + 1, 'start', 'Start', 'When do you want to start?', [{ title: 'Right away', words: 'now, today, immediately, asap, urgent' }, { title: 'Within a month', words: 'this month, next month, few weeks, next week' }, { title: 'Just looking', words: 'later, exploring, just checking' }]);
   ask('name', 4, E + 2, 'name', 'full_name', 'Name', 'Last one! What is your name?');
