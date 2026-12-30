@@ -1,5 +1,5 @@
 // "New customer: 3 buttons". Every question shows at most three buttons in the chat, no list to open.
-// category -> anything else? -> service -> need (or another service) -> budget -> when to start -> name -> lead, answers, team.
+// category -> service -> need (or another service) -> budget -> when to start -> anything else? -> name -> lead, answers, team.
 // A button allows one tap, so "both" is picked by asking "anything else?" with the other options.
 // To change a question or a button, edit the table below (or the flow in the Automations page).
 // WhatsApp shows at most 3 buttons in a message and 20 letters on a button.
@@ -77,16 +77,10 @@ function buildThreeButtons({ tags = [], sheet, start = 'new' } = {}) {
   pick('category', 4, T, 'category', 'Category', 'Hi! Welcome to Rarevo 👋 What do you need?', CATEGORIES, { keepTyped: false });
   link('category', 'help', 'other'); team('help', 9, T);
   CATEGORIES.forEach((c, i) => {
-    const x = 1 + i * 3; const others = CATEGORIES.filter(o => o !== c);
+    const x = 1 + i * 3;
     link('category', `set_${c.key}`, `opt_o${i + 1}`);
     add(`set_${c.key}`, x, T + 1, { type: 'action', title: `Category: ${c.title}`, sub: 'Remember it and tag the customer', actions: [{ kind: 'Save Answer', value: `Category = ${c.title}` }, ...(tag(c.tag) ? [{ kind: 'Add Tag', value: tag(c.tag) }] : [])] });
-    pick(`${c.key}_else`, x, T + 2, 'also_needs', 'Also needs', 'Do you need anything else too?', [...others.map(o => ({ title: o.title, words: o.words })), NO_MORE]);
-    link(`set_${c.key}`, `${c.key}_else`);
-    others.forEach((o, n) => {
-      if (tag(o.tag)) { add(`${c.key}_and_${o.key}`, x - 0.5 + n, T + 3, { type: 'action', title: `Also: ${o.title}`, sub: 'Tag the customer', actions: [{ kind: 'Add Tag', value: tag(o.tag) }] }); link(`${c.key}_else`, `${c.key}_and_${o.key}`, `opt_o${n + 1}`); link(`${c.key}_and_${o.key}`, 'needs_web'); }
-      else link(`${c.key}_else`, 'needs_web', `opt_o${n + 1}`);
-    });
-    link(`${c.key}_else`, 'needs_web', 'opt_o3'); link(`${c.key}_else`, 'needs_web', 'other');
+    link(`set_${c.key}`, 'needs_web');
   });
   if (isNew) link('both', 'needs_web');
 
@@ -114,18 +108,36 @@ function buildThreeButtons({ tags = [], sheet, start = 'new' } = {}) {
   link('budget_web', 'budget_site', 'yes'); link('budget_web', 'budget_soft', 'no'); link('budget_site', 'budget_project', 'yes'); link('budget_site', 'budget_large', 'no'); link('budget_soft', 'budget_large', 'yes'); link('budget_soft', 'budget_monthly', 'no');
   Object.entries(BUDGETS).forEach(([k, b], i) => { pick(`budget_${k}`, 1 + i * 3, E, 'budget', b[2], b[0], b[1]); all(`budget_${k}`, 'begin'); });
   pick('begin', 4, E + 1, 'start', 'Start', 'When do you want to start?', [{ title: 'Right away', words: 'now, today, immediately, asap, urgent' }, { title: 'Within a month', words: 'this month, next month, few weeks, next week' }, { title: 'Just looking', words: 'later, exploring, just checking' }]);
-  ask('name', 4, E + 2, 'name', 'full_name', 'Name', 'Last one! What is your name?');
-  add('lead', 4, E + 3, { type: 'action', title: 'Create lead', sub: 'Save as a lead', actions: [{ kind: 'Create Lead', value: 'WhatsApp' }] });
-  add('save', 4, E + 4, { type: 'save', title: 'Save answers', sub: 'Keep in "New customers"', formName: 'New customers' });
-  all('begin', 'name'); next('name', 'lead'); link('lead', 'save');
+  // ── Anything else? Asked at the end, so the first questions are only about what they picked. ──
+  // Someone who already named both in their first message is not asked again.
+  check('said_else', 4, E + 2, 'Already said what else?', [['also_needs', 'is not empty']]);
+  check('else_web', 1, E + 2, `Picked ${web.title}?`, [['category', 'equals', web.title]]); check('else_mkt', 2.5, E + 2.5, `Picked ${mkt.title}?`, [['category', 'equals', mkt.title]]);
+  all('begin', 'said_else'); link('said_else', 'name', 'yes'); link('said_else', 'else_web', 'no');
+  link('else_web', 'web_else', 'yes'); link('else_web', 'else_mkt', 'no'); link('else_mkt', 'mkt_else', 'yes'); link('else_mkt', 'crm_else', 'no');
+  CATEGORIES.forEach((c, i) => {
+    const x = 1 + i * 3;
+    pick(`${c.key}_else`, x, E + 3.3, 'also_needs', 'Also needs', 'Do you need anything else too?', [...CATEGORIES.filter(o => o !== c).map(o => ({ title: o.title, words: o.words })), NO_MORE]);
+    CATEGORIES.filter(o => o !== c).forEach((o, n) => {
+      if (!tag(o.tag)) { link(`${c.key}_else`, 'name', `opt_o${n + 1}`); return; }
+      add(`${c.key}_and_${o.key}`, x - 0.5 + n, E + 4.3, { type: 'action', title: `Also: ${o.title}`, sub: 'Tag the customer', actions: [{ kind: 'Add Tag', value: tag(o.tag) }] });
+      link(`${c.key}_else`, `${c.key}_and_${o.key}`, `opt_o${n + 1}`); link(`${c.key}_and_${o.key}`, 'name');
+    });
+    link(`${c.key}_else`, 'name', 'opt_o3'); link(`${c.key}_else`, 'name', 'other');
+  });
+
+  const Z = E + 5.4;
+  ask('name', 4, Z, 'name', 'full_name', 'Name', 'Last one! What is your name?');
+  add('lead', 4, Z + 1, { type: 'action', title: 'Create lead', sub: 'Save as a lead', actions: [{ kind: 'Create Lead', value: 'WhatsApp' }] });
+  add('save', 4, Z + 2, { type: 'save', title: 'Save answers', sub: 'Keep in "New customers"', formName: 'New customers' });
+  next('name', 'lead'); link('lead', 'save');
   let last = 'save';
   if (sheet) {
-    add('sheet', 4, E + 5, { type: 'sheet', title: 'Save to Google Sheet', sub: 'Add the answers as a new row', googleAccountId: Number(sheet.googleAccountId), spreadsheetId: String(sheet.spreadsheetId),
+    add('sheet', 4, Z + 3, { type: 'sheet', title: 'Save to Google Sheet', sub: 'Add the answers as a new row', googleAccountId: Number(sheet.googleAccountId), spreadsheetId: String(sheet.spreadsheetId),
       spreadsheetName: String(sheet.spreadsheetName || ''), sheetName: String(sheet.sheetName), columns: ['{{date}}', '{{name}}', '{{phone}}', ...COLUMNS.map(c => `{{${c[1]}}}`)] });
     link('save', 'sheet'); last = 'sheet';
   }
-  say('thanks', 4, E + 6, 'Thank you {{first_name}}! We have your details. Our team will message you here soon.');
-  team('to_team', 4, E + 7); link(last, 'thanks'); link('thanks', 'to_team');
+  say('thanks', 4, Z + 4, 'Thank you {{first_name}}! We have your details. Our team will message you here soon.');
+  team('to_team', 4, Z + 5); link(last, 'thanks'); link('thanks', 'to_team');
   const left = Math.min(...nodes.map(n => n.x)); nodes.forEach(n => { n.x += 80 - left; });
   return { nodes, edges };
 }
