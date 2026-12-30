@@ -276,6 +276,7 @@ export default function App() {
   // What the side bar shows on every page: this business or all of them, and who is signed in.
   const platformView = !singleBusiness && (!businessId || ['businesses', 'team', 'health', 'storage', 'platform-reports'].includes(page) || platformSettings);
   const frame = {
+    business: platformView ? null : { id: Number(businessId), name: business?.name || '' },
     user, onPick: setPage, onOpenLink: (bid, link) => (bid ? openBusiness(bid, link) : navigate(link)),
     switcher: singleBusiness ? null : { current: platformView ? null : businessId, onSelect: (id) => openBusiness(id, platformView ? 'home' : page === 'otp' ? 'home' : page), onAll: allBusinesses },
     userMenu: {

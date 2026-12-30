@@ -25,6 +25,7 @@
 const { Router } = require('express');
 const pool = require('../db');
 const { ACTIONS, normalizeBusinessRole, effectiveBusinessActions, cleanOverrides } = require('../permissions');
+const { paymentOf } = require('../services/metaStatus');
 const { CATEGORIES, visibleFeatures, cleanFeatures, capActions, routeAllowed, DEFAULT_FEATURES } = require('../features');
 const { usageView } = require('../services/metaBilling');
 const { checkLogin, addMember } = require('../services/memberAccount');
@@ -115,7 +116,7 @@ function accountShape(a) {
     id: Number(a.id), displayName: a.display_name, displayPhoneNumber: a.display_phone_number,
     phoneNumberId: a.phone_number_id, wabaId: a.waba_id, isDefault: a.is_default, isActive: a.is_active,
     healthStatus: a.health_status || 'unknown', lastErrorMessage: a.last_error_message,
-    metaStatus: a.meta_status || null, metaCheckedAt: a.meta_checked_at || null,
+    metaStatus: a.meta_status || null, payment: paymentOf(a.meta_status), metaCheckedAt: a.meta_checked_at || null,
     tokenMasked: a.access_token_encrypted ? maskSecret(decrypt(a.access_token_encrypted)) : '',
   };
 }
@@ -300,7 +301,7 @@ router.get('/businesses', async (req, res) => {
           automationsTotal: r.automations_total, openDeals: r.open_deals, members: r.members_count,
           ...(r.otp_stats ? { codes7d: r.otp_stats.sent, codesReached7d: r.otp_stats.reached, otpApps: r.otp_stats.apps } : {}),
         },
-        accounts: r.accounts.map(({ metaBilling, ...a }) => ({ ...a, usage: usageView({ metaBilling }, r.timezone) })),
+        accounts: r.accounts.map(({ metaBilling, ...a }) => ({ ...a, payment: paymentOf(a.metaStatus), usage: usageView({ metaBilling }, r.timezone) })),
       })),
       total: tot[0].n, page, pageSize, counts,
     });

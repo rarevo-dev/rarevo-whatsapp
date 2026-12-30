@@ -44,7 +44,7 @@ function BusinessList({ current, onSelect, onAll, style }) {
   </div>;
 }
 
-function SideBar({ phone, small, onSmall, canSmall, onClose, brand, switcher, groups, bottom, active, onPick, accent, tint, user, userMenu, onOpenLink }) {
+function SideBar({ phone, small, onSmall, canSmall, onClose, brand, switcher, groups, bottom, active, onPick, accent, tint, user, userMenu, onOpenLink, business }) {
   const root = useRef(null);
   const [tip, setTip] = useState(null); const [pop, setPop] = useState(null); // pop: 'business' | 'user'
   const [closed, setClosed] = useState(() => new Set(read(CLOSED_KEY, [])));
@@ -91,7 +91,7 @@ function SideBar({ phone, small, onSmall, canSmall, onClose, brand, switcher, gr
 
     <div style={{ padding: '0 12px 12px', flexShrink: 0 }}>
       {line}
-      <div {...hint('Notifications')}><NotificationBell onOpenLink={onOpenLink} side={{ small, phone, accent }} /></div>
+      <div {...hint('Notifications')}><NotificationBell business={business} onOpenLink={onOpenLink} side={{ small, phone, accent }} /></div>
       {bottom.map(item)}
       {canSmall && <button type="button" className="rv-side" aria-label={small ? 'Open the menu' : undefined} onClick={() => { setTip(null); onSmall(); }} {...hint('Open the menu')} style={{ ...menuRow, gap: 12, height: 40, borderRadius: 10, fontSize: 14.5, fontWeight: 500, padding: small ? 0 : '0 12px', justifyContent: small ? 'center' : 'flex-start' }}>{small ? <PanelLeftOpen size={19} strokeWidth={1.9} /> : <><PanelLeftClose size={19} strokeWidth={1.9} /> Make menu small</>}</button>}
       {line}
@@ -114,9 +114,10 @@ function SideBar({ phone, small, onSmall, canSmall, onClose, brand, switcher, gr
 /**
  * brand { name, logoUrl, sub }   switcher { current, onSelect, onAll } or null
  * groups [{ name, items: [{ key, label, Icon, badge, badgeText, dot, dotLabel }] }]   bottom: items under the line
+ * business { id, name }: the open business (its notifications only); null on the all-businesses side.
  * wide: the page needs room, so the menu starts small there (it can still be opened).
  */
-export default function AppFrame({ brand, switcher, groups, bottom = [], active, onPick, accent = C.primary, tint = C.primaryLight, user, userMenu, onOpenLink, wide = false, top = null, onPhoneMenu, children }) {
+export default function AppFrame({ brand, switcher, groups, bottom = [], active, onPick, accent = C.primary, tint = C.primaryLight, user, userMenu, onOpenLink, business = null, wide = false, top = null, onPhoneMenu, children }) {
   const phone = useIsPhone(); const [open, setOpen] = useState(false);
   const [small, setSmall] = useState(() => read(SMALL_KEY, false) === true); const [openedHere, setOpenedHere] = useState(false);
   useEffect(() => { setOpenedHere(false); }, [wide]);
@@ -124,14 +125,14 @@ export default function AppFrame({ brand, switcher, groups, bottom = [], active,
   const isSmall = !phone && (wide ? !openedHere : small);
   const flip = () => { if (wide) setOpenedHere(o => !o); else setSmall(s => { keep(SMALL_KEY, !s); return !s; }); };
   const waiting = groups.flatMap(g => g.items).reduce((n, x) => n + (x.badge || 0), 0);
-  const side = <SideBar phone={phone} small={isSmall} canSmall={!phone} onSmall={flip} onClose={() => setOpen(false)} brand={brand} switcher={switcher && { ...switcher, onSelect: (id) => { setOpen(false); switcher.onSelect(id); }, onAll: () => { setOpen(false); switcher.onAll(); } }} groups={groups} bottom={bottom} active={active} onPick={(k) => { setOpen(false); onPick(k); }} accent={accent} tint={tint} user={user} userMenu={userMenu} onOpenLink={(...a) => { setOpen(false); onOpenLink?.(...a); }} />;
+  const side = <SideBar phone={phone} small={isSmall} canSmall={!phone} onSmall={flip} onClose={() => setOpen(false)} brand={brand} switcher={switcher && { ...switcher, onSelect: (id) => { setOpen(false); switcher.onSelect(id); }, onAll: () => { setOpen(false); switcher.onAll(); } }} groups={groups} bottom={bottom} active={active} onPick={(k) => { setOpen(false); onPick(k); }} accent={accent} tint={tint} user={user} userMenu={userMenu} business={business} onOpenLink={(...a) => { setOpen(false); onOpenLink?.(...a); }} />;
   return <div style={{ display: 'flex', height: '100%', fontFamily: FONT, background: C.pageBg, position: 'relative', overflow: 'clip' }}>
     {!phone && side}
     <div style={{ flex: 1, minWidth: 0, display: 'flex', flexDirection: 'column', height: '100%' }}>
       {phone && <header style={{ height: 56, flexShrink: 0, display: 'flex', alignItems: 'center', gap: 6, padding: '0 12px 0 6px', background: '#fff', borderBottom: `1px solid ${C.border}`, position: 'relative', zIndex: 100 }}>
         <button type="button" onClick={() => setOpen(true)} aria-label={waiting ? `Menu, ${waiting} waiting` : 'Menu'} style={{ position: 'relative', width: 44, height: 44, border: 'none', background: 'none', display: 'grid', placeItems: 'center', color: C.text, cursor: 'pointer', flexShrink: 0 }}><Menu size={23} />{waiting > 0 && <span style={{ position: 'absolute', top: 3, right: 0, minWidth: 18, height: 18, padding: '0 4px', borderRadius: 9, background: accent, color: '#fff', fontSize: 11.5, fontWeight: 700, display: 'inline-flex', alignItems: 'center', justifyContent: 'center', boxSizing: 'border-box' }}>{show(waiting)}</span>}</button>
         <b style={{ flex: 1, minWidth: 0, fontSize: 16.5, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', color: C.text }}>{brand.name || 'Rarevo'}</b>
-        <NotificationBell onOpenLink={onOpenLink} />
+        <NotificationBell business={business} onOpenLink={onOpenLink} />
       </header>}
       {top}
       <div style={{ flex: 1, minHeight: 0, display: 'flex', flexDirection: 'column', overflow: 'auto' }}>{children}</div>

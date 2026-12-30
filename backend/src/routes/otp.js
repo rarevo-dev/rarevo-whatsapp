@@ -102,15 +102,18 @@ async function setupSteps() {
     pool.query('SELECT COUNT(*)::int AS n, MAX(last_used_at) AS used FROM coexistence.otp_apps WHERE deleted_at IS NULL AND is_active'),
     require('../services/messageSender').dailyLimitStatus().catch(() => ({ reached: false })),
   ]);
-  const meta = w?.meta_status || {}; const why = (meta.reasons || []).find(x => x.blocks) || (meta.reasons || [])[0]; const blocked = ['partial', 'blocked'].includes(meta.level);
+  // Payment has its own step, so "Allowed by Meta" is only about other blocks.
+  const meta = w?.meta_status || {}; const pay = require('../services/metaStatus').paymentOf(w?.meta_status); const why = (meta.reasons || []).find(x => x.blocks && !/payment/i.test(x.title || ''));
+  const blocked = !!why || meta.level === 'blocked';
   const steps = [
     { key: 'number', label: 'WhatsApp number', done: !!w, text: w ? `+${digits(w.phone)}` : 'No number is connected. Your Rarevo admin connects it.' },
     { key: 'meta', label: 'Allowed by Meta', done: !!w && !blocked, text: !w ? 'Checked after a number is connected.' : blocked ? `${why?.title || 'Meta is blocking login codes'}. ${why?.fix || ''}`.trim() : 'Meta allows this number to send codes.', link: blocked ? why?.link || null : null },
+    { key: 'payment', label: 'Payment in Meta', done: !!w && pay.state !== 'problem', text: !w ? 'Checked after a number is connected.' : pay.state === 'problem' ? 'Not active. Add or fix the card or UPI payment in Meta. No code is sent until then.' : pay.state === 'active' ? 'Active. Meta reports no payment problem.' : pay.text, link: w && pay.state === 'problem' ? pay.link : null },
     { key: 'template', label: 'Code message', done: !!t?.ready, text: t?.ready ? 'Approved by Meta.' : !t ? 'Meta must approve the message once.' : t.status === 'SUBMITTED' ? 'Waiting for Meta. Rarevo checks every 10 minutes.' : t.status === 'REJECTED' ? 'Meta rejected it. Ask your Rarevo admin.' : 'Not sent to Meta yet.', canSubmit: !!w && (!t || t.status === 'DRAFT') },
     { key: 'app', label: 'Your website or app', done: a.n > 0, text: a.n ? (a.used ? `${a.n} connected.` : `${a.n} added. No code sent yet.`) : 'Add your website, app or backend and get its key.' },
   ];
   if (lim.reached) steps.push({ key: 'limit', label: 'Message limit', done: false, text: 'The message limit of this business is used up. Your Rarevo admin can raise it.' });
-  return { ready: steps.every(x => x.done), steps };
+  return { ready: steps.every(x => x.done), steps, payment: w ? pay : null };
 }
 const APP = `a.id::int, a.name, a.kind, a.key_last4 AS last4, a.is_active AS "isActive", a.last_used_at AS "lastUsedAt", a.created_at AS "createdAt"`;
 

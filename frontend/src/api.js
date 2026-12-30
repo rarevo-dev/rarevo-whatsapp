@@ -397,7 +397,7 @@ export const api = {
   sendChatTemplate: (data) => req('/messages/send-template', { method: 'POST', body: JSON.stringify(data) }),
   teamReport: (days = 7) => req(`/reports/team?days=${days}`),
   notifications: {
-    list: (unread) => req(`/notifications${unread ? '?unread=1' : ''}`),
+    list: (business) => req(`/notifications${business ? `?business=${business}` : ''}`), // no business = the all-businesses side
     read: (body) => req('/notifications/read', { method: 'POST', body: JSON.stringify(body) }),
     settings: () => req('/me/notification-settings'),
     saveSettings: (body) => req('/me/notification-settings', { method: 'PUT', body: JSON.stringify(body) }),

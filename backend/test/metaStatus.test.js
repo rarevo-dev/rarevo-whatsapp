@@ -3,7 +3,7 @@ const assert = require('node:assert');
 const Module = require('module');
 const orig = Module._load;
 Module._load = function (req, ...rest) { return req === '../db' ? { query: async () => ({ rows: [] }) } : orig.call(this, req, ...rest); };
-const { describe, fromError } = require('../src/services/metaStatus');
+const { describe, fromError, paymentOf } = require('../src/services/metaStatus');
 Module._load = orig;
 
 const sip = { error_code: 138024, error_description: 'WhatsApp Business calling cannot use SIP because it is not enabled', possible_solution: 'x' };
@@ -36,6 +36,15 @@ test('a block without a reason is still shown', () => {
 test('only a name or quality warning is limited', () => {
   assert.equal(describe(make([], 'AVAILABLE', { quality_rating: 'RED' })).level, 'limited');
   assert.equal(describe(make([], 'AVAILABLE', { status: 'BANNED' })).level, 'blocked');
+});
+test('payment: active, not active, or not known', () => {
+  const state = (s) => paymentOf(s).state;
+  assert.equal(state(describe(make([{ entity_type: 'WABA', can_send_message: 'BLOCKED', errors: [pay] }], 'BLOCKED'))), 'problem');
+  assert.equal(state(describe(make([{ entity_type: 'WABA', can_send_message: 'BLOCKED', errors: [pay, { error_code: 1, error_description: 'Policy violation' }] }], 'BLOCKED'))), 'problem');
+  assert.equal(state(describe(make([{ entity_type: 'WABA', can_send_message: 'AVAILABLE' }]))), 'active');
+  assert.equal(state(describe(make([], 'AVAILABLE', { quality_rating: 'RED' }))), 'active');
+  assert.equal(state(fromError(401, { code: 190, message: 'x' })), 'unknown'); // Meta blocks everything and says nothing about payment
+  assert.equal(state(null), 'unknown');
 });
 test('errors from Meta itself', () => {
   assert.match(fromError(400, { code: 200, message: 'API access blocked.' }, '12').reasons[0].link, /apps\/12\//);

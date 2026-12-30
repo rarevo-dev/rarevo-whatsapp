@@ -4,6 +4,7 @@ import { useCallback, useEffect, useState } from 'react';
 import { MessageSquareText, Zap, IndianRupee, Check, X, Clock, Send, CheckCheck, Eye, AlertTriangle, Globe, Smartphone, Server, Plus, Search, Copy } from 'lucide-react';
 import { api } from '../../api.js';
 import { C, FONT, MONO } from '../../constants.js';
+import { PaymentState } from '../MessageUsage.jsx';
 import { CODE, OWN_CODE, Usage, monthName } from './otpParts.jsx';
 
 export const ACCENT = '#0F6E56';
@@ -67,7 +68,7 @@ export function OtpOverview({ canManage, go }) {
   useEvery(load, 10000);
   const run = async (what, fn) => { setBusy(what); setErr(''); setMsg(''); try { await fn(); await load(); } catch (e) { setErr(e.message); } finally { setBusy(''); } };
   if (!d) return err ? <Err>{err}</Err> : <p style={text}>Loading…</p>;
-  const n = d.numbers; const todo = d.steps.find(s => !s.done); const canTest = d.steps.slice(0, 3).every(s => s.done);
+  const n = d.numbers; const todo = d.steps.find(s => !s.done); const canTest = d.steps.filter(s => s.key !== 'app').every(s => s.done);
   const tiles = [[MessageSquareText, 'Codes today', num(n.today), `${num(n.week)} in 7 days`, '#E6F4EF', ACCENT], [CheckCheck, 'Reached the phone', num(n.reached), 'in 7 days', '#EFF6FF', '#1D4ED8'],
     [Zap, 'Usual speed', n.speed == null ? 'No result yet' : speed(n.speed), n.speed == null ? 'after the first code' : `slowest ${speed(n.slowest)}`, '#FFF7E6', '#92400E'], [IndianRupee, 'Cost this month', cost ? rupees(cost.total) : '…', cost ? `${unit(cost.price)} for each code` : '', '#F3F0FF', '#5B21B6']];
   return <div style={{ display: 'grid', gridTemplateColumns: 'minmax(0, 1fr)', gap: 18 }}>
@@ -100,6 +101,7 @@ export function OtpOverview({ canManage, go }) {
       <div style={{ flex: '1 1 270px', minWidth: 0, display: 'grid', gap: 18 }}>
         {canManage && <form style={card} onSubmit={e => { e.preventDefault(); run('test', async () => { await api.otp.test(phone); setMsg('Code sent. Watch it in the list.'); }); }}><h2 style={h2}>Send a test code</h2><label style={label}>WhatsApp number with country code<input required inputMode="tel" value={phone} onChange={e => setPhone(e.target.value)} placeholder="91 98765 43210" style={field} /></label>
           <button disabled={!!busy || !canTest} style={{ ...btn(true, !!busy || !canTest), marginTop: 12 }}><Send size={15} />{busy === 'test' ? 'Sending…' : 'Send code'}</button>{msg && <p role="status" style={{ ...text, color: '#166534', marginTop: 10 }}>{msg}</p>}</form>}
+        {d.payment && <section style={card}><h2 style={h2}>Payment in Meta</h2><PaymentState payment={d.payment} /></section>}
         {d.apps.length > 0 && <section style={card}><h2 style={h2}>Websites and apps</h2>{d.apps.map((a, i) => { const Icon = KIND[a.kind][1]; return <div key={a.id} style={{ display: 'flex', gap: 10, alignItems: 'center', padding: '9px 0', borderTop: i ? `1px solid ${C.border}` : 'none', fontSize: 14.5 }}><Icon size={18} color={a.isActive ? ACCENT : '#6B7280'} style={{ flexShrink: 0 }} /><span style={{ flex: 1, minWidth: 0, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{a.name}{!a.isActive && ' (off)'}</span><b>{num(a.sent30)}</b></div>; })}<p style={{ ...text, fontSize: 13, marginTop: 6 }}>Codes in 30 days</p></section>}
       </div>
     </div>

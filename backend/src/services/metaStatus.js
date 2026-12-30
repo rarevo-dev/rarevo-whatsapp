@@ -66,7 +66,7 @@ function describe(meta, appId) {
       const code = Number(x.error_code); const pay = code === PAYMENT || /payment/i.test(x.error_description || '');
       if (blocked) raise(pay ? 'partial' : 'blocked'); else raise('limited');
       add(pay
-        ? { code, title: 'There is a problem with the payment method in Meta', fix: 'Add or update the card in Meta billing. Broadcasts and login codes stay blocked until then.', link: LINKS.billing, blocks: blocked, said: x.error_description }
+        ? { code, title: 'There is a problem with the payment method in Meta', fix: 'Add or fix the card or UPI payment in Meta billing. Broadcasts and login codes stay blocked until then.', link: LINKS.billing, blocks: blocked, said: x.error_description }
         : { code, title: String(x.error_description || 'Meta reports a problem').slice(0, 300), fix: String(x.possible_solution || 'Open Meta to see what is needed.').slice(0, 300), link: e.entity_type === 'APP' ? LINKS.app(appId) : LINKS.manager, blocks: blocked });
     }
     if (blocked && !errors.length) { raise('blocked'); add({ code: 'BLOCKED', title: `Meta is blocking ${WHERE[e.entity_type] || 'this account'}`, fix: 'Meta gave no reason here. Look for it in Business Support Home.', link: LINKS.support, blocks: true }); }
@@ -85,6 +85,19 @@ function describe(meta, appId) {
   if (meta.quality_rating === 'RED') { raise('limited'); add({ code: 'QUALITY', title: 'Message quality is low (red)', fix: 'Many people blocked or reported your messages. Stop broadcasts for some days.', link: LINKS.manager }); }
   reasons.sort((a, b) => Number(b.blocks) - Number(a.blocks));
   return result(worst, reasons);
+}
+
+/**
+ * Does the payment method in Meta work? From the stored answer of the last check.
+ * active = Meta answered and reports no payment problem. problem = missing or failed (Meta does not say which).
+ * unknown = not checked, or Meta blocks everything and says nothing about payment.
+ * Card details and the UPI balance are never given by Meta.
+ */
+function paymentOf(status) {
+  const bad = (status?.reasons || []).find(r => Number(r.code) === PAYMENT || /payment/i.test(r.title || ''));
+  if (bad) return { state: 'problem', text: 'No working payment method. Add or fix the card or UPI payment in Meta.', link: LINKS.billing };
+  if (['ok', 'limited', 'partial'].includes(status?.level)) return { state: 'active', text: 'Meta reports no payment problem.', link: LINKS.billing };
+  return { state: 'unknown', text: 'Not checked with Meta yet.', link: LINKS.billing };
 }
 
 /**
@@ -168,4 +181,4 @@ async function checkAll(opts) {
   } finally { running = false; }
 }
 
-module.exports = { blockedReason, describe, fromError, checkAccount, checkAll, BAD_LEVELS };
+module.exports = { paymentOf, blockedReason, describe, fromError, checkAccount, checkAll, BAD_LEVELS };

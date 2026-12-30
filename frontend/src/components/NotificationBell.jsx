@@ -7,14 +7,18 @@ import { C, FONT, relativeTime } from '../constants.js';
 
 const SEV = { critical: '#DC2626', warning: '#D97706', info: '#2563EB' };
 
-export default function NotificationBell({ onOpenLink, side = null }) {
+/** `business` { id, name }: only its notifications. Without it (all businesses): each one with its business's name. */
+export default function NotificationBell({ onOpenLink, side = null, business = null }) {
+  const bid = business?.id || null;
   const [open, setOpen] = useState(false);
   const [data, setData] = useState({ unread: 0, items: [] });
   const [settings, setSettings] = useState(null);
   const [msg, setMsg] = useState('');
   const ref = useRef(null);
-  const load = useCallback(() => api.notifications.list().then(setData).catch(() => {}), []);
-  useEffect(() => { load(); const t = setInterval(load, 60000); return () => clearInterval(t); }, [load]);
+  const now = useRef(bid); now.current = bid;
+  const load = useCallback(() => api.notifications.list(bid).then(d => { if (now.current === bid) setData(d); }).catch(() => {}), [bid]);
+  // Another business: its predecessor's list and number disappear at once.
+  useEffect(() => { setData({ unread: 0, items: [] }); setOpen(false); load(); const t = setInterval(load, 60000); return () => clearInterval(t); }, [load]);
   useEffect(() => {
     if (!open) return undefined;
     load(); api.notifications.settings().then(setSettings).catch(() => {});
@@ -23,7 +27,7 @@ export default function NotificationBell({ onOpenLink, side = null }) {
     document.addEventListener('mousedown', h); document.addEventListener('keydown', k);
     return () => { document.removeEventListener('mousedown', h); document.removeEventListener('keydown', k); };
   }, [open, load]);
-  const markAll = async () => { await api.notifications.read({ all: true }).catch(() => {}); load(); };
+  const markAll = async () => { await api.notifications.read({ all: true, ...(bid ? { business: bid } : {}) }).catch(() => {}); load(); };
   const openItem = async (n) => {
     if (!n.read_at) await api.notifications.read({ ids: [n.id] }).catch(() => {});
     setOpen(false); load();
@@ -45,7 +49,7 @@ export default function NotificationBell({ onOpenLink, side = null }) {
       {open && (
         <div role="dialog" aria-label="Notifications" style={{ position: 'absolute', ...(!side ? { right: 0, top: 40 } : side.phone ? { left: 0, bottom: 50 } : { left: 'calc(100% + 20px)', bottom: -60 }), width: side?.phone ? 'calc(min(300px, 86vw) - 24px)' : 380, maxWidth: '92vw', background: 'var(--c-cardBg)', border: `1px solid ${C.border}`, borderRadius: 4, boxShadow: '0 12px 32px rgba(0,0,0,.16)', zIndex: 400, fontFamily: FONT }}>
           <div style={{ display: 'flex', alignItems: 'center', padding: '10px 12px', borderBottom: `1px solid ${C.border}`, gap: 8 }}>
-            <b style={{ fontSize: 14, color: C.text, flex: 1 }}>Notifications</b>
+            <span style={{ flex: 1, minWidth: 0 }}><b style={{ display: 'block', fontSize: 14.5, color: C.text }}>Notifications</b><span style={{ display: 'block', fontSize: 12.5, color: C.textSecondary, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{business ? business.name : 'All businesses'}</span></span>
             {data.unread > 0 && <button onClick={markAll} style={{ border: 'none', background: 'none', color: C.primary, fontWeight: 700, fontSize: 12, cursor: 'pointer', fontFamily: FONT, display: 'inline-flex', alignItems: 'center', gap: 4 }}><Check size={13} /> Mark all read</button>}
             <button aria-label="Close" onClick={() => setOpen(false)} style={{ border: 'none', background: 'none', cursor: 'pointer', color: C.textMuted }}><X size={15} /></button>
           </div>
@@ -55,9 +59,10 @@ export default function NotificationBell({ onOpenLink, side = null }) {
                 background: n.read_at ? 'transparent' : 'rgba(37,99,235,.06)' }}>
                 <span style={{ width: 8, height: 8, borderRadius: 4, marginTop: 5, flexShrink: 0, background: n.read_at ? 'transparent' : (SEV[n.severity] || SEV.info) }} />
                 <span style={{ flex: 1, minWidth: 0 }}>
+                  {!business && n.business_name && <span style={{ display: 'block', fontSize: 12, fontWeight: 700, color: C.textSecondary, marginBottom: 1 }}>{n.business_name}</span>}
                   <span style={{ display: 'block', fontSize: 12.5, fontWeight: n.read_at ? 500 : 700, color: C.text }}>{n.title}</span>
                   {n.body && <span style={{ display: 'block', fontSize: 11.5, color: C.textSecondary, marginTop: 2, whiteSpace: 'pre-line', overflow: 'hidden', maxHeight: 48 }}>{n.body}</span>}
-                  <span style={{ display: 'block', fontSize: 10.5, color: C.textMuted, marginTop: 3 }}>{n.business_name ? `${n.business_name} · ` : ''}{relativeTime(n.created_at)}{n.emailed_at ? ' · e-mailed' : ''}</span>
+                  <span style={{ display: 'block', fontSize: 10.5, color: C.textMuted, marginTop: 3 }}>{relativeTime(n.created_at)}{n.emailed_at ? ' · e-mailed' : ''}</span>
                 </span>
               </button>))}
           </div>
