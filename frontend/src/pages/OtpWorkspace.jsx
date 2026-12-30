@@ -7,7 +7,7 @@ import BusinessTeamPage from './BusinessTeamPage.jsx';
 /** The whole screen for a business that only sends login codes: no chats, leads or automations. */
 export default function OtpWorkspace({ business, user, bizActions, section, navigate, onBack, onLogout, onChangePassword }) {
   const can = (a) => user?.role === 'admin' || bizActions.includes(a); const [open, setOpen] = useState(false);
-  const tabs = [['overview', 'Overview'], ['codes', 'Codes'], ['connect', 'Connect'], ['usage', 'Usage'], ...(can('team.view') || can('team.manage') ? [['team', 'Team']] : [])];
+  const tabs = [['overview', 'Overview'], ['codes', 'Codes'], ['connect', 'Connect'], ['usage', 'Cost'], ...(can('team.view') || can('team.manage') ? [['team', 'Team']] : [])];
   const now = tabs.some(([k]) => k === section) ? section : 'overview'; const go = (k) => navigate('otp', k); const number = business.accounts?.[0]?.displayPhoneNumber;
   const plain = { display: 'inline-flex', alignItems: 'center', gap: 7, minHeight: 40, padding: '0 12px', border: 'none', background: 'none', color: 'inherit', fontFamily: FONT, fontSize: 14, fontWeight: 600, cursor: 'pointer' };
   return <div style={{ height: '100%', overflowY: 'auto', background: '#F4F6F5', fontFamily: FONT, color: C.text }}>

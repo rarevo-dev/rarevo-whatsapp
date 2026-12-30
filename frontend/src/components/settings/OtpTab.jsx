@@ -3,7 +3,7 @@ import { api } from '../../api.js';
 import { C, FONT } from '../../constants.js';
 import { OtpOverview, OtpCodes, OtpConnect, OtpUsage, ACCENT } from '../otp/OtpSections.jsx';
 
-const TABS = [['overview', 'Overview'], ['codes', 'Codes'], ['connect', 'Websites and apps'], ['usage', 'Usage']];
+const TABS = [['overview', 'Overview'], ['codes', 'Codes'], ['connect', 'Websites and apps'], ['usage', 'Cost and usage']];
 /** Integrations → WhatsApp login codes (OTP), for a business that also uses the rest of Rarevo. */
 export default function OtpTab() {
   const [tab, setTab] = useState('overview'); const [canLimit, setCanLimit] = useState(false);

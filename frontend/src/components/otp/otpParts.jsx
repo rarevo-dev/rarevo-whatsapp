@@ -9,7 +9,7 @@ const text = { fontSize: 14, color: C.textSecondary, lineHeight: 1.55, margin: '
 const h2 = { fontSize: 16, color: C.text, margin: '30px 0 10px' };
 const card = { background: C.cardBg, border: `1px solid ${C.border}`, borderRadius: 10 };
 const num = (n) => Number(n || 0).toLocaleString('en-IN');
-const monthName = (m) => new Date(`${m}-15T00:00:00`).toLocaleDateString(undefined, { month: 'long', year: 'numeric' });
+export const monthName = (m) => new Date(`${m}-15T00:00:00`).toLocaleDateString(undefined, { month: 'long', year: 'numeric' });
 
 /** Their backend makes the code and checks it; Rarevo only delivers it. */
 export const OWN_CODE = {
@@ -59,7 +59,7 @@ Content-Type: application/json
 Answer:                { "ok": true, "id": 51 }
 
 Did it arrive?
-GET  ${base}/codes/51  { "id": 51, "state": "delivered" }
+GET  ${base}/codes/51  { "id": 51, "state": "delivered", "seconds": 3.2 }
 
 state is sending, sent, delivered, read, failed or unknown`,
 };
@@ -137,7 +137,7 @@ Correct code:          { "ok": true, "verified": true }
 Reached WhatsApp:      { "id": 51, "state": "delivered", "used": false }`,
 };
 
-/** This month's codes, the free number and earlier months. */
+/** This month's codes and the free number. */
 export function Usage({ u, canLimit, onSaved }) {
   const [free, setFree] = useState(u.free ?? '');
   const [atLimit, setAtLimit] = useState(u.atLimit);
@@ -182,14 +182,6 @@ export function Usage({ u, canLimit, onSaved }) {
           {msg && <div role={msg.ok ? 'status' : 'alert'} style={{ fontSize: 13, marginTop: 8, color: msg.ok ? C.green : '#B91C1C' }}>{msg.t}</div>}
           <p style={{ ...text, fontSize: 13, margin: '10px 0 0' }}>This is your own free number for this business. Meta still charges you for the codes it delivers.</p>
         </>
-      )}
-      {u.months.length > 1 && (
-        <div style={{ ...card, marginTop: 16 }}>
-          <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: 14, color: C.text }}>
-            <thead><tr>{['Month', 'Sent', 'Logged in', 'Not delivered', 'People'].map((t, i) => <th key={t} style={{ textAlign: i ? 'right' : 'left', padding: '10px 14px', fontSize: 13, color: C.textSecondary, borderBottom: `1px solid ${C.border}` }}>{t}</th>)}</tr></thead>
-            <tbody>{u.months.map(m => <tr key={m.month}>{[monthName(m.month), num(m.sent), num(m.verified), num(m.failed), num(m.people)].map((v, i) => <td key={i} style={{ textAlign: i ? 'right' : 'left', padding: '10px 14px' }}>{v}</td>)}</tr>)}</tbody>
-          </table>
-        </div>
       )}
     </>
   );

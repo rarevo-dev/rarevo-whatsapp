@@ -13,6 +13,7 @@ const pool = require('../db');
 const { hashApiKey, encrypt } = require('../util/crypto');
 const { runInBusiness, runAsPlatform, getBusinessId } = require('../tenant');
 const { safeTz } = require('../util/timezone');
+const RATES = require('../library/metaRates');
 const { requireAction, auditLog } = require('../middleware/access');
 const { isAdmin } = require('../permissions');
 
@@ -74,13 +75,21 @@ adminRouter.put('/otp-connection/limit', requireAction('limits.edit'), wrap(asyn
   return res.json(await usage());
 }));
 /* ---------- the panel ---------- */
+/** Meta's price for a login code to this number. Known only for India; null = we do not know it. */
+const metaPrice = (phone) => (phone.startsWith(RATES.dialCode) && phone.length === 12 ? RATES.authentication : null);
+/** What one code costs the business: only a code that reached the phone is charged. Codes from before prices were kept use Meta's price. */
+const INDIA = `(o.phone LIKE '${RATES.dialCode}%' AND length(o.phone) = 12)`;
+const PRICE = `COALESCE(o.price, CASE WHEN ${INDIA} THEN ${Number(RATES.authentication)} END)`;
+const META_PRICE = `COALESCE(o.meta_price, CASE WHEN ${INDIA} THEN ${Number(RATES.authentication)} END)`;
 const newKey = () => `rvo_live_${crypto.randomBytes(24).toString('base64url')}`;
 const KINDS = ['website', 'app', 'backend'];
 /** What WhatsApp said about the message of a code. */
-const MESSAGE = `LEFT JOIN LATERAL (SELECT h.status, h.error_message FROM coexistence.chat_history h WHERE o.local_message_id IS NOT NULL AND (h.message_id = o.local_message_id OR h.local_message_id = o.local_message_id) LIMIT 1) h ON TRUE`;
+const MESSAGE = `LEFT JOIN LATERAL (SELECT h.status, h.error_message, h.delivered_at FROM coexistence.chat_history h WHERE o.local_message_id IS NOT NULL AND (h.message_id = o.local_message_id OR h.local_message_id = o.local_message_id) LIMIT 1) h ON TRUE`;
 const STATE = `CASE WHEN h.status IN ('failed','delivered','read') THEN h.status WHEN o.verified_at IS NOT NULL THEN 'delivered' WHEN h.status = 'sent' THEN 'sent' WHEN o.created_at < NOW() - INTERVAL '10 minutes' THEN 'unknown' ELSE 'sending' END`;
+/** Seconds from asking for the code until WhatsApp said it is on the phone. */
+const SPEED = `CASE WHEN h.delivered_at IS NOT NULL THEN GREATEST(0, EXTRACT(EPOCH FROM h.delivered_at - o.created_at))::float END`;
 const RESULT = `CASE WHEN o.own_code THEN 'own' WHEN o.verified_at IS NOT NULL THEN 'used' WHEN o.expires_at < NOW() OR o.used_at IS NOT NULL THEN 'not_used' ELSE 'waiting' END`;
-const codeJson = (r) => ({ id: Number(r.id), phone: r.phone, app: r.is_test ? 'Test from Rarevo' : r.app || 'Deleted app', at: r.created_at, state: r.state, result: r.result, usedAt: r.verified_at,
+const codeJson = (r) => ({ cost: ['delivered', 'read'].includes(r.state) ? r.price : r.state === 'failed' ? 0 : null, id: Number(r.id), phone: r.phone, app: r.is_test ? 'Test from Rarevo' : r.app || 'Deleted app', at: r.created_at, state: r.state, result: r.result, usedAt: r.verified_at, seconds: r.seconds == null ? null : Math.round(r.seconds * 10) / 10,
   reason: r.state === 'failed' ? r.error_message || 'WhatsApp did not say why' : null, fix: r.state === 'failed' ? require('../services/healthIssues').suggestion('message', r.error_message || '', '') : null });
 
 const template = async () => (await pool.query(`SELECT t.id, t.status, t.name, (${READY}) AS ready FROM coexistence.message_templates t WHERE t.category = 'AUTHENTICATION'
@@ -112,11 +121,15 @@ adminRouter.get('/otp-panel/overview', view, wrap(async (req, res) => {
     setupSteps(),
     pool.query(`SELECT ${counts(day(0))} AS today, ${counts(day(6))} AS week,
         COUNT(*) FILTER (WHERE x.at >= ${day(6)} AND x.state IN ('delivered','read'))::int AS reached, COUNT(*) FILTER (WHERE x.at >= ${day(6)} AND x.state = 'failed')::int AS failed,
-        COUNT(*) FILTER (WHERE x.at >= ${day(6)} AND x.used)::int AS used, COUNT(*) FILTER (WHERE x.at >= ${day(6)} AND NOT x.own)::int AS checked
-      FROM (SELECT o.created_at AS at, ${STATE} AS state, o.verified_at IS NOT NULL AS used, o.own_code AS own FROM coexistence.otp_codes o ${MESSAGE} WHERE o.created_at >= ${day(6)}) x`, [tz]),
+        COUNT(*) FILTER (WHERE x.at >= ${day(6)} AND x.used)::int AS used, COUNT(*) FILTER (WHERE x.at >= ${day(6)} AND NOT x.own)::int AS checked,
+        COUNT(*) FILTER (WHERE x.at >= ${day(6)} AND x.state IN ('delivered','read','failed'))::int AS answered,
+        PERCENTILE_CONT(0.5) WITHIN GROUP (ORDER BY x.seconds) FILTER (WHERE x.seconds IS NOT NULL) AS speed, MAX(x.seconds) AS slowest
+      FROM (SELECT o.created_at AS at, ${STATE} AS state, o.verified_at IS NOT NULL AS used, o.own_code AS own, ${SPEED} AS seconds FROM coexistence.otp_codes o ${MESSAGE} WHERE o.created_at >= ${day(6)}) x`, [tz]),
     pool.query(`SELECT to_char(d, 'YYYY-MM-DD') AS day, COUNT(o.id)::int AS sent FROM generate_series(date_trunc('day', NOW() AT TIME ZONE $1) - INTERVAL '13 days', date_trunc('day', NOW() AT TIME ZONE $1), '1 day') d
         LEFT JOIN coexistence.otp_codes o ON (o.created_at AT TIME ZONE $1) >= d AND (o.created_at AT TIME ZONE $1) < d + INTERVAL '1 day' AND o.created_at > NOW() - INTERVAL '16 days' GROUP BY d ORDER BY d`, [tz]),
-    pool.query(`SELECT ${APP}, (SELECT COUNT(*)::int FROM coexistence.otp_codes o WHERE o.app_id = a.id AND o.created_at > NOW() - INTERVAL '30 days') AS "sent30" FROM coexistence.otp_apps a WHERE a.deleted_at IS NULL ORDER BY a.id`),
+    pool.query(`SELECT ${APP}, s.* FROM coexistence.otp_apps a CROSS JOIN LATERAL (SELECT COUNT(*)::int AS "sent30", COUNT(*) FILTER (WHERE x.state IN ('delivered','read'))::int AS "reached30", COUNT(*) FILTER (WHERE x.state = 'failed')::int AS "failed30",
+          PERCENTILE_CONT(0.5) WITHIN GROUP (ORDER BY x.seconds) FILTER (WHERE x.seconds IS NOT NULL) AS speed
+        FROM (SELECT ${STATE} AS state, ${SPEED} AS seconds FROM coexistence.otp_codes o ${MESSAGE} WHERE o.app_id = a.id AND o.created_at > NOW() - INTERVAL '30 days') x) s WHERE a.deleted_at IS NULL ORDER BY a.id`),
     usage(),
   ]);
   res.json({ ...setup, numbers: n, days, apps, month: { sent: month.sent, free: month.free, freeLeft: month.freeLeft, atLimit: month.atLimit } });
@@ -130,9 +143,41 @@ adminRouter.get('/otp-panel/codes', view, wrap(async (req, res) => {
   if (['sending', 'sent', 'delivered', 'read', 'failed', 'unknown'].includes(state)) add(`${STATE} = ?`, state); else if (state === 'reached') w.push(`${STATE} IN ('delivered','read')`);
   const from = `FROM coexistence.otp_codes o LEFT JOIN coexistence.otp_apps a ON a.id = o.app_id ${MESSAGE} WHERE ${w.join(' AND ')}`;
   const [{ rows }, { rows: [c] }] = await Promise.all([
-    pool.query(`SELECT o.id, o.phone, o.created_at, o.verified_at, o.is_test, a.name AS app, h.error_message, ${STATE} AS state, ${RESULT} AS result ${from} ORDER BY o.id DESC LIMIT ${SIZE} OFFSET ${(page - 1) * SIZE}`, p),
+    pool.query(`SELECT o.id, o.phone, o.created_at, o.verified_at, o.is_test, a.name AS app, h.error_message, ${SPEED} AS seconds, (${PRICE})::float AS price, ${STATE} AS state, ${RESULT} AS result ${from} ORDER BY o.id DESC LIMIT ${SIZE} OFFSET ${(page - 1) * SIZE}`, p),
     pool.query(`SELECT COUNT(*)::int AS n ${from}`, p)]);
   res.json({ codes: rows.map(codeJson), total: c.n, pageSize: SIZE });
+}));
+
+// Price of one code, and totals for a month or any dates (?from=2026-12-01&to=2026-12-31, in the business's time zone).
+const DAY = /^\d{4}-(0[1-9]|1[0-2])-(0[1-9]|[12]\d|3[01])$/;
+adminRouter.get('/otp-panel/cost', view, wrap(async (req, res) => {
+  const tz = await businessTz(); const today = new Intl.DateTimeFormat('en-CA', { timeZone: tz, year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date());
+  const from = req.query.from || `${today.slice(0, 7)}-01`; const to = req.query.to || today;
+  const real = (d) => DAY.test(d) && new Date(`${d}T00:00:00Z`).toISOString().slice(0, 10) === d;
+  if (!real(from) || !real(to)) throw bad('Choose two dates'); if (from > to) throw bad('The first date must be before the last date');
+  if (new Date(to) - new Date(from) > 400 * 86400000) throw bad('Choose at most 13 months');
+  const admin = isAdmin(req.user);
+  const sums = `COUNT(*)::int AS sent, COUNT(*) FILTER (WHERE x.reached)::int AS delivered, COALESCE(SUM(x.price) FILTER (WHERE x.reached), 0)::float AS total,
+      COUNT(*) FILTER (WHERE x.reached AND x.price IS NULL)::int AS unpriced, COALESCE(SUM(x.meta) FILTER (WHERE x.reached), 0)::float AS meta`;
+  const rows = `SELECT o.created_at AS at, ${STATE} IN ('delivered','read') AS reached, ${PRICE} AS price, ${META_PRICE} AS meta, CASE WHEN o.is_test THEN 'Test from Rarevo' ELSE COALESCE(a.name, 'Deleted app') END AS app
+      FROM coexistence.otp_codes o LEFT JOIN coexistence.otp_apps a ON a.id = o.app_id ${MESSAGE}`;
+  const between = `WHERE o.created_at >= ($2::date)::timestamp AT TIME ZONE $1 AND o.created_at < ($3::date + 1)::timestamp AT TIME ZONE $1`;
+  const [{ rows: [all] }, { rows: apps }, { rows: months }, { rows: [c] }] = await Promise.all([
+    pool.query(`SELECT ${sums} FROM (${rows} ${between}) x`, [tz, from, to]),
+    pool.query(`SELECT x.app AS name, ${sums} FROM (${rows} ${between}) x GROUP BY 1 ORDER BY 2 DESC, 1`, [tz, from, to]),
+    pool.query(`SELECT to_char(date_trunc('month', x.at AT TIME ZONE $1), 'YYYY-MM') AS month, ${sums} FROM (${rows} WHERE o.created_at >= ${MONTH('$1', 11)}) x GROUP BY 1 ORDER BY 1 DESC`, [tz]),
+    pool.query('SELECT price_per_code::float AS price FROM coexistence.otp_connections'),
+  ]);
+  const money = (n) => Math.round(n * 100) / 100; const own = c?.price ?? null;
+  const show = ({ meta, total, ...r }) => ({ ...r, total: money(total), ...(admin ? { meta: money(meta) } : {}) });
+  res.json({ from, to, today, currency: RATES.currency, price: own ?? RATES.authentication, isMetaPrice: own === null, ...(admin ? { metaPrice: RATES.authentication } : {}), ...show(all), apps: apps.map(show), months: months.map(show) });
+}));
+adminRouter.put('/otp-panel/price', requireAction('limits.edit'), wrap(async (req, res) => {
+  const v = req.body?.price; const n = v === null || v === '' ? null : Number(v);
+  if (n !== null && (!Number.isFinite(n) || n < 0 || n > 1000)) throw bad('Type a price in rupees, for example 0.25, or leave it empty for Meta\'s price');
+  const price = n === null ? null : Math.round(n * 10000) / 10000;
+  await pool.query('INSERT INTO coexistence.otp_connections (price_per_code) VALUES ($1) ON CONFLICT (business_id) DO UPDATE SET price_per_code = EXCLUDED.price_per_code', [price]);
+  auditLog({ actor: req.user, action: 'otp.price', targetType: 'business', targetId: getBusinessId(), payload: { price } }); res.json({ price });
 }));
 
 // A key is shown only in the answer that creates it.
@@ -222,7 +267,7 @@ async function sendCode(phone, { appId = null, test = false, own = null } = {}) 
   const client = await pool.connect();
   try {
     await client.query('BEGIN');
-    const { rows: lim } = await client.query('SELECT free_per_month AS free, at_limit FROM coexistence.otp_connections');
+    const { rows: lim } = await client.query('SELECT free_per_month AS free, at_limit, price_per_code FROM coexistence.otp_connections');
     if (lim[0] && lim[0].free != null && lim[0].at_limit === 'stop') {
       // One at a time per business while a hard limit is on, so the last free code cannot be used twice.
       await client.query('SELECT pg_advisory_xact_lock(hashtextextended($1, 0))', [`otp-limit:${bid}`]);
@@ -239,7 +284,8 @@ async function sendCode(phone, { appId = null, test = false, own = null } = {}) 
       throw bad(r[0].n >= PER_HOUR ? 'Too many codes for this phone. Try again in an hour.' : 'Wait a minute before asking for another code.', 429);
     }
     await client.query('UPDATE coexistence.otp_codes SET used_at = NOW() WHERE phone = $1 AND used_at IS NULL', [phone]); // older codes stop working
-    ({ rows: [{ id: codeId }] } = await client.query(`INSERT INTO coexistence.otp_codes (phone, code_hash, expires_at, app_id, is_test, own_code) VALUES ($1,$2,NOW() + INTERVAL '${TTL_MIN} minutes',$3,$4,$5) RETURNING id`, [phone, own ? '' : hashCode(bid, phone, code), appId, test, !!own]));
+    ({ rows: [{ id: codeId }] } = await client.query(`INSERT INTO coexistence.otp_codes (phone, code_hash, expires_at, app_id, is_test, own_code, price, meta_price) VALUES ($1,$2,NOW() + INTERVAL '${TTL_MIN} minutes',$3,$4,$5,$6,$7) RETURNING id`,
+      [phone, own ? '' : hashCode(bid, phone, code), appId, test, !!own, lim[0]?.price_per_code ?? metaPrice(phone), metaPrice(phone)]));
     // Kept only for counting: the code itself is wiped after a day, the row after 13 months.
     await client.query(`UPDATE coexistence.otp_codes SET code_hash = '', used_at = COALESCE(used_at, NOW()) WHERE code_hash <> '' AND created_at < NOW() - INTERVAL '1 day'`);
     await client.query(`DELETE FROM coexistence.otp_codes WHERE created_at < NOW() - INTERVAL '13 months'`);
@@ -261,8 +307,8 @@ apiRouter.post('/send', wrap(async (req, res) => {
 }));
 // state: sending, sent, delivered, read, failed, or unknown (no report from WhatsApp after 10 minutes)
 apiRouter.get('/codes/:id', wrap(async (req, res) => {
-  const { rows: [r] } = await pool.query(`SELECT o.id, h.error_message, ${STATE} AS state, ${RESULT} AS result FROM coexistence.otp_codes o ${MESSAGE} WHERE o.id = $1 AND o.app_id = $2`, [parseInt(req.params.id, 10) || 0, req.otp.app_id]);
-  if (!r) throw bad('Code not found', 404); res.json({ id: Number(r.id), state: r.state, used: r.result === 'used', reason: r.state === 'failed' ? r.error_message || null : undefined, ...(r.result === 'own' ? { used: undefined } : {}) });
+  const { rows: [r] } = await pool.query(`SELECT o.id, h.error_message, ${SPEED} AS seconds, ${STATE} AS state, ${RESULT} AS result FROM coexistence.otp_codes o ${MESSAGE} WHERE o.id = $1 AND o.app_id = $2`, [parseInt(req.params.id, 10) || 0, req.otp.app_id]);
+  if (!r) throw bad('Code not found', 404); res.json({ id: Number(r.id), state: r.state, seconds: r.seconds == null ? null : Math.round(r.seconds * 10) / 10, used: r.result === 'used', reason: r.state === 'failed' ? r.error_message || null : undefined, ...(r.result === 'own' ? { used: undefined } : {}) });
 }));
 
 apiRouter.post('/verify', wrap(async (req, res) => {

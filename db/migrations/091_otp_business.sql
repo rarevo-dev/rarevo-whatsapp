@@ -26,6 +26,10 @@ ALTER TABLE coexistence.otp_codes ADD COLUMN IF NOT EXISTS app_id BIGINT REFEREN
 ALTER TABLE coexistence.otp_codes ADD COLUMN IF NOT EXISTS is_test BOOLEAN NOT NULL DEFAULT FALSE;
 -- own_code: the business's backend made the code and checks it itself. Rarevo only delivers it and never keeps it.
 ALTER TABLE coexistence.otp_codes ADD COLUMN IF NOT EXISTS own_code BOOLEAN NOT NULL DEFAULT FALSE;
+-- The price set by the Super Admin (NULL = Meta's own price), and the price each code was sent at, so a new price never changes old months.
+ALTER TABLE coexistence.otp_connections ADD COLUMN IF NOT EXISTS price_per_code NUMERIC(8,4) CHECK (price_per_code IS NULL OR price_per_code >= 0);
+ALTER TABLE coexistence.otp_codes ADD COLUMN IF NOT EXISTS price NUMERIC(8,4);
+ALTER TABLE coexistence.otp_codes ADD COLUMN IF NOT EXISTS meta_price NUMERIC(8,4);
 
 -- The one key a business had becomes its first app. otp_connections now only holds the template and the monthly limit.
 INSERT INTO coexistence.otp_apps (business_id, name, key_hash, key_last4, last_used_at, created_at)
