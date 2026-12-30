@@ -43,7 +43,7 @@ async function loadBusiness(req, res, { needManager = false } = {}) {
   let role = null;
   if (req.user?.role === 'admin') role = 'business_manager';
   else {
-    const m = await pool.query('SELECT role FROM coexistence.business_members WHERE business_id=$1 AND user_id=$2', [id, req.user?.id]);
+    const m = await pool.query('SELECT role FROM coexistence.business_access WHERE business_id=$1 AND user_id=$2 AND is_active', [id, req.user?.id]);
     role = m.rows[0] ? require('../permissions').normalizeBusinessRole(m.rows[0].role) : null;
   }
   // Once options are chosen for a business, only the platform admin manages its CRM connection.

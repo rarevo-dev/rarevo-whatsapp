@@ -37,8 +37,8 @@ export const api = {
     status: () => req('/auth/status'),
     setup: (email, password, displayName) =>
       req('/auth/setup', { method: 'POST', body: JSON.stringify({ email, password, displayName }) }),
-    login: (email, password, business) =>
-      req('/auth/login', { method: 'POST', body: JSON.stringify({ email, password, business }) }),
+    login: (email, password, as, business) =>
+      req('/auth/login', { method: 'POST', body: JSON.stringify({ email, password, as, business }) }),
     business: (slug) => req(`/auth/business/${encodeURIComponent(slug)}`), // name and logo for its login page
     logout: () => req('/auth/logout', { method: 'POST' }),
     changePassword: (currentPassword, newPassword) =>

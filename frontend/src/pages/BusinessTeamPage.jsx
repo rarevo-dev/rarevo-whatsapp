@@ -4,6 +4,7 @@ import { useState, useEffect, useCallback, useMemo } from 'react';
 import { Users, UserPlus, Mail, Shield, History, Search, RefreshCw, X, Copy, KeyRound, Power, Trash2, Pencil } from 'lucide-react';
 import { api } from '../api.js';
 import { C, FONT } from '../constants.js';
+import { LoginLinks } from '../components/BusinessAccess.jsx';
 
 const card = { background: C.cardBg, border: `1px solid ${C.border}`, borderRadius: 12, boxShadow: C.shadowSm, fontFamily: FONT };
 const btn = (kind = 'ghost') => ({ height: 34, padding: '0 12px', borderRadius: 6, fontSize: 12.5, fontWeight: 700, cursor: 'pointer', fontFamily: FONT,
@@ -172,7 +173,7 @@ function AuditTable({ entries }) {
     </div>);
 }
 
-export default function BusinessTeamPage({ bizActions = [], user }) {
+export default function BusinessTeamPage({ slug, bizActions = [], user }) {
   const isSuper = user?.role === 'admin';
   const can = (a) => isSuper || bizActions.includes(a);
   const [tab, setTab] = useState('members');
@@ -226,6 +227,7 @@ export default function BusinessTeamPage({ bizActions = [], user }) {
       </div>
       {err && <div role="alert" style={{ ...card, padding: 10, color: '#991B1B', background: '#FEF2F2' }}>{err} <button style={{ ...btn(), height: 26, marginLeft: 8 }} onClick={() => setErr('')}>Dismiss</button></div>}
       {secret && <SecretBox label="New temporary password" value={secret} note="Shown only now. Their other sessions were signed out and they must choose a new password." />}
+      {manage && slug && <details style={{ ...card, padding: '12px 14px' }}><summary style={{ cursor: 'pointer', fontSize: 14, fontWeight: 700, color: C.text }}>Login pages to share</summary><div style={{ marginTop: 12, marginBottom: -20 }}><LoginLinks slug={slug} /></div></details>}
       <div role="tablist" style={{ display: 'flex', gap: 6 }}>
         {tabs.map(([k, label, Icon]) => <button role="tab" aria-selected={tab === k} key={k} style={{ ...btn(tab === k ? 'primary' : 'ghost') }} onClick={() => setTab(k)}><Icon size={13} /> {label}</button>)}
       </div>

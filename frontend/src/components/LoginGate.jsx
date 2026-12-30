@@ -7,7 +7,18 @@ import BusinessPicker from '../pages/BusinessPicker.jsx';
 import { C, FONT } from '../constants.js';
 
 /** Sign-in page. With `slug` it is one business's own page: its name and logo, and only its people get in. */
-export default function LoginGate({ onLogin, slug = '' }) {
+export const loginPath = (type, slug) => (type === 'admin' ? 'admin-login' : type === 'team' ? 'team-login' : `login/${slug}${type === 'support' ? '/support' : ''}`);
+const TYPES = {
+  admin: { label: 'Super admin', hint: 'For the owner of Rarevo. Opens every business.' },
+  team: { label: 'Rarevo team', hint: 'For people who work for Rarevo. Opens the businesses they look after.' },
+  business: { label: 'Business admin', hint: 'For the owner or manager of this business.' },
+  support: { label: 'Support team', hint: 'For the people who answer customers.' },
+};
+
+export default function LoginGate({ onLogin, slug = '', type = 'admin' }) {
+  const types = slug ? ['business', 'support'] : ['admin', 'team'];
+  const [others, setOthers] = useState([]); // the login pages this person can use instead
+  const pickType = (t) => { setError(''); setOthers([]); window.location.replace(`#/${loginPath(t, slug)}`); };
   const [biz, setBiz] = useState(null);
   const [badLink, setBadLink] = useState('');
   const [chooser, setChooser] = useState(null); // signed in, still has to choose one of several businesses
@@ -18,25 +29,26 @@ export default function LoginGate({ onLogin, slug = '' }) {
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(false);
 
-  const handleSubmit = async (e) => {
-    e.preventDefault();
+  const signIn = async (as, forSlug) => {
     if (!email || !password) { setError('Email and password required.'); return; }
-    setError('');
+    setError(''); setOthers([]);
     setLoading(true);
     try {
-      const { user, businessId } = await api.auth.login(email, password, slug || undefined);
-      if (!slug && user.role !== 'admin') {
+      const { user, businessId } = await api.auth.login(email, password, as, forSlug || undefined);
+      if (as === 'team' && user.role !== 'admin') {
         const mine = await api.businesses.list({ pageSize: 2, slim: true }).catch(() => null);
         if (mine?.total > 1) { setPassword(''); setChooser(user); return; }
-        if (mine?.total === 1) { onLogin(user, mine.items[0].id); return; }
+        if (mine?.total === 1) { onLogin(user, mine.items[0].id, loginPath(as)); return; }
       }
-      onLogin(user, businessId);
+      onLogin(user, businessId, loginPath(as, forSlug));
     } catch (err) {
-      setError(err.message || 'Invalid credentials');
+      setError(err.message || 'Invalid credentials'); setOthers(err.body?.logins || []);
     } finally {
       setLoading(false);
     }
   };
+
+  const handleSubmit = (e) => { e.preventDefault(); signIn(type, slug); };
 
   return (
     <div style={{
@@ -159,7 +171,7 @@ export default function LoginGate({ onLogin, slug = '' }) {
           maxWidth: 400,
         }}>
           {chooser ? <>
-            <BusinessPicker embedded onOpen={(id) => onLogin(chooser, id)} />
+            <BusinessPicker embedded onOpen={(id) => onLogin(chooser, id, loginPath('team'))} />
             <button type="button" onClick={async () => { await api.auth.logout().catch(() => {}); setChooser(null); }}
               style={{ marginTop: 18, padding: 0, border: 'none', background: 'none', color: C.primary, fontFamily: FONT, fontSize: 14, fontWeight: 600, cursor: 'pointer' }}>
               Use another login
@@ -190,6 +202,10 @@ export default function LoginGate({ onLogin, slug = '' }) {
           {badLink && <p role="alert" style={{ fontSize: 14, color: C.textSecondary, margin: '-14px 0 24px', lineHeight: 1.5 }}>{badLink}. Check the link with your admin.</p>}
 
           {!badLink && <form onSubmit={handleSubmit}>
+            <div role="group" aria-label="Who is signing in" style={{ display: 'flex', gap: 4, padding: 4, background: C.surfaceAlt, border: `1px solid ${C.border}`, borderRadius: 8, marginBottom: 8 }}>
+              {types.map(t => <button key={t} type="button" aria-pressed={type === t} onClick={() => pickType(t)} style={{ flex: 1, minHeight: 40, border: 'none', borderRadius: 6, cursor: 'pointer', fontFamily: FONT, fontSize: 14, fontWeight: 700, background: type === t ? C.cardBg : 'transparent', color: type === t ? C.primary : C.textSecondary, boxShadow: type === t ? C.shadowSm : 'none' }}>{TYPES[t].label}</button>)}
+            </div>
+            <p style={{ fontSize: 13.5, lineHeight: 1.5, color: C.textSecondary, margin: '0 0 20px' }}>{TYPES[type].hint}</p>
             <label style={{ display: 'block', marginBottom: 18 }}>
               <div style={{
                 fontSize: 11,
@@ -290,6 +306,9 @@ export default function LoginGate({ onLogin, slug = '' }) {
                 fontWeight: 500,
               }}>
                 {error}
+                {others.length > 0 && <div style={{ display: 'grid', gap: 6, marginTop: 10 }}>
+                  {others.map(l => <button key={l.type + (l.slug || '')} type="button" disabled={loading} onClick={() => signIn(l.type, l.slug)} style={{ minHeight: 38, padding: '6px 12px', borderRadius: 6, border: '1px solid #E5B4B4', background: '#fff', color: '#7F1D1D', fontFamily: FONT, fontSize: 13.5, fontWeight: 700, cursor: 'pointer', textAlign: 'left' }}>Sign in as {l.label}{l.name ? `, ${l.name}` : ''}</button>)}
+                </div>}
               </div>
             )}
 
@@ -320,6 +339,7 @@ export default function LoginGate({ onLogin, slug = '' }) {
               <LogIn size={16} />
               {loading ? 'Signing in…' : 'Sign in'}
             </button>
+            {!slug && <p style={{ fontSize: 13, lineHeight: 1.5, color: C.textSecondary, margin: '18px 0 0' }}>Do you belong to a business? Use the login link your admin gave you.</p>}
           </form>}
           </>}
         </div>

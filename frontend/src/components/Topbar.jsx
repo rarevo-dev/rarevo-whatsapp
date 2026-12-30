@@ -257,7 +257,7 @@ export default function Topbar({ showSettings = true, user, onLogout, onNavigate
                   {user.displayName || user.username}
                 </div>
                 <div style={{ fontSize: 11, color: C.textMuted, marginTop: 2 }}>
-                  {user.role === 'admin' ? 'Owner' : user.email}
+                  {user.role === 'admin' ? 'Super admin' : `${user.isStaff ? 'Rarevo team · ' : ''}${user.email}`}
                 </div>
               </div>
               {showSettings && (<button

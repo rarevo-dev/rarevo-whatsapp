@@ -107,7 +107,7 @@ function tenantMiddleware() {
         // Looked up on EVERY request (never cached in the token), so removing a member from a
         // business or changing their role/permissions takes effect on their very next call.
         const m = await runAsPlatform(() => pool.query(
-          `SELECT role, permissions, is_active FROM coexistence.business_members WHERE business_id = $1 AND user_id = $2`,
+          `SELECT role, permissions, is_active FROM coexistence.business_access WHERE business_id = $1 AND user_id = $2`,
           [id, req.user?.id]
         ));
         if (m.rows.length === 0) {

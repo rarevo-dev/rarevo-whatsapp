@@ -2,7 +2,7 @@ import { useState, useEffect, useRef } from 'react';
 import { api } from './api.js';
 import { C, FONT } from './constants.js';
 import { useHashRoute } from './hooks/useHashRoute.js';
-import LoginGate from './components/LoginGate.jsx';
+import LoginGate, { loginPath } from './components/LoginGate.jsx';
 import SetupWizard from './components/SetupWizard.jsx';
 import Topbar from './components/Topbar.jsx';
 import ChangePasswordModal, { PasswordBanner } from './components/ChangePasswordModal.jsx';
@@ -49,6 +49,8 @@ const VALID_PAGES = new Set([
 // Pages that work without a selected business (platform level).
 const PLATFORM_PAGES = new Set(['businesses', 'about', 'team', 'health', 'storage', 'platform-reports']);
 // Settings are per business (WhatsApp, tags, fields, integrations, MCP…) except the team's Users tab.
+
+const LOGIN_PAGE = 'rarevo.loginPage'; // where this person signed in; signing out returns there
 
 export default function App() {
   const [user, setUser] = useState(null);
@@ -114,6 +116,7 @@ export default function App() {
   const platformSettings = routeParts[0] === 'admin-settings' && routeParts[1] === 'users';
   // No business chosen → the businesses dashboard is the home screen.
   const loginSlug = routeParts[0] === 'login' && routeParts[1] ? routeParts[1].toLowerCase() : ''; // a business's own login page
+  const loginType = loginSlug ? (routeParts[2] === 'support' ? 'support' : 'business') : (routeParts[0] === 'team-login' ? 'team' : 'admin');
   const page = requested
     ? (!businessId && !PLATFORM_PAGES.has(requested) && !platformSettings ? 'businesses' : requested)
     : (businessId ? 'home' : 'businesses');
@@ -177,7 +180,7 @@ export default function App() {
       .catch(() => { if (!cancelled) setMyBiz({ total: 0, items: [] }); });
     return () => { cancelled = true; };
   }, [user, isPlatformAdmin]);
-  const singleBusiness = !isPlatformAdmin && myBiz?.total === 1;
+  const singleBusiness = !!user && !isPlatformAdmin && myBiz?.total === 1; // after signing out nothing may open again
   useEffect(() => {
     if (!singleBusiness || loginSlug) return;
     const only = myBiz.items[0];
@@ -232,19 +235,24 @@ export default function App() {
       });
   }, []);
 
-  const handleLogin = (u, openId) => {
+  const handleLogin = (u, openId, from) => {
+    try { localStorage.setItem(LOGIN_PAGE, from); } catch { /* storage blocked */ }
     setLinkDenied('');
     // Start in the business of the link, or let people of several businesses choose.
     if (openId) openBusiness(openId, 'home');
     else if (u.role !== 'admin') { setBusinessId(''); replaceRoute('businesses'); }
+    else if (['admin-login', 'team-login', 'login'].includes(routeParts[0])) replaceRoute('businesses');
     setUser(u);
   };
   const handleLogout = async () => {
-    const back = !isPlatformAdmin && business?.slug; // people of a business return to its own login page
+    // Everyone returns to their own login page.
+    const manages = ['business_admin', 'business_manager'].includes(bizRole);
+    let saved = ''; try { saved = localStorage.getItem(LOGIN_PAGE) || ''; } catch { /* storage blocked */ }
+    const back = saved || (isPlatformAdmin ? 'admin-login' : user?.isStaff ? 'team-login' : business?.slug ? loginPath(manages ? 'business' : 'support', business.slug) : '');
     await api.auth.logout().catch(() => {});
     setUser(null);
     setBusinessId('');
-    if (back) navigate('login', back); else setPage('home');
+    if (back) navigate(...back.split('/')); else setPage('home');
   };
 
   if (checking) {
@@ -267,7 +275,7 @@ export default function App() {
   }
 
   if (!user || (loginSlug && linkDenied === loginSlug)) {
-    return <LoginGate key={loginSlug} slug={loginSlug} onLogin={handleLogin} />;
+    return <LoginGate key={loginSlug} slug={loginSlug} type={loginType} onLogin={handleLogin} />;
   }
   if (loginSlug) return null; // opening that business
 
@@ -283,7 +291,7 @@ export default function App() {
       case 'marketing': return <MarketingPage navigate={navigate} />;
       case 'support-desk': return <SupportDeskPage user={user} />;
       case 'support': return <SupportPage user={user} bizActions={bizActions || []} />;
-      case 'business-team': return <BusinessTeamPage user={user} bizActions={bizActions || []} />;
+      case 'business-team': return <BusinessTeamPage slug={business?.slug} user={user} bizActions={bizActions || []} />;
       case 'businesses': if (!isPlatformAdmin) return singleBusiness || !myBiz ? null : <BusinessPicker onOpen={(id) => openBusiness(id, 'home')} />;
         return <BusinessesPage user={user} onOpenBusiness={openBusiness} onNavigate={navigate} />;
       case 'submissions': return <SubmissionsPage navigate={navigate} bizActions={bizActions || []} isAdmin={user?.role === 'admin'} />;

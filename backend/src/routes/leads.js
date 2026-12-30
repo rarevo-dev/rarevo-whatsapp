@@ -104,8 +104,9 @@ router.get('/leads/meta', requireAction('customers.view'), wrap(async (req, res)
 
 router.get('/leads', requireAction('customers.view'), wrap(async (req, res) => {
   const q = req.query; const params = []; const where = ['TRUE'];
-  const add = (sql, v) => { params.push(v); where.push(sql.replace('$$', `$${params.length}`)); };
-  if (!sees(req)) add('l.assigned_user_id = $$', req.user.id);
+  const add = (sql, v) => { params.push(v); where.push(sql.split('$$').join(`$${params.length}`)); };
+  // Waiting customers are shown to everyone until someone accepts.
+  if (!sees(req)) add(`(l.assigned_user_id = $$ OR (l.assigned_user_id IS NULL AND EXISTS (SELECT 1 FROM coexistence.chat_requests cr WHERE cr.contact_number = l.phone AND cr.status = 'pending')))`, req.user.id);
   if (q.q) add(`(l.name ILIKE $$ OR l.phone LIKE $$ OR l.email ILIKE $$ OR l.product ILIKE $$)`, `%${String(q.q).trim()}%`);
   if (q.status && L.STATUSES.includes(q.status)) add('l.status = $$', q.status);
   if (q.source) add('l.source = $$', q.source);

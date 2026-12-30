@@ -18,7 +18,7 @@ const bcrypt = require('bcryptjs');
 const pool = require('../db');
 const { adminOnly, auditLog } = require('../middleware/access');
 const { authMiddleware } = require('../auth');
-const { permissionCatalog, normalizeBusinessRole, cleanOverrides } = require('../permissions');
+const { BUSINESS_ROLE_PRESETS, permissionCatalog, normalizeBusinessRole, cleanOverrides } = require('../permissions');
 const { passwordProblem } = require('../util/passwordPolicy');
 const { syncMemberships, parseDesired, hasAssignments } = require('../services/memberAccess');
 
@@ -27,6 +27,9 @@ const router = Router();
 const MEMBER_ROLE = 'bda_sales'; // regular (non-admin) team member
 
 const bad = (msg) => { const e = new Error(msg); e.expose = true; return e; };
+
+/** Their role in every business, or null for only the ticked businesses. */
+const staffRole = (v) => { if (!v) return null; if (!BUSINESS_ROLE_PRESETS[v]) throw bad('Choose a role from the list'); return v; };
 
 function validateCreds({ email, password }, { requirePassword }) {
   if (email !== undefined && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(String(email).trim())) throw bad('Enter a valid email');
@@ -39,7 +42,7 @@ function validateCreds({ email, password }, { requirePassword }) {
 
 async function loadMembers(where = '', params = []) {
   const { rows } = await pool.query(
-    `SELECT u.id, u.email, u.display_name, u.is_active, u.last_login_at, u.created_at, u.must_change_password,
+    `SELECT u.id, u.email, u.display_name, u.is_active, u.last_login_at, u.created_at, u.must_change_password, u.is_staff, u.staff_role,
             COALESCE((SELECT json_agg(json_build_object('businessId', m.business_id, 'role', m.role, 'permissions', m.permissions)
                                       ORDER BY m.business_id)
                         FROM coexistence.business_members m WHERE m.user_id = u.id), '[]') AS assignments
@@ -50,7 +53,7 @@ async function loadMembers(where = '', params = []) {
     }));
     return {
       id: Number(r.id), email: r.email, name: r.display_name, isActive: r.is_active,
-      lastLoginAt: r.last_login_at, createdAt: r.created_at, mustChangePassword: !!r.must_change_password,
+      lastLoginAt: r.last_login_at, createdAt: r.created_at, mustChangePassword: !!r.must_change_password, isStaff: !!r.is_staff, staffRole: r.is_staff ? r.staff_role : null,
       assignments, businessIds: assignments.map(a => a.businessId),
     };
   });
@@ -74,8 +77,8 @@ router.post('/team', adminOnly, async (req, res) => {
     await client.query('BEGIN');
     // must_change_password: the admin chose this password, so the member is nudged to pick their own.
     const { rows } = await client.query(
-      `INSERT INTO coexistence.forgecrm_users (username, email, password, display_name, role, created_by, must_change_password)
-       VALUES ($1,$1,$2,$3,$4,$5,TRUE) RETURNING id`, [mail, hash, String(name).trim(), MEMBER_ROLE, req.user.id]);
+      `INSERT INTO coexistence.forgecrm_users (username, email, password, display_name, role, created_by, must_change_password, is_staff, staff_role)
+       VALUES ($1,$1,$2,$3,$4,$5,TRUE,$6,$7) RETURNING id`, [mail, hash, String(name).trim(), MEMBER_ROLE, req.user.id, req.body.isStaff === true, req.body.isStaff === true ? staffRole(req.body.staffRole) : null]);
     const sync = await syncMemberships(client, { by: 'user', id: rows[0].id }, parseDesired(req.body || {}, 'businessId'), { actorId: req.user.id });
     await client.query('COMMIT');
     await auditLog({ actor: req.user, action: 'team.create', targetType: 'user', targetId: rows[0].id,
@@ -108,6 +111,7 @@ router.put('/team/:id', adminOnly, async (req, res) => {
       sets.push('password_changed_at = NOW()', 'must_change_password = TRUE');
       sets.push('token_version = token_version + 1');           // signs the member out everywhere
     }
+    if (b.isStaff !== undefined) { set('is_staff = $$', b.isStaff === true); set('staff_role = $$', b.isStaff === true ? staffRole(b.staffRole) : null); }
     if (b.isActive !== undefined) {
       set('is_active = $$', !!b.isActive);
       if (!b.isActive) sets.push('token_version = token_version + 1'); // disabled → existing sessions die at once

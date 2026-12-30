@@ -64,11 +64,11 @@ async function audit(businessId, userId, action, details = {}) {
   } catch (err) { console.error('[businesses] audit failed:', err.message); }
 }
 
-/** Admin = whole platform. Others need a business_members row. Returns role or null. */
+/** Admin = whole platform. Others need a row in business_access (a member, or Rarevo's team). Returns role or null. */
 async function accessRole(req, businessId) {
   if (req.user?.role === 'admin') { req.bizActions = new Set(ACTIONS); return 'business_manager'; }
   const { rows } = await pool.query(
-    `SELECT m.role, m.permissions, b.features FROM coexistence.business_members m JOIN coexistence.businesses b ON b.id = m.business_id
+    `SELECT m.role, m.permissions, b.features FROM coexistence.business_access m JOIN coexistence.businesses b ON b.id = m.business_id
       WHERE m.business_id = $1 AND m.user_id = $2 AND m.is_active IS NOT FALSE`,
     [businessId, req.user?.id]
   );
@@ -238,7 +238,7 @@ router.get('/businesses', async (req, res) => {
     const params = [];
     if (req.user?.role !== 'admin') {
       params.push(req.user.id);
-      where.push(`b.id IN (SELECT business_id FROM coexistence.business_members WHERE user_id = $${params.length} AND is_active IS NOT FALSE)`);
+      where.push(`b.id IN (SELECT business_id FROM coexistence.business_access WHERE user_id = $${params.length} AND is_active IS NOT FALSE)`);
     }
     if (slug) { params.push(slug); where.push(`b.slug = $${params.length}`); }
     const baseWhere = where.join(' AND ');
@@ -280,7 +280,7 @@ router.get('/businesses', async (req, res) => {
       `${sql} ORDER BY b.created_at DESC, b.id DESC LIMIT ${pageSize} OFFSET ${(page - 1) * pageSize}`, params);
     let roles = new Map();
     if (req.user?.role !== 'admin') {
-      const m = await pool.query('SELECT business_id, role FROM coexistence.business_members WHERE user_id = $1', [req.user.id]);
+      const m = await pool.query('SELECT business_id, role FROM coexistence.business_access WHERE user_id = $1', [req.user.id]);
       roles = new Map(m.rows.map(x => [Number(x.business_id), x.role]));
     }
     res.json({

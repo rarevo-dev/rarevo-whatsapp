@@ -1,6 +1,7 @@
 import { useState, useEffect, useCallback, useMemo } from 'react';
 import { Plus, X, Check, Copy, Pencil, Trash2, Search, Building2, ArrowLeft, KeyRound, Users, SlidersHorizontal } from 'lucide-react';
 import { api } from '../api.js';
+import { CopyButton } from '../components/BusinessAccess.jsx';
 import { C, FONT, relativeTime, PAGE_WIDTH } from '../constants.js';
 
 const errMsg = (e) => {
@@ -41,6 +42,8 @@ function MemberModal({ member, businesses, catalog, onClose, onSaved }) {
   const [name, setName] = useState(member?.name || '');
   const [email, setEmail] = useState(member?.email || '');
   const [password, setPassword] = useState('');
+  const [isStaff, setIsStaff] = useState(member ? !!member.isStaff : true);
+  const [staffRole, setStaffRole] = useState(member?.isStaff ? member.staffRole || '' : 'support_agent'); // '' = only the ticked businesses
   // businessId -> { role, grant, revoke }  (an entry exists for every business the member can open)
   const defaultRole = catalog?.defaultRole || 'support_agent';
   const [assign, setAssign] = useState(() => Object.fromEntries((member?.assignments || []).map(a => [a.businessId, { role: a.role, grant: a.grant || [], revoke: a.revoke || [] }])));
@@ -70,7 +73,7 @@ function MemberModal({ member, businesses, catalog, onClose, onSaved }) {
   const save = async () => {
     setBusy(true); setError('');
     try {
-      const body = { name, email, assignments: Object.entries(assign).map(([businessId, a]) => ({ businessId: Number(businessId), role: a.role, grant: a.grant, revoke: a.revoke })) };
+      const body = { name, email, isStaff, staffRole: isStaff ? staffRole : null, assignments: Object.entries(assign).map(([businessId, a]) => ({ businessId: Number(businessId), role: a.role, grant: a.grant, revoke: a.revoke })) };
       if (password) body.password = password;
       if (editing) await api.team.update(member.id, body); else await api.team.create({ ...body, password });
       onSaved(); onClose();
@@ -83,7 +86,7 @@ function MemberModal({ member, businesses, catalog, onClose, onSaved }) {
         <div style={{ padding: '16px 22px', borderBottom: `1px solid ${C.border}`, display: 'flex', alignItems: 'center' }}>
           <div style={{ flex: 1 }}>
             <div style={{ fontSize: 17, fontWeight: 800 }}>{editing ? 'Edit team member' : 'Add team member'}</div>
-            <div style={{ fontSize: 12.5, color: C.textSecondary, marginTop: 2 }}>They sign in with this email + password and can open only the businesses you tick.</div>
+            <div style={{ fontSize: 12.5, color: C.textSecondary, marginTop: 2 }}>They sign in with this email and password, and open only the businesses you choose here.</div>
           </div>
           <button onClick={onClose} aria-label="Close" style={{ ...btn('ghost'), width: 32, padding: 0, height: 32 }}><X size={16} /></button>
         </div>
@@ -103,7 +106,18 @@ function MemberModal({ member, businesses, catalog, onClose, onSaved }) {
             <div style={{ fontSize: 11, color: C.textMuted, marginTop: 4 }}>Passwords are stored hashed — copy it now to share with the member.</div>
           </div>
 
-          <Label>Businesses this member can open ({ids.size} selected)</Label>
+          <label style={{ display: 'flex', gap: 10, alignItems: 'flex-start', fontSize: 13.5, marginBottom: 16, cursor: 'pointer' }}>
+            <input type="checkbox" checked={isStaff} onChange={e => setIsStaff(e.target.checked)} style={{ marginTop: 3 }} />
+            <span><b>Works for Rarevo</b><br /><span style={{ color: C.textSecondary }}>{isStaff ? 'Signs in on the Rarevo team login.' : 'Belongs to a business and signs in on that business\'s own login page.'}</span></span>
+          </label>
+
+          {isStaff && <div style={{ marginBottom: 16 }}>
+            <Label>Which businesses?</Label>
+            <select aria-label="Which businesses" value={staffRole ? 'all' : 'some'} onChange={e => setStaffRole(e.target.value === 'all' ? 'support_agent' : '')} style={{ ...input, width: 'auto', minWidth: 220 }}><option value="all">All businesses, also new ones</option><option value="some">Only the ones I tick</option></select>
+            {staffRole && <select aria-label="Role in all businesses" value={staffRole} onChange={e => setStaffRole(e.target.value)} style={{ ...input, width: 'auto', minWidth: 170, marginLeft: 8 }}>{(catalog?.roles || []).map(r => <option key={r.key} value={r.key}>{r.label}</option>)}</select>}
+            {staffRole && <p style={{ fontSize: 13, color: C.textSecondary, margin: '6px 0 0' }}>{catalog?.roles?.find(r => r.key === staffRole)?.description}</p>}
+          </div>}
+          <Label>{isStaff && staffRole ? `Another role in some businesses (${ids.size}, optional)` : `Businesses this member can open (${ids.size} selected)`}</Label>
           <div style={{ display: 'flex', gap: 6, marginBottom: 8 }}>
             <div style={{ position: 'relative', flex: 1 }}>
               <Search size={14} style={{ position: 'absolute', left: 10, top: 12, color: C.textMuted }} />
@@ -174,6 +188,7 @@ export default function TeamPage({ user, navigate }) {
   const [modal, setModal] = useState(null); // {member?} | {}
   const [catalog, setCatalog] = useState(null);
   const isAdmin = user?.role === 'admin';
+  const teamLink = `${window.location.origin}/#/team-login`;
 
   const load = useCallback(() => {
     api.team.list().then(setMembers).catch(e => setError(errMsg(e)));
@@ -194,7 +209,7 @@ export default function TeamPage({ user, navigate }) {
         <button style={btn('ghost', { width: 36, padding: 0 })} onClick={() => navigate('businesses')} aria-label="Back"><ArrowLeft size={16} /></button>
         <div style={{ flex: 1, minWidth: 220 }}>
           <div style={{ fontSize: 24, fontWeight: 800, letterSpacing: '-.02em', display: 'flex', alignItems: 'center', gap: 10 }}><Users size={24} /> Team</div>
-          <div style={{ fontSize: 13, color: C.textSecondary, marginTop: 3 }}>Create a login for each team member and choose which businesses they can open. They see nothing else.</div>
+          <div style={{ fontSize: 13, color: C.textSecondary, marginTop: 3 }}>Your own team, and the people of each business. Everyone sees only their businesses.</div>
         </div>
         <button style={btn('primary', { height: 40, padding: '0 18px' })} onClick={() => setModal({})}><Plus size={16} /> Add member</button>
       </div>
@@ -206,8 +221,14 @@ export default function TeamPage({ user, navigate }) {
           No team members yet. Click <b>Add member</b> to create the first login.
         </div>
       )}
+      <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', alignItems: 'center', marginBottom: 20 }}>
+        <span style={{ fontSize: 13.5, color: C.textSecondary }}>Rarevo team login: <b style={{ color: C.text, overflowWrap: 'anywhere' }}>{teamLink}</b></span><CopyButton value={teamLink}>Copy link</CopyButton>
+      </div>
+      {[['Rarevo team', true, 'Nobody yet. Add a member, or edit someone below and tick Works for Rarevo.'], ['People of the businesses', false, 'Nobody yet.']].map(([title, staff, none]) => { const list = (members || []).filter(m => m.isStaff === staff); return members?.length > 0 && <section key={title} style={{ marginBottom: 24 }}>
+      <h2 style={{ fontSize: 16, margin: '0 0 10px' }}>{title} <span style={{ color: C.textSecondary, fontWeight: 500 }}>{list.length}</span></h2>
+      {!list.length && <p style={{ fontSize: 13.5, color: C.textSecondary, margin: 0 }}>{none}</p>}
       <div style={{ display: 'grid', gap: 10 }}>
-        {(members || []).map(m => (
+        {list.map(m => (
           <div key={m.id} style={{ background: C.cardBg, border: `1px solid ${C.border}`, borderRadius: 6, padding: '14px 16px', display: 'flex', gap: 14, alignItems: 'center', flexWrap: 'wrap', opacity: m.isActive ? 1 : 0.6 }}>
             <div style={{ flex: 1, minWidth: 240 }}>
               <div style={{ fontWeight: 700, fontSize: 14.5 }}>{m.name} {!m.isActive && <span style={{ fontSize: 11, color: '#B91C1C', fontWeight: 600 }}>· disabled</span>}</div>
@@ -215,7 +236,8 @@ export default function TeamPage({ user, navigate }) {
               <div style={{ fontSize: 11.5, color: C.textMuted, marginTop: 2 }}>{m.lastLoginAt ? `Last login ${relativeTime(m.lastLoginAt)}` : 'Never logged in'}{m.mustChangePassword ? ' · hasn\'t chosen their own password yet' : ''}</div>
             </div>
             <div style={{ flex: 2, minWidth: 240, display: 'flex', flexWrap: 'wrap', gap: 6 }}>
-              {m.assignments.length === 0 && <span style={{ fontSize: 12, color: '#92400E', background: '#FEF3C7', borderRadius: 6, padding: '3px 8px' }}>No business assigned</span>}
+              {m.staffRole && <span style={{ fontSize: 12, background: C.primaryLight, border: `1px solid ${C.border}`, borderRadius: 6, padding: '3px 8px', fontWeight: 600 }}>All businesses <span style={{ fontWeight: 500, color: C.textSecondary }}>· {catalog?.roles?.find(r => r.key === m.staffRole)?.label || m.staffRole}</span></span>}
+              {m.assignments.length === 0 && !m.staffRole && <span style={{ fontSize: 12, color: '#92400E', background: '#FEF3C7', borderRadius: 6, padding: '3px 8px' }}>No business assigned</span>}
               {m.assignments.map(a => (
                 <span key={a.businessId} style={{ fontSize: 12, background: C.surfaceAlt, border: `1px solid ${C.border}`, borderRadius: 6, padding: '3px 8px', fontWeight: 600 }}>
                   {nameOf(a.businessId)} <span style={{ fontWeight: 500, color: C.textSecondary }}>· {catalog?.roles?.find(r => r.key === a.role)?.label || a.role}{(a.grant.length || a.revoke.length) ? ' (custom)' : ''}</span>
@@ -229,7 +251,7 @@ export default function TeamPage({ user, navigate }) {
             </div>
           </div>
         ))}
-      </div>
+      </div></section>; })}
 
       {modal && <MemberModal member={modal.member} businesses={businesses} catalog={catalog} onClose={() => setModal(null)} onSaved={load} />}
     </div>

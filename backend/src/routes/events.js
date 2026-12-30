@@ -43,9 +43,8 @@ router.get('/events', (req, res) => {
       // Only forward events that belong to the business this tab is viewing.
       // (Ids can be a number or a database string, so compare them as numbers.)
       if (payload && payload.businessId != null && Number(payload.businessId) !== Number(req.business?.id)) return;
-      // A chat request goes only to the people it was offered to (admins see all).
-      if (event === 'chat-request' && Array.isArray(payload?.candidateUserIds) && payload.candidateUserIds.length
-          && req.user?.role !== 'admin' && !payload.candidateUserIds.map(Number).includes(Number(req.user?.id))) return;
+      // A waiting customer is shown to everyone who can reply here, until someone accepts.
+      if (event === 'chat-request' && req.user?.role !== 'admin' && !req.businessActions?.has('chats.reply')) return;
       writeEvent(event, payload);
     };
     bus.on(event, handlers[event]);

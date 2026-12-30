@@ -46,6 +46,9 @@ function announce(businessId, request, candidates) {
     body: request.reason ? `Reason: ${request.reason}. Open Rarevo and press Accept to take this chat.` : 'Open Rarevo and press Accept to take this chat.',
     link: `chats/${request.waNumber}/${request.contactNumber}`, dedupeKey: `chat_request:${request.id}`,
   }).catch(() => {});
+  // The super admin sees it in the bell from any page (no e-mail for every lead).
+  require('./notifications').notify({ businessId, superAdmins: true, email: false, kind: 'chat_request', severity: 'warning', title: `Customer waiting: ${who}`,
+    body: request.reason ? `Reason: ${request.reason}` : null, link: `chats/${request.waNumber}/${request.contactNumber}`, dedupeKey: `chat_request:${request.id}` }).catch(() => {});
 }
 
 /** Does this business share chats between several people? (Super Admin: Login and options → Support team) */
@@ -118,9 +121,8 @@ async function acceptRequest(id, user) {
       `UPDATE coexistence.chat_requests
           SET status = 'accepted', accepted_by = $2, accepted_at = NOW(), closed_at = NOW()
         WHERE id = $1 AND status = 'pending'
-          AND (jsonb_array_length(candidate_user_ids) = 0 OR candidate_user_ids @> to_jsonb($2::bigint) OR $3)
         RETURNING *`,
-      [id, user.id, P.isAdmin(user)]);
+      [id, user.id]);
     if (!rows[0]) {
       const { rows: cur } = await client.query(
         `SELECT r.*, COALESCE(u.display_name, u.username) AS accepted_by_name
@@ -131,7 +133,6 @@ async function acceptRequest(id, user) {
         throw err(409, Number(cur[0].accepted_by) === Number(user.id) ? 'You already accepted this chat' : `${cur[0].accepted_by_name || 'Someone else'} already accepted this chat`,
           { request: shape(cur[0]) });
       }
-      if (cur[0].status === 'pending') throw err(403, 'This chat request was not offered to you');
       throw err(410, 'This chat request was cancelled');
     }
     const r = rows[0];
@@ -139,6 +140,8 @@ async function acceptRequest(id, user) {
       `UPDATE coexistence.contacts SET assigned_user_id = $3, agent_paused = TRUE, agent_paused_by = $4, updated_at = NOW()
         WHERE wa_number = $1 AND contact_number = $2`,
       [r.wa_number, r.contact_number, user.id, `manual:${user.id}`]);
+    // The lead goes to the same person, unless someone already has it.
+    await client.query(`UPDATE coexistence.leads SET assigned_user_id = $2, updated_at = NOW() WHERE phone = regexp_replace($1, '\\D', '', 'g') AND assigned_user_id IS NULL`, [r.contact_number, user.id]);
     await client.query('COMMIT');
     const name = user.displayName || user.username || null;
     const request = shape({ ...r, accepted_by_name: name });
@@ -160,15 +163,15 @@ async function cancelForConversation(waNumber, contactNumber) {
   return rows.length;
 }
 
+/** Until someone accepts, everyone who can reply in this business sees it, also people added later.
+ *  candidate_user_ids only says who got the bell and the e-mail. */
 async function listForUser(user, { status = 'pending', limit = 50 } = {}) {
-  const admin = P.isAdmin(user);
   const { rows } = await pool.query(
     `SELECT r.*, COALESCE(u.display_name, u.username) AS accepted_by_name
        FROM coexistence.chat_requests r LEFT JOIN coexistence.forgecrm_users u ON u.id = r.accepted_by
       WHERE r.status = $1
-        AND ($2 OR jsonb_array_length(r.candidate_user_ids) = 0 OR r.candidate_user_ids @> to_jsonb($3::bigint))
-      ORDER BY r.created_at ${status === 'pending' ? 'ASC' : 'DESC'} LIMIT $4`,
-    [status, admin, user.id, Math.min(200, limit)]);
+      ORDER BY r.created_at ${status === 'pending' ? 'ASC' : 'DESC'} LIMIT $2`,
+    [status, Math.min(200, limit)]);
   return rows.map(shape);
 }
 

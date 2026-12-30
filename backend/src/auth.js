@@ -11,7 +11,7 @@ const { passwordProblem, isKnownDefaultPassword } = require('./util/passwordPoli
 // gate nav/routes and `role` to decide admin-only UI.
 async function loadUserSession(userId) {
   const { rows } = await pool.query(
-    `SELECT id, username, email, display_name, role, permissions, is_active, last_login_at, must_change_password
+    `SELECT id, username, email, display_name, role, permissions, is_active, last_login_at, must_change_password, is_staff
        FROM coexistence.forgecrm_users WHERE id = $1`,
     [userId]
   );
@@ -26,7 +26,7 @@ async function loadUserSession(userId) {
     username: u.username,
     email: u.email,
     displayName: u.display_name,
-    role: u.role,
+    role: u.role, isStaff: !!u.is_staff,
     isActive: u.is_active,
     mustChangePassword: !!u.must_change_password,
     permissions: u.permissions || null,
@@ -205,7 +205,7 @@ router.get('/auth/business/:slug', businessPageLimiter, async (req, res) => {
 // POST /api/auth/login { email, password, business? } — `business` is the slug when signing in on a
 // business's own page: only people of that business (or a platform admin) get in there.
 router.post('/auth/login', authLimiter, async (req, res) => {
-  const { email, password, business } = req.body || {};
+  const { email, password, business, as } = req.body || {}; // as = admin | team | business | support (see services/loginTypes.js)
   if (typeof email !== 'string' || typeof password !== 'string' || !email || !password) {
     return res.status(400).json({ error: 'Email and password required' });
   }
@@ -222,7 +222,19 @@ router.post('/auth/login', authLimiter, async (req, res) => {
       return res.status(403).json({ error: 'Account is disabled. Contact an administrator.' });
     }
     let businessId = null;
-    if (business) {
+    if (as !== undefined) {
+      // The password is right, so it is safe to say which login page is theirs.
+      const { rows: mine } = user.role === 'admin' ? { rows: [] } : await pool.query(
+        `SELECT b.id, b.slug, b.name, m.role, m.permissions FROM coexistence.business_members m JOIN coexistence.businesses b ON b.id = m.business_id
+          WHERE m.user_id = $1 AND m.is_active IS NOT FALSE AND b.deleted_at IS NULL AND b.status <> 'archived' ORDER BY b.name LIMIT 50`, [user.id]);
+      const { TYPES, loginsOf, mayUse } = require('./services/loginTypes');
+      const logins = loginsOf(user, mine); const slug = String(business || '').trim().toLowerCase();
+      if (!mayUse(logins, as, slug)) {
+        return res.status(403).json({ code: 'OTHER_LOGIN', logins,
+          error: logins.length ? `This ID does not work on the ${TYPES[as] || 'chosen'} login.` : 'No business is linked to your login yet. Ask your admin to add you.' });
+      }
+      if (slug) businessId = Number(mine.find(b => b.slug === slug).id);
+    } else if (business) {
       const b = await openBusinessBySlug(business);
       const member = b && (user.role === 'admin' || (await pool.query(
         'SELECT 1 FROM coexistence.business_members WHERE business_id = $1 AND user_id = $2 AND is_active IS NOT FALSE', [b.id, user.id])).rowCount > 0);

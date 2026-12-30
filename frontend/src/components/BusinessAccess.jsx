@@ -8,7 +8,7 @@ const input = { width: '100%', boxSizing: 'border-box', height: 38, marginTop: 4
 const h3 = { fontSize: 15, fontWeight: 700, color: C.text, margin: '0 0 8px' };
 const box = { border: `1px solid ${C.border}`, borderRadius: 8, padding: 14 };
 
-export const loginLink = (slug) => `${window.location.origin}/#/login/${slug}`;
+export const loginLink = (slug, type = 'business') => `${window.location.origin}/#/login/${slug}${type === 'support' ? '/support' : ''}`;
 
 export function CopyButton({ value, children }) {
   const [state, setState] = useState('');
@@ -87,6 +87,17 @@ export function LoginFields({ value, onChange, allowEmpty = true }) {
   );
 }
 
+/** The two login pages of a business. */
+export function LoginLinks({ slug, only }) {
+  return <div style={{ display: 'grid', gap: 10, marginBottom: 20 }}>
+    {[['business', 'Business admin'], ['support', 'Support team']].filter(([t]) => !only || t === only).map(([t, label]) => { const link = loginLink(slug, t); return (
+      <div key={t} style={{ display: 'flex', gap: 8, alignItems: 'flex-end', flexWrap: 'wrap' }}>
+        <label style={{ flex: '1 1 260px', fontSize: 13, fontWeight: 600, color: C.text }}>{label}<input readOnly value={link} onFocus={e => e.target.select()} style={{ ...input, fontSize: 13 }} /></label>
+        <CopyButton value={link}>Copy link</CopyButton>
+      </div>); })}
+  </div>;
+}
+
 /** What to send to the business. The password is shown only here, once. */
 export function LoginDetails({ slug, email, password, existing }) {
   const link = loginLink(slug);
@@ -134,17 +145,13 @@ export default function BusinessAccess({ biz, onSaved }) {
   });
   const setActive = (m) => run(`a${m.id}`, async () => { await api.businessTeam.setActive(m.id, !m.memberActive, biz.id); await loadTeam(); });
   if (!d) return err ? <p role="alert" style={{ color: '#B91C1C', fontSize: 14 }}>{err}</p> : <p style={small}>Loading…</p>;
-  const link = loginLink(d.slug);
   const changed = JSON.stringify(opts) !== JSON.stringify(d.features);
   return (
     <div style={{ fontFamily: FONT }}>
       {err && <p role="alert" style={{ color: '#B91C1C', fontSize: 14, margin: '0 0 12px' }}>{err}</p>}
       {done && <LoginDetails slug={d.slug} {...done} />}
-      <h3 style={h3}>Login page for this business</h3>
-      <div style={{ display: 'flex', gap: 8, alignItems: 'center', flexWrap: 'wrap', marginBottom: 20 }}>
-        <input readOnly aria-label="Login page link" value={link} onFocus={e => e.target.select()} style={{ ...input, marginTop: 0, flex: '1 1 260px', width: 'auto', fontSize: 13 }} />
-        <CopyButton value={link}>Copy link</CopyButton>
-      </div>
+      <h3 style={h3}>Login pages for this business</h3>
+      <LoginLinks slug={d.slug} />
 
       <h3 style={h3}>Logins</h3>
       <div style={{ ...box, padding: 0, marginBottom: 10 }}>
