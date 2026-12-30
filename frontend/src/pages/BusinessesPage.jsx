@@ -135,6 +135,8 @@ function CopyBox({ label, value }) {
 
 /* ───────────────────────── Add Business wizard ───────────────────────── */
 
+// Same keys as CATEGORIES in backend/src/features.js.
+const CATEGORY = { full: 'Full WhatsApp business', basic: 'Reply to customers', support: 'Support team', marketing: 'Ads and offers', otp: 'OTP only' };
 const EMPTY_DETAILS = { name: '', industry: '', contactName: '', contactEmail: '', contactPhone: '', website: '', timezone: 'Asia/Kolkata', notes: '' };
 const EMPTY_WA = { phoneNumberId: '', wabaId: '', accessToken: '', verifyToken: '', metaAppId: '' };
 
@@ -173,6 +175,8 @@ function WhatsAppFields({ wa, setWa, onTest, testing, test }) {
 
 function AddBusinessWizard({ onClose, onCreated, onAddAnother, canPickTeam }) {
   const [step, setStep] = useState(0);
+  const [category, setCategory] = useState('');
+  const [categories, setCategories] = useState([]);
   const [details, setDetails] = useState(EMPTY_DETAILS);
   const [wa, setWa] = useState(EMPTY_WA);
   // How to connect WhatsApp: 'facebook' (client logs in with Facebook right after the business is
@@ -198,23 +202,27 @@ function AddBusinessWizard({ onClose, onCreated, onAddAnother, canPickTeam }) {
 
   useEffect(() => {
     api.businesses.automationTemplates().then(setTemplates).catch(() => {});
-    api.permissionCatalog().then(c => { setCatalog(c.features || []); setExtra({ presets: c.presets || [], supportTeam: c.supportTeam || [] }); setFeatures((c.features || []).filter(f => f.basic).map(f => f.key)); }).catch(e => setError(errMsg(e)));
+    api.permissionCatalog().then(c => { setCategories(c.categories || []); setCatalog(c.features || []); setExtra({ presets: c.presets || [], supportTeam: c.supportTeam || [] }); setFeatures((c.features || []).filter(f => f.basic).map(f => f.key)); }).catch(e => setError(errMsg(e)));
     if (canPickTeam) api.users.list().then(u => setUsers((Array.isArray(u) ? u : u.users || []).filter(x => x.isActive !== false && x.role !== 'admin'))).catch(() => {});
   }, [canPickTeam]);
 
-  const STEPS = ['Business', 'WhatsApp', 'Automation', 'Options', 'Login', 'Team & review'];
+  const otp = category === 'otp'; // only login codes: nothing to automate and no options to choose
+  const STEPS = ['Category', 'Business', 'WhatsApp', ...(otp ? [] : ['Automation', 'Options']), 'Login', 'Team & review'];
+  const on = STEPS[step];
+  const chooseCategory = (c) => { setCategory(c.key); if (c.key !== 'otp') setFeatures(catalog.map(f => f.key).filter(k => c.features.includes(k))); };
   const LAST = STEPS.length - 1;
   const defaultAutoName = `${details.name.trim() || 'Business'} – Welcome Flow`;
 
   const next = () => {
     setError('');
-    if (step === 0 && !details.name.trim()) return setError('Business name is required.');
-    if (step === 1 && !skipWa && (!wa.phoneNumberId.trim() || !wa.wabaId.trim() || !wa.accessToken.trim())) {
+    if (on === 'Category' && !category) return setError('Choose what this business needs.');
+    if (on === 'Business' && !details.name.trim()) return setError('Business name is required.');
+    if (on === 'WhatsApp' && !skipWa && (!wa.phoneNumberId.trim() || !wa.wabaId.trim() || !wa.accessToken.trim())) {
       return setError('Fill Phone Number ID, WABA ID and access token — or choose "Connect with Facebook" / "Connect later".');
     }
-    if (step === 3 && !features.length) return setError('Tick at least one option.');
-    if (step === 4 && makeLogin && (!login.name.trim() || !login.email.trim())) return setError('Fill in the name and login ID, or untick "Create a login now".');
-    if (step === 3 && !login.name && !login.email) setLogin(l => ({ ...l, name: details.contactName, email: details.contactEmail }));
+    if (on === 'Options' && !features.length) return setError('Tick at least one option.');
+    if (on === 'Login' && makeLogin && (!login.name.trim() || !login.email.trim())) return setError('Fill in the name and login ID, or untick "Create a login now".');
+    if (STEPS[step + 1] === 'Login' && !login.name && !login.email) setLogin(l => ({ ...l, name: details.contactName, email: details.contactEmail }));
     setStep(s => s + 1);
   };
 
@@ -231,9 +239,10 @@ function AddBusinessWizard({ onClose, onCreated, onAddAnother, canPickTeam }) {
       const res = await api.businesses.create({
         details,
         whatsapp: skipWa ? undefined : wa,
-        automation: autoOn ? { name: autoName.trim() || defaultAutoName, templateId: templateId || undefined } : false,
+        category,
+        automation: autoOn && !otp ? { name: autoName.trim() || defaultAutoName, templateId: templateId || undefined } : false,
         memberIds,
-        features,
+        features: otp ? undefined : features,
         login: makeLogin ? { ...login, password: login.password || undefined } : undefined,
       });
       setResult({ ...res, verifyToken: wa.verifyToken });
@@ -242,8 +251,8 @@ function AddBusinessWizard({ onClose, onCreated, onAddAnother, canPickTeam }) {
       const m = errMsg(e);
       setError(m);
       const at = e.body?.step;
-      if (at === 'login') setStep(4); else if (at === 'options') setStep(3);
-      else if (/WhatsApp number|Phone Number ID/i.test(m)) setStep(1);
+      const back = at === 'login' ? 'Login' : at === 'options' ? 'Options' : /WhatsApp number|Phone Number ID/i.test(m) ? 'WhatsApp' : null;
+      if (back) setStep(STEPS.indexOf(back));
     } finally { setBusy(false); }
   };
 
@@ -285,7 +294,7 @@ function AddBusinessWizard({ onClose, onCreated, onAddAnother, canPickTeam }) {
   }
 
   return (
-    <Modal title="Add Business" subtitle={`Step ${step + 1} of ${STEPS.length} · ${STEPS[step]}`} onClose={onClose} width={600}
+    <Modal title="Add Business" subtitle={`Step ${step + 1} of ${STEPS.length} · ${on}`} onClose={onClose} width={600}
       footer={<>
         {step > 0 && <button style={btn('ghost')} onClick={() => { setError(''); setStep(s => s - 1); }} disabled={busy}><ChevronLeft size={15} /> Back</button>}
         <div style={{ flex: 1 }} />
@@ -298,7 +307,15 @@ function AddBusinessWizard({ onClose, onCreated, onAddAnother, canPickTeam }) {
       </div>
       {error && <Notice>{error}</Notice>}
 
-      {step === 0 && (
+      {on === 'Category' && (
+        <div role="group" aria-label="What does this business need?" style={{ display: 'grid', gap: 8 }}>
+          <div style={{ fontSize: 15, fontWeight: 700, marginBottom: 4 }}>What does this business need?</div>
+          {categories.map(c => <button key={c.key} type="button" aria-pressed={category === c.key} onClick={() => chooseCategory(c)} style={{ textAlign: 'left', padding: '12px 14px', borderRadius: 8, cursor: 'pointer', fontFamily: FONT, border: `1.5px solid ${category === c.key ? C.primary : C.border}`, background: category === c.key ? C.primaryLight : C.cardBg }}>
+            <span style={{ display: 'block', fontSize: 15, fontWeight: 700, color: C.text }}>{c.label}</span><span style={{ fontSize: 13.5, color: C.textSecondary }}>{c.hint}</span></button>)}
+        </div>
+      )}
+
+      {on === 'Business' && (
         <>
           <Field label="Business name *"><input style={inputStyle} autoFocus value={details.name} onChange={e => setDetails({ ...details, name: e.target.value })} placeholder="e.g. Sharma Electronics" /></Field>
           <div style={{ display: 'flex', gap: 10 }}>
@@ -317,7 +334,7 @@ function AddBusinessWizard({ onClose, onCreated, onAddAnother, canPickTeam }) {
         </>
       )}
 
-      {step === 1 && (
+      {on === 'WhatsApp' && (
         <>
           <div style={{ display: 'flex', gap: 8, marginBottom: 14 }}>
             <button style={{ ...btn(waMode === 'facebook' ? 'primary' : 'ghost', { flex: 1 }), ...(waMode === 'facebook' ? { background: '#1877F2', borderColor: '#1877F2' } : {}) }}
@@ -340,7 +357,7 @@ function AddBusinessWizard({ onClose, onCreated, onAddAnother, canPickTeam }) {
         </>
       )}
 
-      {step === 2 && (
+      {on === 'Automation' && (
         <>
           <label style={{ display: 'flex', alignItems: 'center', gap: 8, fontSize: 13, fontWeight: 600, marginBottom: 12, cursor: 'pointer' }}>
             <input type="checkbox" checked={autoOn} onChange={e => setAutoOn(e.target.checked)} /> Create a starter automation for this business
@@ -364,14 +381,14 @@ function AddBusinessWizard({ onClose, onCreated, onAddAnother, canPickTeam }) {
         </>
       )}
 
-      {step === 3 && (
+      {on === 'Options' && (
         <>
           <div style={{ fontSize: 13, color: C.textSecondary, marginBottom: 10, lineHeight: 1.5 }}>What does this business need Rarevo for? Pick the closest one, then add or remove single options. Admin settings are never shown.</div>
           <OptionPicker {...extra} catalog={catalog} value={features} onChange={setFeatures} />
         </>
       )}
 
-      {step === 4 && (
+      {on === 'Login' && (
         <>
           <label style={{ display: 'flex', alignItems: 'center', gap: 8, fontSize: 14, fontWeight: 600, marginBottom: 14, cursor: 'pointer' }}>
             <input type="checkbox" checked={makeLogin} onChange={e => setMakeLogin(e.target.checked)} /> Create a login now
@@ -400,12 +417,13 @@ function AddBusinessWizard({ onClose, onCreated, onAddAnother, canPickTeam }) {
           <div style={{ fontSize: 13, fontWeight: 700, marginBottom: 8 }}>Review</div>
           <div style={{ border: `1px solid ${C.border}`, borderRadius: 6, padding: '4px 14px', fontSize: 13 }}>
             {[
+              ['Category', categories.find(c => c.key === category)?.label],
               ['Business', details.name || '—'],
               ['Industry', details.industry || '—'],
               ['Contact', [details.contactName, details.contactPhone].filter(Boolean).join(' · ') || '—'],
               ['WhatsApp', waMode === 'facebook' ? 'Facebook login (after create)' : waMode === 'later' ? 'Connect later' : `Phone Number ID ${wa.phoneNumberId}`],
-              ['Automation', autoOn ? (autoName.trim() || defaultAutoName) : 'None'],
-              ['Options', catalog.filter(f => features.includes(f.key)).map(f => f.label).join(', ')],
+              ...(otp ? [] : [['Automation', autoOn ? (autoName.trim() || defaultAutoName) : 'None'],
+              ['Options', catalog.filter(f => features.includes(f.key)).map(f => f.label).join(', ')]]),
               ['Login', makeLogin ? login.email : 'Create later'],
               ['Team', canPickTeam ? `${memberIds.length} member(s)` : 'Admins'],
             ].map(([k, v]) => (
@@ -824,8 +842,8 @@ function BusinessCard({ b, isAdmin, onOpen, onAction, storage }) {
     canManage && { label: 'Edit details', Icon: Pencil, onClick: () => onAction('edit', b) },
     isAdmin && { label: 'Connect WhatsApp', Icon: Phone, onClick: () => onAction('whatsapp', b) },
     canManage && { label: b.crmConnected ? 'CRM connection' : 'Connect to CRM', Icon: Link2, onClick: () => onAction('crm', b) },
-    canManage && { label: 'Add automation', Icon: Zap, onClick: () => onAction('automation', b) },
-    isAdmin && { label: 'Login and options', Icon: KeyRound, onClick: () => onAction('access', b) },
+    canManage && b.category !== 'otp' && { label: 'Add automation', Icon: Zap, onClick: () => onAction('automation', b) },
+    isAdmin && { label: b.category === 'otp' ? 'Login and category' : 'Login, category and options', Icon: KeyRound, onClick: () => onAction('access', b) },
     isAdmin && { label: 'Team access', Icon: UserCog, onClick: () => onAction('team', b) },
     isAdmin && { label: 'Manage storage', Icon: HardDrive, onClick: () => onAction('storage', b) },
     { divider: true },
@@ -844,6 +862,7 @@ function BusinessCard({ b, isAdmin, onOpen, onAction, storage }) {
           <h2 style={{ margin: 0, fontSize: 17, fontWeight: 700, color: C.text, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{b.name}</h2>
           <div style={{ display: 'flex', gap: 8, alignItems: 'center', flexWrap: 'wrap', marginTop: 4, fontSize: 13, color: C.textSecondary }}>
             <span style={{ fontWeight: 700, background: st.bg, color: st.fg, padding: '1px 8px', borderRadius: 6 }}>{st.label}</span>
+            {isAdmin && CATEGORY[b.category] && <b style={{ color: b.category === 'otp' ? '#0F6E56' : C.text }}>{CATEGORY[b.category]}</b>}
             {b.industry && <span>{b.industry}</span>}
             <span>{b.stats.lastActivity ? `Last activity ${relativeTime(b.stats.lastActivity)}` : 'No activity yet'}</span>
           </div>
@@ -863,9 +882,15 @@ function BusinessCard({ b, isAdmin, onOpen, onAction, storage }) {
       )}
 
       <dl className="rv-biz-stats">
+        {b.category === 'otp' ? <>
+        <Stat value={fmt(b.stats.codes7d)} label="Codes, 7 days" />
+        <Stat value={fmt(b.stats.codesReached7d)} label="Reached the phone" />
+        <Stat value={fmt(b.stats.otpApps)} label="Websites and apps" warn={!b.stats.otpApps} />
+        </> : <>
         <Stat value={fmt(b.stats.contacts)} label="Contacts" />
         <Stat value={fmt(b.stats.messages7d)} label="Messages, 7 days" />
         <Stat value={`${fmt(on)} of ${fmt(total)}`} label={total > 0 && !on ? 'Automations, all off' : 'Automations on'} warn={total > 0 && !on} />
+        </>}
       </dl>
 
       <div style={{ fontSize: 13, color: C.textSecondary, minWidth: 0 }}>
@@ -879,7 +904,7 @@ function BusinessCard({ b, isAdmin, onOpen, onAction, storage }) {
       </div>
 
       <div className="rv-biz-actions">
-        <button style={btn('ghost', { height: 38, padding: '0 13px', fontSize: 14 })} onClick={() => onAction('crm', b)}><Link2 size={15} /> {b.crmConnected ? 'CRM connected' : 'Connect CRM'}</button>
+        {b.category !== 'otp' && <button style={btn('ghost', { height: 38, padding: '0 13px', fontSize: 14 })} onClick={() => onAction('crm', b)}><Link2 size={15} /> {b.crmConnected ? 'CRM connected' : 'Connect CRM'}</button>}
         <button style={btn('primary', { height: 38, padding: '0 16px', fontSize: 14 })} onClick={() => onOpen(b.id, 'home')}>Open <ChevronRight size={15} /></button>
         <div style={{ position: 'relative' }}>
           <button aria-label={`More actions for ${b.name}`} aria-expanded={menu} onClick={() => setMenu(m => !m)} style={btn('ghost', { height: 38, width: 38, padding: 0, justifyContent: 'center' })}><MoreVertical size={17} /></button>
@@ -1029,14 +1054,19 @@ export default function BusinessesPage({ user, onOpenBusiness, onNavigate }) {
   // debounce the search box so typing doesn't hit the server on every key
   useEffect(() => { const t = setTimeout(() => { setDq(q.trim()); setPage(1); }, 250); return () => clearTimeout(t); }, [q]);
 
+  const [cat, setCat] = useState(''); // '' = every category
+  const latest = useRef(0); // a slow older answer must not replace a newer one
   const load = useCallback(async () => {
+    const mine = ++latest.current;
     try {
-      setData(await api.businesses.list({ page, pageSize: PAGE_SIZE, q: dq, status: filter }));
+      const list = await api.businesses.list({ page, pageSize: PAGE_SIZE, q: dq, status: filter, category: cat });
+      if (mine !== latest.current) return;
+      setData(list);
       setError('');
       if (isAdmin) api.businesses.overview().then(setOverview).catch(() => {});
       if (isAdmin) api.storage.overview().then(o => setStorageMap(Object.fromEntries(o.businesses.map(x => [x.id, x])))).catch(() => {});
     } catch (e) { setError(errMsg(e)); setData(d => d || { items: [], total: 0, counts: {} }); }
-  }, [isAdmin, page, dq, filter]);
+  }, [isAdmin, page, dq, filter, cat]);
   useEffect(() => { load(); }, [load]);
 
   const list = data?.items || null;
@@ -1130,6 +1160,9 @@ export default function BusinessesPage({ user, onOpenBusiness, onNavigate }) {
             {f} <span style={{ opacity: .75 }}>{counts[f]}</span>
           </button>
         ))}
+        {isAdmin && <select aria-label="Category" value={cat} onChange={e => { setCat(e.target.value); setPage(1); }} style={{ ...inputStyle, width: 'auto', fontSize: 14 }}>
+          <option value="">Every category</option>{Object.entries(CATEGORY).map(([k, t]) => <option key={k} value={k}>{t}</option>)}
+        </select>}
       </div>
 
       {data == null ? (

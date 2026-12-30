@@ -97,7 +97,7 @@ function tenantMiddleware() {
         return res.status(400).json({ error: 'No business selected', code: 'BUSINESS_REQUIRED' });
       }
       const { rows } = await runAsPlatform(() => pool.query(
-        `SELECT id, name, slug, status, features FROM coexistence.businesses WHERE id = $1 AND deleted_at IS NULL`, [id]
+        `SELECT id, name, slug, status, features, category FROM coexistence.businesses WHERE id = $1 AND deleted_at IS NULL`, [id]
       ));
       const biz = rows[0];
       if (!biz || biz.status === 'archived') {

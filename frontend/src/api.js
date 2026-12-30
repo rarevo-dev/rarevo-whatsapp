@@ -81,11 +81,16 @@ export const api = {
   },
   // WhatsApp login codes for the business's own website.
   otp: {
-    get: () => req('/otp-connection'),
+    overview: () => req('/otp-panel/overview'),
+    codes: (params) => req(`/otp-panel/codes?${new URLSearchParams(params)}`),
+    addApp: (data) => req('/otp-panel/apps', { method: 'POST', body: JSON.stringify(data) }),
+    setApp: (id, isActive) => req(`/otp-panel/apps/${id}`, { method: 'PATCH', body: JSON.stringify({ isActive }) }),
+    newKey: (id) => req(`/otp-panel/apps/${id}/key`, { method: 'POST' }),
+    removeApp: (id) => req(`/otp-panel/apps/${id}`, { method: 'DELETE' }),
+    submitTemplate: () => req('/otp-panel/template', { method: 'POST' }),
+    test: (phone) => req('/otp-panel/test', { method: 'POST', body: JSON.stringify({ phone }) }),
     usage: () => req('/otp-usage'),
     setLimit: (data) => req('/otp-connection/limit', { method: 'PUT', body: JSON.stringify(data) }),
-    connect: (templateId) => req('/otp-connection', { method: 'POST', body: JSON.stringify({ templateId }) }),
-    disconnect: () => req('/otp-connection', { method: 'DELETE' }),
   },
   // Old WhatsApp chats, by date.
   chatImport: {
@@ -175,12 +180,13 @@ export const api = {
   // ── Multi-business platform (agency team) ──
   businesses: {
     // Paged + searchable: { items, total, page, pageSize, counts }
-    list: ({ page = 1, pageSize = 24, q = '', status = '', slim = false, slug = '' } = {}) => {
+    list: ({ page = 1, pageSize = 24, q = '', status = '', slim = false, slug = '', category = '' } = {}) => {
       const p = new URLSearchParams({ page, pageSize });
       if (q) p.set('q', q);
       if (status && status !== 'all') p.set('status', status);
       if (slim) p.set('slim', '1');
       if (slug) p.set('slug', slug);
+      if (category) p.set('category', category);
       return req(`/businesses?${p}`);
     },
     bulkImport: (rows) => req('/businesses/bulk', { method: 'POST', body: JSON.stringify({ rows }) }),

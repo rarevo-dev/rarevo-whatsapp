@@ -46,15 +46,18 @@ router.post('/template-library', requireAction(['campaigns.create', 'settings.ed
   const { rows: acc } = await pool.query('SELECT id FROM coexistence.whatsapp_accounts WHERE id = $1 AND is_active', [parseInt(whatsappAccountId, 10) || 0]);
   if (!acc[0]) return res.status(400).json({ error: 'Choose the WhatsApp number' });
   const added = []; const skipped = [];
-  for (const t of chosen) {
-    const { rows } = await pool.query(
-      `INSERT INTO coexistence.message_templates (name, category, language, header_type, body, footer, buttons, samples, security_recommendation, code_expiry_minutes, allow_category_change, status, whatsapp_account_id, template_group_key)
-       SELECT $1::text,$2,$3::text,'NONE',$4,$5,$6::jsonb,$7::jsonb,$8::boolean,$9::int,TRUE,'DRAFT',$10::bigint,$1::text
-        WHERE NOT EXISTS (SELECT 1 FROM coexistence.message_templates WHERE whatsapp_account_id = $10::bigint AND lower(name) = $1::text AND language = $3::text) RETURNING id`,
-      [t.key, t.category, String(language).slice(0, 10), t.body, t.footer, JSON.stringify(t.buttons), JSON.stringify(t.samples), !!t.security_recommendation, t.code_expiry_minutes || null, acc[0].id]);
-    (rows[0] ? added : skipped).push(t.title);
-  }
+  for (const t of chosen) (await addTemplate(t, acc[0].id, language) ? added : skipped).push(t.title);
   return res.status(201).json({ added, skipped });
 }));
 
-module.exports = { router };
+/** Add one ready-made template as a draft. false = this number already has it. */
+async function addTemplate(t, accountId, language = 'en') {
+  const { rows } = await pool.query(
+      `INSERT INTO coexistence.message_templates (name, category, language, header_type, body, footer, buttons, samples, security_recommendation, code_expiry_minutes, allow_category_change, status, whatsapp_account_id, template_group_key)
+       SELECT $1::text,$2,$3::text,'NONE',$4,$5,$6::jsonb,$7::jsonb,$8::boolean,$9::int,TRUE,'DRAFT',$10::bigint,$1::text
+        WHERE NOT EXISTS (SELECT 1 FROM coexistence.message_templates WHERE whatsapp_account_id = $10::bigint AND lower(name) = $1::text AND language = $3::text) RETURNING id`,
+      [t.key, t.category, String(language).slice(0, 10), t.body, t.footer, JSON.stringify(t.buttons), JSON.stringify(t.samples), !!t.security_recommendation, t.code_expiry_minutes || null, accountId]);
+  return !!rows[0];
+}
+
+module.exports = { router, addTemplate };

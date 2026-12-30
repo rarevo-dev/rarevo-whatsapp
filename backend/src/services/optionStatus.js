@@ -56,7 +56,7 @@ async function optionStatus(features) {
       (SELECT COUNT(*)::int FROM coexistence.message_templates WHERE status = 'SUBMITTED') AS "waitingTemplates",
       (SELECT COUNT(*)::int FROM coexistence.message_templates WHERE status = 'REJECTED') AS "rejectedTemplates",
       EXISTS (SELECT 1 FROM coexistence.message_templates WHERE status = 'APPROVED' AND category = 'AUTHENTICATION') AS "otpTemplate",
-      EXISTS (SELECT 1 FROM coexistence.otp_connections) AS "otpConnected",
+      EXISTS (SELECT 1 FROM coexistence.otp_apps WHERE deleted_at IS NULL AND is_active) AS "otpConnected",
       (SELECT COUNT(*)::int FROM coexistence.chatbots) AS automations, (SELECT COUNT(*)::int FROM coexistence.chatbots WHERE status = 'active') AS "activeAutomations",
       (SELECT COUNT(*)::int FROM coexistence.agents) AS agents, (SELECT COUNT(*)::int FROM coexistence.agents WHERE is_active AND status = 'active') AS "activeAgents",
       (SELECT COUNT(*)::int FROM coexistence.ai_models) AS "aiModels",

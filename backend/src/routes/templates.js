@@ -437,21 +437,24 @@ const { submitTemplate } = require('../integrations/metaTemplates');
 const { getAccountWithToken } = require('./whatsappAccounts');
 const { markAccountHealth, classifyMetaError } = require('../services/accountHealth');
 
-router.post('/templates/:id/submit', requireAction(['campaigns.create', 'settings.edit']), async (req, res) => {
+router.post('/templates/:id/submit', requireAction(['campaigns.create', 'settings.edit']), async (req, res) => { const [code, body] = await submitById(req.params.id); res.status(code).json(body); });
+
+/** Send one template to Meta. Answers [HTTP status, body]. */
+async function submitById(id) {
   try {
     const { rows: tplRows } = await pool.query(
       'SELECT * FROM coexistence.message_templates WHERE id = $1',
-      [req.params.id]
+      [id]
     );
-    if (tplRows.length === 0) return res.status(404).json({ error: 'Template not found' });
+    if (tplRows.length === 0) return [404, { error: 'Template not found' }];
     const tpl = tplRows[0];
     if (!tpl.whatsapp_account_id) {
-      return res.status(400).json({ error: 'Template has no WhatsApp Account assigned. Edit the template and pick an account first.' });
+      return [400, { error: 'Template has no WhatsApp Account assigned. Edit the template and pick an account first.' }];
     }
 
     const account = await getAccountWithToken(tpl.whatsapp_account_id);
-    if (!account) return res.status(400).json({ error: 'Linked WhatsApp Account not found' });
-    if (!account.accessToken) return res.status(400).json({ error: 'Account has no access token' });
+    if (!account) return [400, { error: 'Linked WhatsApp Account not found' }];
+    if (!account.accessToken) return [400, { error: 'Account has no access token' }];
 
     const payload = buildPayload(tpl);
 
@@ -470,12 +473,12 @@ router.post('/templates/:id/submit', requireAction(['campaigns.create', 'setting
       const human = mErr.error_user_title
         ? `${mErr.error_user_title}${mErr.error_user_msg ? ' — ' + mErr.error_user_msg : ''}`
         : (mErr.error_user_msg || mErr.message || err.message || 'Meta submission failed');
-      return res.status(err.status === 401 ? 401 : 400).json({
+      return [err.status === 401 ? 401 : 400, {
         error: human,
         metaCode: err.metaError?.code,
         metaErrorSubcode: err.metaError?.error_subcode,
         metaErrorData: err.metaError?.error_data,
-      });
+      }];
     }
 
     // Map Meta status → our local status
@@ -488,14 +491,14 @@ router.post('/templates/:id/submit', requireAction(['campaigns.create', 'setting
       `UPDATE coexistence.message_templates
          SET status = $1, meta_template_id = $2, submitted_at = NOW(), updated_at = NOW()
        WHERE id = $3 RETURNING *`,
-      [localStatus, metaResponse.id || null, req.params.id]
+      [localStatus, metaResponse.id || null, id]
     );
-    res.json({ ...rows[0], metaResponse });
+    return [200, { ...rows[0], metaResponse }];
   } catch (err) {
     console.error('[templates] submit error:', err.message);
-    res.status(500).json({ error: 'Failed to submit template' });
+    return [500, { error: 'Failed to submit template' }];
   }
-});
+}
 
 // Note: /templates/:id/approve and /:id/reject were removed — they used to
 // just flip local DB state without calling Meta, which was misleading. Use
@@ -1010,4 +1013,4 @@ router.post('/templates/upload-media-handle-from-library', requireAction(['campa
   }
 });
 
-module.exports = { router, syncAccountTemplates, syncAllAccountTemplates };
+module.exports = { submitById, router, syncAccountTemplates, syncAllAccountTemplates };

@@ -25,7 +25,7 @@
 const { Router } = require('express');
 const pool = require('../db');
 const { ACTIONS, normalizeBusinessRole, effectiveBusinessActions, cleanOverrides } = require('../permissions');
-const { visibleFeatures, cleanFeatures, capActions, routeAllowed, DEFAULT_FEATURES } = require('../features');
+const { CATEGORIES, visibleFeatures, cleanFeatures, capActions, routeAllowed, DEFAULT_FEATURES } = require('../features');
 const { usageView } = require('../services/metaBilling');
 const { checkLogin, addMember } = require('../services/memberAccount');
 const { syncMemberships, parseDesired } = require('../services/memberAccess');
@@ -100,7 +100,7 @@ function businessShape(b) {
     maxTeamMembers: b.max_team_members ?? null,
     crmConnected: b.crm_connected, crmSettings: b.crm_settings || {},
     createdAt: b.created_at, updatedAt: b.updated_at,
-    features: visibleFeatures(b.features),
+    features: visibleFeatures(b.features), category: b.category || 'full',
   };
 }
 
@@ -195,26 +195,32 @@ async function createAutomation(db, businessId, { name, templateId }) {
 
 /* ------------------------------ list / overview ------------------------- */
 
+// The list of time zones is read once (it is slow), not for every number of every business.
 const STATS_SQL = `
+  WITH tz AS MATERIALIZED (SELECT name FROM pg_timezone_names)
   SELECT b.*,
     (SELECT COUNT(*)::int FROM coexistence.contacts c WHERE c.business_id = b.id)                     AS contacts_count,
     (SELECT COUNT(*)::int FROM coexistence.chat_history h
        WHERE h.business_id = b.id AND h.timestamp > NOW() - INTERVAL '7 days')                         AS messages_7d,
     (SELECT COUNT(*)::int FROM coexistence.chat_history h
        WHERE h.business_id = b.id AND h.direction = 'outgoing' AND COALESCE(h.status, '') <> 'failed' AND h.message_type NOT IN ('status','reaction')
-         AND h.timestamp >= date_trunc('month', NOW() AT TIME ZONE COALESCE((SELECT z.name FROM pg_timezone_names z WHERE z.name = b.timezone LIMIT 1), 'Asia/Kolkata')) AT TIME ZONE COALESCE((SELECT z.name FROM pg_timezone_names z WHERE z.name = b.timezone LIMIT 1), 'Asia/Kolkata')) AS sent_month,
+         AND h.timestamp >= date_trunc('month', NOW() AT TIME ZONE COALESCE((SELECT z.name FROM tz z WHERE z.name = b.timezone LIMIT 1), 'Asia/Kolkata')) AT TIME ZONE COALESCE((SELECT z.name FROM tz z WHERE z.name = b.timezone LIMIT 1), 'Asia/Kolkata')) AS sent_month,
     (SELECT COUNT(*)::int FROM coexistence.chat_history h
        WHERE h.business_id = b.id AND h.direction = 'incoming' AND h.message_type NOT IN ('status','reaction')
-         AND h.timestamp >= date_trunc('month', NOW() AT TIME ZONE COALESCE((SELECT z.name FROM pg_timezone_names z WHERE z.name = b.timezone LIMIT 1), 'Asia/Kolkata')) AT TIME ZONE COALESCE((SELECT z.name FROM pg_timezone_names z WHERE z.name = b.timezone LIMIT 1), 'Asia/Kolkata')) AS received_month,
+         AND h.timestamp >= date_trunc('month', NOW() AT TIME ZONE COALESCE((SELECT z.name FROM tz z WHERE z.name = b.timezone LIMIT 1), 'Asia/Kolkata')) AT TIME ZONE COALESCE((SELECT z.name FROM tz z WHERE z.name = b.timezone LIMIT 1), 'Asia/Kolkata')) AS received_month,
     (SELECT COUNT(*)::int FROM coexistence.chat_history h
        WHERE h.business_id = b.id AND h.direction = 'outgoing' AND h.status <> 'failed'
-         AND h.timestamp >= (date_trunc('day', NOW() AT TIME ZONE COALESCE((SELECT z.name FROM pg_timezone_names z WHERE z.name = b.timezone LIMIT 1), 'Asia/Kolkata'))
-                             AT TIME ZONE COALESCE((SELECT z.name FROM pg_timezone_names z WHERE z.name = b.timezone LIMIT 1), 'Asia/Kolkata'))) AS sent_today,
+         AND h.timestamp >= (date_trunc('day', NOW() AT TIME ZONE COALESCE((SELECT z.name FROM tz z WHERE z.name = b.timezone LIMIT 1), 'Asia/Kolkata'))
+                             AT TIME ZONE COALESCE((SELECT z.name FROM tz z WHERE z.name = b.timezone LIMIT 1), 'Asia/Kolkata'))) AS sent_today,
     (SELECT MAX(h.timestamp) FROM coexistence.chat_history h WHERE h.business_id = b.id)               AS last_activity,
     (SELECT COUNT(*)::int FROM coexistence.chatbots cb WHERE cb.business_id = b.id AND cb.status='active') AS automations_active,
     (SELECT COUNT(*)::int FROM coexistence.chatbots cb WHERE cb.business_id = b.id)                    AS automations_total,
     (SELECT COUNT(*)::int FROM coexistence.deals d WHERE d.business_id = b.id AND d.status='open')     AS open_deals,
     (SELECT COUNT(*)::int FROM coexistence.business_members m WHERE m.business_id = b.id)              AS members_count,
+    CASE WHEN b.category = 'otp' THEN (SELECT json_build_object('sent', COUNT(*), 'reached', COUNT(*) FILTER (WHERE o.verified_at IS NOT NULL OR EXISTS (
+        SELECT 1 FROM coexistence.chat_history h WHERE h.business_id = b.id AND (h.message_id = o.local_message_id OR h.local_message_id = o.local_message_id) AND h.status IN ('delivered','read'))),
+        'apps', (SELECT COUNT(*) FROM coexistence.otp_apps a WHERE a.business_id = b.id AND a.deleted_at IS NULL AND a.is_active))
+      FROM coexistence.otp_codes o WHERE o.business_id = b.id AND o.created_at > NOW() - INTERVAL '7 days') END AS otp_stats,
     COALESCE((SELECT json_agg(json_build_object(
         'id', wa.id, 'displayName', wa.display_name, 'displayPhoneNumber', wa.display_phone_number,
         'isDefault', wa.is_default, 'isActive', wa.is_active, 'healthStatus', COALESCE(wa.health_status,'unknown'), 'lastErrorMessage', wa.last_error_message, 'metaStatus', wa.meta_status, 'metaCheckedAt', wa.meta_checked_at, 'metaBilling', wa.meta_billing)
@@ -241,6 +247,7 @@ router.get('/businesses', async (req, res) => {
       where.push(`b.id IN (SELECT business_id FROM coexistence.business_access WHERE user_id = $${params.length} AND is_active IS NOT FALSE)`);
     }
     if (slug) { params.push(slug); where.push(`b.slug = $${params.length}`); }
+    if (CATEGORIES.some(c => c.key === req.query.category)) { params.push(req.query.category); where.push(`b.category = $${params.length}`); }
     const baseWhere = where.join(' AND ');
     if (q) {
       params.push(`%${q.replace(/[%_]/g, m => '\\' + m)}%`);
@@ -291,6 +298,7 @@ router.get('/businesses', async (req, res) => {
           contacts: r.contacts_count, sentToday: r.sent_today, messages7d: r.messages_7d, messagesMonth: r.sent_month + r.received_month, sentMonth: r.sent_month, receivedMonth: r.received_month,
           lastActivity: r.last_activity, automationsActive: r.automations_active,
           automationsTotal: r.automations_total, openDeals: r.open_deals, members: r.members_count,
+          ...(r.otp_stats ? { codes7d: r.otp_stats.sent, codesReached7d: r.otp_stats.reached, otpApps: r.otp_stats.apps } : {}),
         },
         accounts: r.accounts.map(({ metaBilling, ...a }) => ({ ...a, usage: usageView({ metaBilling }, r.timezone) })),
       })),
@@ -414,7 +422,10 @@ router.post('/businesses', adminOnly, async (req, res) => {
   const { details = {}, whatsapp, automation, memberIds, features, login: loginInput } = req.body || {};
   const name = String(details.name || '').trim();
   if (!name) return res.status(400).json({ error: 'Business name is required' });
-  const options = features === undefined ? DEFAULT_FEATURES : cleanFeatures(features);
+  const cat = CATEGORIES.find(c => c.key === (req.body?.category ?? 'full'));
+  if (!cat) return res.status(400).json({ error: 'Choose a category for this business', step: 'category' });
+  // An OTP-only business has fixed options; the others start with the options of their category.
+  const options = cat.key === 'otp' ? cat.features : features === undefined ? DEFAULT_FEATURES : cleanFeatures(features);
   if (!options || !options.length) return res.status(400).json({ error: 'Choose at least one option for this business', step: 'options' });
   let login = null;
   if (loginInput) {
@@ -438,13 +449,13 @@ router.post('/businesses', adminOnly, async (req, res) => {
     const { rows } = await client.query(
       `INSERT INTO coexistence.businesses
          (name, slug, logo_url, industry, website, contact_name, contact_email, contact_phone,
-          address, timezone, notes, plan, status, created_by, features)
-       VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,COALESCE($10,'Asia/Kolkata'),$11,COALESCE($12,'starter'),$13,$14,$15)
+          address, timezone, notes, plan, status, created_by, features, category)
+       VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,COALESCE($10,'Asia/Kolkata'),$11,COALESCE($12,'starter'),$13,$14,$15,$16)
        RETURNING *`,
       [name, slug, details.logoUrl || null, details.industry || null, details.website || null,
        details.contactName || null, details.contactEmail || null, details.contactPhone || null,
        details.address || null, details.timezone || null, details.notes || null, details.plan || null,
-       whatsapp ? 'active' : 'onboarding', req.user.id, JSON.stringify(options)]);
+       whatsapp ? 'active' : 'onboarding', req.user.id, JSON.stringify(options), cat.key]);
     const biz = rows[0];
 
     await client.query('SELECT coexistence.seed_business_defaults($1)', [biz.id]);
@@ -453,7 +464,7 @@ router.post('/businesses', adminOnly, async (req, res) => {
     if (whatsapp) account = await upsertAccount(client, biz.id, whatsapp, meta);
 
     let bot = null;
-    if (automation !== false) {
+    if (automation !== false && cat.key !== 'otp') {
       const botName = String(automation?.name || '').trim() || `${name} – Welcome Flow`;
       bot = await createAutomation(client, biz.id, { name: botName, templateId: automation?.templateId });
       if (!account) await client.query(`UPDATE coexistence.chatbots SET status='draft' WHERE id=$1`, [bot.id]);
@@ -516,7 +527,7 @@ router.put('/businesses/:id', async (req, res) => {
     const b = await loadBusiness(req, res, { needManager: true }); if (!b) return;
     const d = req.body || {};
     // Once options are chosen, business details are changed by the platform admin only. Private notes always are.
-    if (req.user?.role !== 'admin' && (b.features || d.features !== undefined || d.notes !== undefined)) {
+    if (req.user?.role !== 'admin' && (b.features || d.features !== undefined || d.notes !== undefined || d.category !== undefined)) {
       return res.status(403).json({ error: 'Only the platform admin can change this', code: 'PERMISSION_DENIED' });
     }
     if (d.name !== undefined && !String(d.name).trim()) return res.status(400).json({ error: 'Business name is required' });
@@ -556,6 +567,12 @@ router.put('/businesses/:id', async (req, res) => {
       map.dailyMessageLimit = 'daily_message_limit'; d.dailyMessageLimit = raw === null ? '' : raw;
     }
     const sets = ['updated_at = NOW()']; const params = [];
+    if (d.category !== undefined) {
+      if (req.user?.role !== 'admin') return res.status(403).json({ error: 'Only the platform admin can change this', code: 'PERMISSION_DENIED' });
+      const cat = CATEGORIES.find(c => c.key === d.category); if (!cat) return res.status(400).json({ error: 'Choose a category for this business' });
+      params.push(cat.key); sets.push(`category = $${params.length}`);
+      if (cat.key === 'otp' || (b.category === 'otp' && d.features === undefined)) d.features = cat.features; // its panel, or back to a normal menu
+    }
     if (d.features !== undefined) {
       const options = cleanFeatures(d.features);
       if (!options || !options.length) return res.status(400).json({ error: 'Choose at least one option for this business' });

@@ -37,13 +37,14 @@ import SupportDeskPage from './pages/SupportDeskPage.jsx';
 import { useIsPhone } from './hooks/useIsPhone.js';
 import { useNavCounts } from './hooks/useNavCounts.js';
 import SubmissionsPage from './pages/SubmissionsPage.jsx';
+import OtpWorkspace from './pages/OtpWorkspace.jsx';
 import { getBusinessId, setBusinessId, onBusinessChange } from './tenant.js';
 
 const VALID_PAGES = new Set([
   'home', 'chatbot-builder', 'template-builder', 'chats', 'records',
   'contacts', 'bulk-message', 'admin-settings', 'media-library', 'about',
   'ai-agent-builder', 'businesses', 'team', 'health', 'storage', 'business-storage', 'business-team', 'leads',
-  'follow-ups', 'marketing', 'reports', 'platform-reports', 'customer', 'support', 'support-desk', 'submissions',
+  'follow-ups', 'marketing', 'reports', 'platform-reports', 'customer', 'support', 'support-desk', 'submissions', 'otp',
 ]);
 
 // Pages that work without a selected business (platform level).
@@ -148,6 +149,7 @@ export default function App() {
   // admin-settings is allowed if they have any admin-settings:* sub-page.
   useEffect(() => {
     if (!user || user.role === 'admin') return;
+    if (page === 'otp' || (bizFeatures?.includes('otp') && !bizFeatures.includes('home'))) return; // an OTP-only business has its own panel
     if (loginSlug) return; // still being sent to the business of that link
     if (page === 'businesses' || page === 'health' || page === 'about' || page === 'storage' || page === 'platform-reports') return; // everyone may see the businesses they were given
     // Inside a business, the member's role there decides (same rule as the sidebar).
@@ -278,6 +280,16 @@ export default function App() {
     return <LoginGate key={loginSlug} slug={loginSlug} type={loginType} onLogin={handleLogin} />;
   }
   if (loginSlug) return null; // opening that business
+
+  // A business that only sends login codes has its own screen, for everyone who opens it.
+  if (businessId && !PLATFORM_PAGES.has(page) && !platformSettings) {
+    const loaded = business && Number(business.id) === Number(businessId);
+    if (!loaded && (page === 'otp' || page === 'home')) return <div style={{ padding: 40, fontFamily: FONT, fontSize: 14, color: C.textSecondary }}>Loading…</div>;
+    if (loaded && business.category === 'otp') return <>
+      <OtpWorkspace key={businessId} business={business} user={user} bizActions={bizActions || []} section={page === 'business-team' ? 'team' : page === 'otp' ? subParts[0] : 'overview'} navigate={navigate} onBack={singleBusiness ? null : allBusinesses} onLogout={handleLogout} onChangePassword={() => setPwOpen(true)} />
+      {pwOpen && <ChangePasswordModal onClose={() => setPwOpen(false)} onChanged={() => setUser(u => (u ? { ...u, mustChangePassword: false } : u))} />}
+    </>;
+  }
 
   const renderPage = () => {
     switch (page) {

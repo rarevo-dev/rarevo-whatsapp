@@ -128,12 +128,17 @@ export default function BusinessAccess({ biz, onSaved }) {
   const loadTeam = () => api.businessTeam.list(biz.id).then(r => setTeam(r.members));
   useEffect(() => {
     Promise.all([api.businesses.get(biz.id), api.permissionCatalog(), api.businessTeam.list(biz.id)]).then(([b, cat, t]) => {
-      setD(b); setCatalog(cat.features || []); setExtra({ presets: cat.presets || [], supportTeam: cat.supportTeam || [] }); setTeam(t.members);
+      setD(b); setCatalog(cat.features || []); setExtra({ presets: cat.presets || [], supportTeam: cat.supportTeam || [], categories: cat.categories || [] }); setTeam(t.members);
       // Nothing chosen yet: everything except settings is ticked, ready to be reduced.
       setOpts(b.features || (cat.features || []).filter(f => f.group !== 'Settings').map(f => f.key));
     }).catch(e => setErr(e.message));
   }, [biz.id]);
   const run = async (what, fn) => { setBusy(what); setErr(''); setMsg(''); try { await fn(); } catch (e) { setErr(e.message); } finally { setBusy(''); } };
+  const changeCategory = (key) => {
+    const c = extra.categories.find(x => x.key === key); const swap = key === 'otp' || d.category === 'otp';
+    if (swap && !window.confirm(key === 'otp' ? 'Change to OTP only? This business will see only the login code panel. Chats, leads and automations stay saved but are hidden.' : `Change to ${c.label}? This business gets the normal menu.`)) return;
+    run('options', async () => { const b = await api.businesses.update(biz.id, { category: key }); setD(p => ({ ...p, category: b.category, features: b.features })); if (b.features) setOpts(b.features); setMsg('Category saved.'); onSaved?.(); });
+  };
   const saveOptions = () => run('options', async () => { const b = await api.businesses.update(biz.id, { features: opts }); setD(p => ({ ...p, features: b.features })); setOpts(b.features); setMsg('Options saved. People see the change when they reload the page.'); onSaved?.(); });
   const create = () => run('create', async () => {
     const r = await api.businessTeam.create({ ...form, password: form.password || undefined, role: 'business_admin' }, biz.id);
@@ -186,6 +191,9 @@ export default function BusinessAccess({ biz, onSaved }) {
         </div>
       ) : <button style={{ ...btn(false), marginBottom: 20 }} onClick={() => { setDone(null); setForm({ name: d.contactName || '', email: '', password: '' }); }}>Create a login</button>}
 
+      <h3 style={h3}>Category</h3>
+      <select aria-label="Category" value={d.category || 'full'} disabled={!!busy} onChange={e => changeCategory(e.target.value)} style={{ ...input, marginTop: 0, marginBottom: 20 }}>{(extra.categories || []).map(c => <option key={c.key} value={c.key}>{c.label}</option>)}</select>
+      {d.category === 'otp' ? <p style={small}>This business has the login code panel only. {msg}</p> : <>
       <h3 style={h3}>Options this business can see</h3>
       <p style={{ ...small, margin: '0 0 10px' }}>{d.features ? 'Only ticked options appear, and the server refuses the rest.' : 'Nothing is saved yet, so this business still sees everything its people\'s roles allow. Untick what it should not see, then save.'}</p>
       <OptionPicker {...extra} catalog={catalog} value={opts} onChange={(v) => { setOpts(v); setMsg(''); }} />
@@ -193,7 +201,7 @@ export default function BusinessAccess({ biz, onSaved }) {
         <button style={btn(true, !!busy || !opts.length || !changed)} disabled={!!busy || !opts.length || !changed} onClick={saveOptions}>{busy === 'options' ? 'Saving…' : 'Save options'}</button>
         {msg && <span role="status" style={{ ...small, color: C.green }}>{msg}</span>}
         {!opts.length && <span style={{ ...small, color: '#B91C1C' }}>Tick at least one option.</span>}
-      </div>
+      </div></>}
     </div>
   );
 }
