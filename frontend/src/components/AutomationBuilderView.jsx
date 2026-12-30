@@ -2914,6 +2914,8 @@ const SettingsPanel = ({ node, nodes=[], edges=[], onUpdateNode=()=>{}, onDelete
 
       {kindFields}
 
+      {tk === "newContact" && <Field label="Also start on these words (optional)" hint="Anyone, old or new, who sends exactly one of these words starts it too. Separate words with commas."><Input value={node.alsoWords || ""} maxLength={300} onChange={(e)=>onUpdateNode(node.id, { alsoWords: e.target.value })} placeholder="hi, hello"/></Field>}
+
       {["keyword","newContact","returningContact","anyMessage","adClick","category"].includes(tk) && (() => {
         const rl = node.runLimit || "always";
         return (

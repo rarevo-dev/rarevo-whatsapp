@@ -154,6 +154,9 @@ function NewAutomationModal({ open, onClose, onCreate }) {
   );
 }
 
+const day = (d) => new Date(d).toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' });
+const when = (d) => <b style={{ fontSize: 12.5, fontWeight: 600, color: B.t2 }}>{day(d)}, {new Date(d).toLocaleTimeString('en-IN', { hour: 'numeric', minute: '2-digit' })}</b>;
+const alsoWords = (c) => (c.trigger_type === 'newContact' && (c.config?.nodes || []).find(n => n.type === 'trigger')?.alsoWords) || '';
 const TRIGGER_LABEL = { adClick: 'Meta ad', newContact: 'New customer', returningContact: 'Returning customer', category: 'Message category', keyword: 'Keyword', anyMessage: 'Any message' };
 const fmtN = (n) => Number(n || 0).toLocaleString('en-IN');
 // Scroll boxes: fixed max height, own scrollbar, sticky header, sideways scroll on small screens.
@@ -662,7 +665,7 @@ function ChatbotList({ onLibrary, chatbots, loading, onAdd, onEdit, onDelete, on
             <thead>
               <tr style={{ background: B.innerBg, borderBottom: `1px solid ${B.cardBorder}` }}>
                 <th style={{ ...stickyTh, padding: '10px 14px', width: 36 }}><SelectAllCheckbox sel={sel} /></th>
-                {['Name', 'Description', 'Status', 'Trigger', 'Last 7 days', 'Created', 'Actions'].map(h => (
+                {['Name', 'Description', 'Status', 'Trigger', 'Last 7 days', 'Updated', 'Actions'].map(h => (
                   <th key={h} style={{ ...stickyTh, padding: '10px 14px', fontSize: 11, fontWeight: 700, color: B.t4, textAlign: 'left', textTransform: 'uppercase', letterSpacing: '.06em', whiteSpace: 'nowrap' }}>{h}</th>
                 ))}
               </tr>
@@ -678,7 +681,7 @@ function ChatbotList({ onLibrary, chatbots, loading, onAdd, onEdit, onDelete, on
                     </span>
                   </td>
                   <td style={{ padding: '12px 14px' }}><StatusBadge status={c.status} /></td>
-                  <td style={{ padding: '12px 14px', fontSize: 12, color: B.t4, fontFamily: FONT }}>{TRIGGER_LABEL[c.trigger_type] || c.trigger_type}</td>
+                  <td style={{ padding: '12px 14px', fontSize: 12, color: B.t4, fontFamily: FONT }}>{TRIGGER_LABEL[c.trigger_type] || c.trigger_type}{alsoWords(c) && <span title={`Also starts for anyone who sends: ${alsoWords(c)}`} style={{ display: 'block', whiteSpace: 'nowrap' }}>or "{alsoWords(c).split(',')[0].trim()}"</span>}</td>
                   <td style={{ padding: '12px 14px', fontSize: 11.5, color: B.t3, fontFamily: FONT, whiteSpace: 'nowrap' }}>
                     {(() => { const st = stats[c.id]; if (!st) return <span style={{ color: B.t7 }}>No runs</span>;
                       return (<span title={`${st.runs} runs · ${st.contacts} customers · sent ${st.sent} · delivered ${st.delivered} · read ${st.read} · failed ${st.failed} · button taps ${st.button_taps}`}>
@@ -686,7 +689,7 @@ function ChatbotList({ onLibrary, chatbots, loading, onAdd, onEdit, onDelete, on
                         <span style={{ color: B.t6 }}>✓{fmtN(st.delivered)} 👁{fmtN(st.read)} 👆{fmtN(st.button_taps)}{st.failed ? <span style={{ color: B.red }}> ✕{fmtN(st.failed)}</span> : null}</span>
                       </span>); })()}
                   </td>
-                  <td style={{ padding: '12px 14px', fontSize: 11, color: B.t6, fontFamily: FONT, whiteSpace: 'nowrap' }}>{new Date(c.created_at).toLocaleDateString()}</td>
+                  <td style={{ padding: '12px 14px', fontSize: 11, color: B.t6, fontFamily: FONT, whiteSpace: 'nowrap' }}>{when(c.updated_at)}<span style={{ display: 'block', marginTop: 2 }}>Created {day(c.created_at)}</span></td>
                   <td style={{ padding: '12px 14px' }}>
                     <div style={{ display: 'flex', gap: 6 }}>
                       <button onClick={() => setStatsFor(c)} title="Tracking & stats" style={{ width: 28, height: 28, borderRadius: 6, border: '1.5px solid #D5D5D0', background: 'var(--c-cardBg)', cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center', color: B.t4 }}>

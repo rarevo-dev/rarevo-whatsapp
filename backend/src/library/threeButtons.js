@@ -33,8 +33,8 @@ const CATEGORIES = [
 ];
 const COLUMNS = [['Category', 'category'], ['Also needs', 'also_needs'], ['Website and app', 'web_service'], ['Purpose', 'web_need'], ['Marketing', 'mkt_service'], ['More marketing', 'mkt_more'], ['CRM and software', 'crm_service'], ['More software', 'crm_more'], ['Budget', 'budget'], ['Start', 'start']];
 
-/** start: 'new' = first message of a new customer; 'hi' = anyone who sends hi. tags = tag names that exist in this business. */
-function buildThreeButtons({ tags = [], sheet, start = 'new' } = {}) {
+/** Starts for every new customer, and for anyone who sends hi. tags = tag names that exist in this business. */
+function buildThreeButtons({ tags = [], sheet } = {}) {
   const nodes = []; const edges = [];
   const tag = (name) => tags.find(t => t.toLowerCase() === name.toLowerCase());
   const opts = (list) => list.map((o, i) => (typeof o === 'string' ? { id: `o${i + 1}`, title: o } : { id: `o${i + 1}`, title: o.title, ...(o.words ? { words: o.words } : {}) }));
@@ -52,27 +52,23 @@ function buildThreeButtons({ tags = [], sheet, start = 'new' } = {}) {
   /** Checks an earlier answer. rules: [answer, operator, value] */
   const check = (id, x, y, title, rules, matchMode = 'any') => add(id, x, y, { type: 'condition', title, sub: 'Looks at the earlier answers', matchMode, rules: rules.map(([field, op, value = '']) => ({ source: 'custom', field, op, value })) });
 
-  const isNew = start !== 'hi'; const T = isNew ? 6 : 1; // the row of the first question
-  if (isNew) {
-    add('start', 4, 0, { type: 'trigger', triggerKind: 'newContact', title: 'Trigger: New Contact', sub: 'First message from a new customer', onlyFirstEver: true, skipIfInFlow: true, runLimit: 'once', keyword: '', matchType: 'exact' });
-    words('is_job', 4, 1, 'Asking about a job?', `${JOBS}, freelancer, freelance, any opportunities, opportunities for me`, 'Hiring');
-    words('job_site', 2.5, 1.5, 'Wants a job website?', 'website, web site, portal, app, software, web development'); // a customer, not a job seeker
-    words('is_web', 4, 2, 'Website or app?', web.found, 'Website'); words('also_mkt', 2.5, 2.6, 'Marketing too?', mkt.found, 'Marketing');
-    add('both', 1.2, 3.4, { type: 'action', title: 'Category: both', sub: 'Remember both and tag the customer', actions: [{ kind: 'Save Answer', value: `Category = ${web.title}` }, { kind: 'Save Answer', value: `Also needs = ${mkt.title}` }, ...(tag('Website') ? [{ kind: 'Add Tag', value: tag('Website') }] : []), ...(tag('Marketing') ? [{ kind: 'Add Tag', value: tag('Marketing') }] : [])] });
-    words('is_crm', 4, 3, 'CRM or software?', crm.found); words('is_mkt', 4, 4, 'Marketing?', mkt.found, 'Marketing');
-    link('start', 'is_job'); link('is_job', 'job_site', 'yes'); link('job_site', 'is_web', 'yes'); link('job_site', 'job_name', 'no'); link('is_job', 'is_web', 'no');
-    link('is_web', 'also_mkt', 'yes'); link('also_mkt', 'both', 'yes'); link('also_mkt', 'set_web', 'no');
-    link('is_web', 'is_crm', 'no'); link('is_crm', 'set_crm', 'yes'); link('is_crm', 'is_mkt', 'no'); link('is_mkt', 'set_mkt', 'yes'); link('is_mkt', 'category', 'no');
-    ask('job_name', -1, 2, 'name', 'full_name', 'Name', 'Thanks for your interest in working with Rarevo! What is your full name?');
-    ask('job_role', -1, 3, 'text', 'position', 'Position', 'Which position are you interested in, and how many years of experience do you have?');
-    ask('job_cv', -1, 4, 'file', 'resume', 'Resume', 'Please send your resume here as a PDF, document or photo.', { optional: true });
-    add('job_save', -1, 5, { type: 'save', title: 'Save answers', sub: 'Keep in "Job applications"', formName: 'Job applications' });
-    say('job_thanks', -1, 6, 'Thank you {{first_name}}! We have your application. Our team will contact you if you are shortlisted.');
-    next('job_name', 'job_role'); next('job_role', 'job_cv'); next('job_cv', 'job_save'); link('job_save', 'job_thanks');
-  } else {
-    add('start', 4, 0, { type: 'trigger', triggerKind: 'keyword', title: 'Trigger: "hi"', sub: 'Anyone who sends hi', keyword: 'hi, hii, hiii, hi test', matchType: 'exact', runLimit: 'always' });
-    link('start', 'category');
-  }
+  const T = 7; // the row of the first question
+  add('start', 4, 0, { type: 'trigger', triggerKind: 'newContact', title: 'Trigger: New Contact', sub: 'New customers, and anyone who sends hi', alsoWords: 'hi, hii, hiii, hi test', onlyFirstEver: true, skipIfInFlow: true, runLimit: 'once', keyword: '', matchType: 'exact' });
+  check('by_word', 5.2, 0.6, 'Old customer who sent hi?', [['started_by_word', 'equals', 'yes']]); // always starts at the first question
+  words('is_job', 4, 1, 'Asking about a job?', `${JOBS}, freelancer, freelance, any opportunities, opportunities for me`, 'Hiring');
+  words('job_site', 2.5, 1.5, 'Wants a job website?', 'website, web site, portal, app, software, web development'); // a customer, not a job seeker
+  words('is_web', 4, 2, 'Website or app?', web.found, 'Website'); words('also_mkt', 2.5, 2.6, 'Marketing too?', mkt.found, 'Marketing');
+  add('both', 1.2, 3.4, { type: 'action', title: 'Category: both', sub: 'Remember both and tag the customer', actions: [{ kind: 'Save Answer', value: `Category = ${web.title}` }, { kind: 'Save Answer', value: `Also needs = ${mkt.title}` }, ...(tag('Website') ? [{ kind: 'Add Tag', value: tag('Website') }] : []), ...(tag('Marketing') ? [{ kind: 'Add Tag', value: tag('Marketing') }] : [])] });
+  words('is_crm', 4, 3, 'CRM or software?', crm.found); words('is_mkt', 4, 4, 'Marketing?', mkt.found, 'Marketing');
+  link('start', 'by_word'); link('by_word', 'category', 'yes'); link('by_word', 'is_job', 'no'); link('is_job', 'job_site', 'yes'); link('job_site', 'is_web', 'yes'); link('job_site', 'job_name', 'no'); link('is_job', 'is_web', 'no');
+  link('is_web', 'also_mkt', 'yes'); link('also_mkt', 'both', 'yes'); link('also_mkt', 'set_web', 'no');
+  link('is_web', 'is_crm', 'no'); link('is_crm', 'set_crm', 'yes'); link('is_crm', 'is_mkt', 'no'); link('is_mkt', 'set_mkt', 'yes'); link('is_mkt', 'category', 'no');
+  ask('job_name', -1, 2, 'name', 'full_name', 'Name', 'Thanks for your interest in working with Rarevo! What is your full name?');
+  ask('job_role', -1, 3, 'text', 'position', 'Position', 'Which position are you interested in, and how many years of experience do you have?');
+  ask('job_cv', -1, 4, 'file', 'resume', 'Resume', 'Please send your resume here as a PDF, document or photo.', { optional: true });
+  add('job_save', -1, 5, { type: 'save', title: 'Save answers', sub: 'Keep in "Job applications"', formName: 'Job applications' });
+  say('job_thanks', -1, 6, 'Thank you {{first_name}}! We have your application. Our team will contact you if you are shortlisted.');
+  next('job_name', 'job_role'); next('job_role', 'job_cv'); next('job_cv', 'job_save'); link('job_save', 'job_thanks');
 
   pick('category', 4, T, 'category', 'Category', 'Hi! Welcome to Rarevo 👋 What do you need?', CATEGORIES, { keepTyped: false });
   link('category', 'help', 'other'); team('help', 9, T);
@@ -82,7 +78,7 @@ function buildThreeButtons({ tags = [], sheet, start = 'new' } = {}) {
     add(`set_${c.key}`, x, T + 1, { type: 'action', title: `Category: ${c.title}`, sub: 'Remember it and tag the customer', actions: [{ kind: 'Save Answer', value: `Category = ${c.title}` }, ...(tag(c.tag) ? [{ kind: 'Add Tag', value: tag(c.tag) }] : [])] });
     link(`set_${c.key}`, 'needs_web');
   });
-  if (isNew) link('both', 'needs_web');
+  link('both', 'needs_web');
 
   // ── One block for each category they picked. With two categories the second question of a block is left out. ──
   const B = T + 4;

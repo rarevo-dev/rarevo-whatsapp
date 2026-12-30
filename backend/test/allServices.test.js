@@ -24,8 +24,8 @@ test('no service asks more than five taps and the name', () => {
 });
 
 const { buildThreeButtons } = require('../src/library/threeButtons');
-for (const start of ['new', 'hi']) test(`3 buttons (${start}): never a list, nothing cut, no dead ends`, () => {
-  const c = buildThreeButtons({ tags: ['WEBSITE', 'MARKETING'], start }); const ids = new Set(c.nodes.map(n => n.id)); assert.equal(ids.size, c.nodes.length);
+test('3 buttons: never a list, nothing cut, no dead ends', () => {
+  const c = buildThreeButtons({ tags: ['WEBSITE', 'MARKETING'] }); const ids = new Set(c.nodes.map(n => n.id)); assert.equal(ids.size, c.nodes.length);
   for (const n of c.nodes.filter(x => x.type === 'choice')) {
     assert.ok(n.options.length <= 3, n.id); for (const o of n.options) assert.ok([...o.title].length <= 20, `${n.id}: ${o.title}`);
     for (const h of [...n.options.map(o => `opt_${o.id}`), 'other']) assert.equal(c.edges.filter(e => e.from === n.id && e.fromHandle === h).length, 1, `${n.id} ${h}`);

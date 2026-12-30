@@ -1572,6 +1572,10 @@ async function evaluateTriggers(messageRecord) {
 
       const triggerKind = triggerNode.triggerKind || 'keyword';
       if (buckets[triggerKind]) buckets[triggerKind].push({ automation, triggerNode });
+      // A new-customer automation may also start for anyone, old or new, who sends one of these words.
+      if (triggerKind === 'newContact' && String(triggerNode.alsoWords || '').trim()) {
+        buckets.keyword.push({ automation, triggerNode: { ...triggerNode, triggerKind: 'keyword', keyword: triggerNode.alsoWords, matchType: 'exact', caseSensitive: false, runLimit: 'always' } });
+      }
       // Other legacy kinds (link / qr / tagApplied / webhook / apiEvent) don't fire.
     }
 
@@ -1587,7 +1591,7 @@ async function evaluateTriggers(messageRecord) {
         return false;
       }
       console.log(`[engine] ${why}: automation=${automation.id}`);
-      const execution = await executeAutomation(client, automation, { ...context, trigger_type: kind });
+      const execution = await executeAutomation(client, automation, { ...context, trigger_type: kind, ...(triggerNode.alsoWords && kind === 'keyword' ? { vars: { ...(context.vars || {}), started_by_word: 'yes' } } : {}) });
       if (execution) executions.push(execution);
       return !!execution;
     };

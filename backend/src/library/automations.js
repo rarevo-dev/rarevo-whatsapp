@@ -18,14 +18,8 @@ const LIBRARY = [
   {
     key: 'three_buttons', name: 'New customer: 3 buttons', group: 'Sales', start: 'newContact',
     description: 'Every question shows 3 buttons in the chat: website and app, marketing, CRM and software. Only the name is typed.',
-    startsText: 'Starts once, on the first message from a new customer. Old contacts, earlier chats and existing leads get nothing.',
+    startsText: 'Starts on the first message from a new customer, and for anyone, old or new, who sends hi.',
     columns: ['Date', 'Name', 'Phone', ...BUTTON_COLUMNS.map(c => c[0])], build: buildThreeButtons,
-  },
-  {
-    key: 'three_buttons_hi', name: '3 buttons: starts on hi', group: 'Sales',
-    description: 'The same 3-button questions for anyone, old or new, who sends hi.',
-    startsText: 'Starts each time someone sends hi.',
-    columns: ['Date', 'Name', 'Phone', ...BUTTON_COLUMNS.map(c => c[0])], build: (o) => buildThreeButtons({ ...o, start: 'hi' }),
   },
   {
     key: 'all_services', name: 'New customer: all services', group: 'Sales', start: 'newContact',
