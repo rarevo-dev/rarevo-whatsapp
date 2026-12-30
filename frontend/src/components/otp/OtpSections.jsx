@@ -1,7 +1,7 @@
 // Login codes (OTP): status, every code sent, and the apps that send them.
 // Used by the OTP-only panel (pages/OtpWorkspace.jsx) and by Settings, Integrations.
 import { useCallback, useEffect, useState } from 'react';
-import { Check, X, Clock, Send, CheckCheck, Eye, AlertTriangle, Globe, Smartphone, Server, Plus, Search, Copy } from 'lucide-react';
+import { MessageSquareText, Zap, IndianRupee, Check, X, Clock, Send, CheckCheck, Eye, AlertTriangle, Globe, Smartphone, Server, Plus, Search, Copy } from 'lucide-react';
 import { api } from '../../api.js';
 import { C, FONT, MONO } from '../../constants.js';
 import { CODE, OWN_CODE, Usage, monthName } from './otpParts.jsx';
@@ -51,7 +51,7 @@ function Days({ days }) {
   const max = Math.max(1, ...days.map(d => d.sent)); const [on, setOn] = useState(null); const name = (d) => new Date(`${d}T12:00:00`).toLocaleDateString('en-IN', { day: 'numeric', month: 'short' }); const total = days.reduce((n, d) => n + d.sent, 0);
   return <div>
     <div style={{ minHeight: 22, fontSize: 14, color: '#374151' }}>{on ? <><b>{num(on.sent)}</b> on {name(on.day)}</> : <><b>{num(total)}</b> in 14 days</>}</div>
-    <div onMouseLeave={() => setOn(null)} style={{ display: 'flex', alignItems: 'flex-end', gap: 2, height: 120, borderBottom: `1px solid ${C.border}`, marginTop: 6 }}>
+    <div onMouseLeave={() => setOn(null)} style={{ display: 'flex', alignItems: 'flex-end', gap: 2, height: 190, borderBottom: `1px solid ${C.border}`, marginTop: 6 }}>
       {days.map(d => <button key={d.day} type="button" aria-label={`${name(d.day)}: ${d.sent} codes`} onMouseEnter={() => setOn(d)} onFocus={() => setOn(d)} onBlur={() => setOn(null)} style={{ flex: 1, height: '100%', display: 'flex', alignItems: 'flex-end', justifyContent: 'center', border: 'none', background: on === d ? '#F3F4F6' : 'none', padding: 0, cursor: 'default' }}>
         <span style={{ width: '100%', maxWidth: 24, height: d.sent ? `max(3px, ${(d.sent / max) * 100}%)` : 0, background: ACCENT, borderRadius: '4px 4px 0 0' }} /></button>)}
     </div>
@@ -62,38 +62,55 @@ function Days({ days }) {
 function useEvery(load, ms) { useEffect(() => { load(); const t = setInterval(() => document.visibilityState === 'visible' && load(), ms); return () => clearInterval(t); }, [load, ms]); }
 
 export function OtpOverview({ canManage, go }) {
-  const [d, setD] = useState(null); const [codes, setCodes] = useState([]); const [err, setErr] = useState(''); const [phone, setPhone] = useState(''); const [busy, setBusy] = useState(''); const [msg, setMsg] = useState('');
-  const load = useCallback(() => Promise.all([api.otp.overview().then(setD), api.otp.codes({ page: 1 }).then(r => setCodes(r.codes.slice(0, 8)))]).catch(e => setErr(e.message)), []);
+  const [d, setD] = useState(null); const [cost, setCost] = useState(null); const [codes, setCodes] = useState([]); const [err, setErr] = useState(''); const [phone, setPhone] = useState(''); const [busy, setBusy] = useState(''); const [msg, setMsg] = useState('');
+  const load = useCallback(() => Promise.all([api.otp.overview().then(setD), api.otp.cost({}).then(setCost), api.otp.codes({ page: 1 }).then(r => setCodes(r.codes.slice(0, 8)))]).catch(e => setErr(e.message)), []);
   useEvery(load, 10000);
   const run = async (what, fn) => { setBusy(what); setErr(''); setMsg(''); try { await fn(); await load(); } catch (e) { setErr(e.message); } finally { setBusy(''); } };
   if (!d) return err ? <Err>{err}</Err> : <p style={text}>Loading…</p>;
-  const n = d.numbers; const todo = d.steps.find(s => !s.done); 
+  const n = d.numbers; const todo = d.steps.find(s => !s.done); const canTest = d.steps.slice(0, 3).every(s => s.done);
+  const tiles = [[MessageSquareText, 'Codes today', num(n.today), `${num(n.week)} in 7 days`, '#E6F4EF', ACCENT], [CheckCheck, 'Reached the phone', num(n.reached), 'in 7 days', '#EFF6FF', '#1D4ED8'],
+    [Zap, 'Usual speed', n.speed == null ? 'No result yet' : speed(n.speed), n.speed == null ? 'after the first code' : `slowest ${speed(n.slowest)}`, '#FFF7E6', '#92400E'], [IndianRupee, 'Cost this month', cost ? rupees(cost.total) : '…', cost ? `${unit(cost.price)} for each code` : '', '#F3F0FF', '#5B21B6']];
   return <div style={{ display: 'grid', gridTemplateColumns: 'minmax(0, 1fr)', gap: 18 }}>
     <Err>{err}</Err>
-    <section style={{ ...card, background: d.ready ? '#F0FDF4' : '#FFFBEB', borderColor: d.ready ? '#BBF7D0' : '#FDE68A' }}>
-      <h1 style={{ fontSize: 22, margin: '0 0 4px', color: d.ready ? '#14532D' : '#78350F', display: 'flex', gap: 10, alignItems: 'center' }}>{d.ready ? <CheckCheck size={24} /> : <AlertTriangle size={24} />}{d.ready ? 'Ready to send codes' : 'Codes cannot be sent yet'}</h1>
-      <p style={{ ...text, color: '#374151' }}>{d.ready ? 'Your website or app can send login codes on WhatsApp.' : <>Next: <b>{todo.label}</b>. {todo.text}</>}</p>
-      <ul style={{ listStyle: 'none', margin: '16px 0 0', padding: 0, display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 215px), 1fr))', gap: 10 }}>
-        {d.steps.map(s => <li key={s.key} style={{ background: '#fff', border: `1px solid ${C.border}`, borderRadius: 10, padding: 12 }}>
-          <b style={{ display: 'flex', gap: 7, alignItems: 'center', fontSize: 14.5, color: s.done ? '#166534' : '#92400E' }}>{s.done ? <Check size={16} /> : <Clock size={16} />}{s.label}</b>
-          <span style={{ display: 'block', fontSize: 13.5, lineHeight: 1.5, color: '#4B5563', marginTop: 4 }}>{s.text}</span>
-          {s.link && <a href={s.link} target="_blank" rel="noreferrer" style={{ fontSize: 13.5, fontWeight: 700, color: ACCENT }}>Open in Meta</a>}
-          {s.canSubmit && canManage && <button disabled={!!busy} style={{ ...btn(true, !!busy), marginTop: 10, minHeight: 36 }} onClick={() => run('template', () => api.otp.submitTemplate())}>{busy === 'template' ? 'Sending…' : 'Send to Meta'}</button>}
-          {s.key === 'app' && !s.done && canManage && <button style={{ ...btn(true), marginTop: 10, minHeight: 36 }} onClick={() => go('connect')}>Add an app</button>}
-        </li>)}
-      </ul>
-    </section>
-    <dl style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(150px, 1fr))', gap: 12, margin: 0 }}>
-      {[['Codes today', num(n.today)], ['Codes in 7 days', num(n.week)], ['Reached the phone', num(n.reached)], ['Success', n.answered ? percent(n.reached, n.answered) : 'No result yet'], ['Usual speed', n.speed == null ? 'No result yet' : speed(n.speed)], ...(n.checked ? [['Logged in', `${Math.round((n.used / n.checked) * 100)}%`]] : []), ['Not delivered', num(n.failed)]].map(([l, v]) => <div key={l} style={{ ...card, padding: 14 }}><dt style={{ fontSize: 13.5, color: '#4B5563' }}>{l}</dt><dd style={{ margin: '3px 0 0', fontSize: v.length > 8 ? 16 : 25, fontWeight: 700, color: C.text }}>{v}</dd></div>)}
+    {d.ready ? <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: '6px 14px' }}><h1 style={{ fontSize: 24, margin: 0, flex: '1 1 200px' }}>Overview</h1><span style={{ display: 'inline-flex', alignItems: 'center', gap: 8, background: '#E9F9EF', color: '#14532D', borderRadius: 20, padding: '8px 15px', fontSize: 14.5, fontWeight: 700 }}><CheckCheck size={18} /> Ready to send codes</span></div>
+      : <section style={{ ...card, background: '#FFFBEB', borderColor: '#FDE68A' }}>
+        <h1 style={{ fontSize: 22, margin: '0 0 4px', color: '#78350F', display: 'flex', gap: 10, alignItems: 'center' }}><AlertTriangle size={24} />Codes cannot be sent yet</h1>
+        <p style={{ ...text, color: '#374151' }}>Next: <b>{todo.label}</b>. {todo.text}</p>
+        <ul style={{ listStyle: 'none', margin: '16px 0 0', padding: 0, display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 215px), 1fr))', gap: 10 }}>
+          {d.steps.map(s => <li key={s.key} style={{ background: '#fff', border: `1px solid ${C.border}`, borderRadius: 10, padding: 12 }}>
+            <b style={{ display: 'flex', gap: 7, alignItems: 'center', fontSize: 14.5, color: s.done ? '#166534' : '#92400E' }}>{s.done ? <Check size={16} /> : <Clock size={16} />}{s.label}</b>
+            <span style={{ display: 'block', fontSize: 13.5, lineHeight: 1.5, color: '#4B5563', marginTop: 4 }}>{s.text}</span>
+            {s.link && <a href={s.link} target="_blank" rel="noreferrer" style={{ fontSize: 13.5, fontWeight: 700, color: ACCENT }}>Open in Meta</a>}
+            {s.canSubmit && canManage && <button disabled={!!busy} style={{ ...btn(true, !!busy), marginTop: 10, minHeight: 36 }} onClick={() => run('template', () => api.otp.submitTemplate())}>{busy === 'template' ? 'Sending…' : 'Send to Meta'}</button>}
+            {s.key === 'app' && !s.done && canManage && <button style={{ ...btn(true), marginTop: 10, minHeight: 36 }} onClick={() => go('connect')}>Add an app</button>}
+          </li>)}
+        </ul>
+      </section>}
+    <dl style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 215px), 1fr))', gap: 18, margin: 0 }}>
+      {tiles.map(([Icon, l, v, sub, bg, fg]) => <div key={l} style={{ ...card, display: 'flex', gap: 14, alignItems: 'center' }}><span aria-hidden style={{ width: 46, height: 46, borderRadius: 12, background: bg, color: fg, display: 'grid', placeItems: 'center', flexShrink: 0 }}><Icon size={22} /></span><div style={{ minWidth: 0 }}><dt style={{ fontSize: 14, color: '#4B5563' }}>{l}</dt><dd style={{ margin: 0 }}><b style={{ display: 'block', fontSize: v.length > 11 ? 18 : 24, lineHeight: 1.25, color: C.text }}>{v}</b><span style={{ fontSize: 13, color: '#4B5563' }}>{sub}</span></dd></div></div>)}
     </dl>
-    <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 320px), 1fr))', gap: 18 }}>
-      <section style={card}><h2 style={h2}>Codes each day</h2><Days days={d.days} /></section>
-      {canManage && <form style={card} onSubmit={e => { e.preventDefault(); run('test', async () => { await api.otp.test(phone); setMsg('Code sent. Watch it below.'); }); }}><h2 style={h2}>Send a test code</h2><label style={label}>WhatsApp number with country code<input required inputMode="tel" value={phone} onChange={e => setPhone(e.target.value)} placeholder="91 98765 43210" style={field} /></label>
-        <button disabled={!!busy || !d.steps.slice(0, 3).every(s => s.done)} style={{ ...btn(true, !!busy || !d.steps.slice(0, 3).every(s => s.done)), marginTop: 12 }}><Send size={15} />{busy === 'test' ? 'Sending…' : 'Send code'}</button>{msg && <p role="status" style={{ ...text, color: '#166534', marginTop: 10 }}>{msg}</p>}</form>}
+    <div style={{ display: 'flex', flexWrap: 'wrap', gap: 18 }}>
+      <section style={{ ...card, flex: '2 1 440px', minWidth: 0 }}><h2 style={h2}>Codes each day</h2><Days days={d.days} /></section>
+      <section style={{ ...card, flex: '1 1 270px', minWidth: 0 }}><h2 style={h2}>Success, 7 days</h2><Ring part={n.reached} all={n.answered} />
+        <dl style={{ margin: '14px 0 0', fontSize: 14.5 }}>{[['Reached the phone', n.reached], ['Not delivered', n.failed], ...(n.checked ? [['Logged in', n.used]] : [])].map(([l, v]) => <div key={l} style={{ display: 'flex', justifyContent: 'space-between', padding: '7px 0', borderTop: `1px solid ${C.border}` }}><dt style={{ color: '#4B5563' }}>{l}</dt><dd style={{ margin: 0, fontWeight: 700 }}>{num(v)}</dd></div>)}</dl></section>
     </div>
-    <section style={card}><div style={{ display: 'flex', alignItems: 'center', gap: 10 }}><h2 style={{ ...h2, margin: 0, flex: 1 }}>Latest codes</h2>{codes.length > 0 && <button style={btn(false)} onClick={() => go('codes')}>See all</button>}</div>
-      {codes.length ? <CodeRows codes={codes} /> : <p style={{ ...text, marginTop: 10 }}>Every code you send appears here, with the number and whether it reached WhatsApp.</p>}</section>
+    <div style={{ display: 'flex', flexWrap: 'wrap', gap: 18, alignItems: 'flex-start' }}>
+      <section style={{ ...card, flex: '3 1 560px', minWidth: 0, boxSizing: 'border-box' }}><div style={{ display: 'flex', alignItems: 'center', gap: 10 }}><h2 style={{ ...h2, margin: 0, flex: 1 }}>Latest codes</h2>{codes.length > 0 && <button style={btn(false)} onClick={() => go('codes')}>See all</button>}</div>
+        {codes.length ? <CodeRows codes={codes} /> : <p style={{ ...text, marginTop: 10 }}>Every code you send appears here, with the number and whether it reached WhatsApp.</p>}</section>
+      <div style={{ flex: '1 1 270px', minWidth: 0, display: 'grid', gap: 18 }}>
+        {canManage && <form style={card} onSubmit={e => { e.preventDefault(); run('test', async () => { await api.otp.test(phone); setMsg('Code sent. Watch it in the list.'); }); }}><h2 style={h2}>Send a test code</h2><label style={label}>WhatsApp number with country code<input required inputMode="tel" value={phone} onChange={e => setPhone(e.target.value)} placeholder="91 98765 43210" style={field} /></label>
+          <button disabled={!!busy || !canTest} style={{ ...btn(true, !!busy || !canTest), marginTop: 12 }}><Send size={15} />{busy === 'test' ? 'Sending…' : 'Send code'}</button>{msg && <p role="status" style={{ ...text, color: '#166534', marginTop: 10 }}>{msg}</p>}</form>}
+        {d.apps.length > 0 && <section style={card}><h2 style={h2}>Websites and apps</h2>{d.apps.map((a, i) => { const Icon = KIND[a.kind][1]; return <div key={a.id} style={{ display: 'flex', gap: 10, alignItems: 'center', padding: '9px 0', borderTop: i ? `1px solid ${C.border}` : 'none', fontSize: 14.5 }}><Icon size={18} color={a.isActive ? ACCENT : '#6B7280'} style={{ flexShrink: 0 }} /><span style={{ flex: 1, minWidth: 0, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{a.name}{!a.isActive && ' (off)'}</span><b>{num(a.sent30)}</b></div>; })}<p style={{ ...text, fontSize: 13, marginTop: 6 }}>Codes in 30 days</p></section>}
+      </div>
+    </div>
   </div>;
+}
+
+/** Share of the codes with a result that reached the phone. */
+function Ring({ part, all }) {
+  const R = 58; const L = 2 * Math.PI * R; const share = all ? part / all : 0;
+  return <div style={{ position: 'relative', width: 168, height: 168, margin: '0 auto' }}><svg viewBox="0 0 150 150" width="168" height="168" aria-hidden><circle cx="75" cy="75" r={R} fill="none" stroke="#E8EFEC" strokeWidth="14" />{share > 0 && <circle cx="75" cy="75" r={R} fill="none" stroke={ACCENT} strokeWidth="14" strokeLinecap="round" strokeDasharray={`${Math.max(1, share * L - (share < 1 ? 14 : 0))} ${L}`} transform="rotate(-90 75 75)" />}</svg>
+    <div style={{ position: 'absolute', inset: 0, display: 'grid', placeItems: 'center', textAlign: 'center' }}><div><b style={{ fontSize: all ? 28 : 16, color: C.text }}>{all ? percent(part, all) : 'No result yet'}</b>{all > 0 && <div style={{ fontSize: 13.5, color: '#4B5563' }}>arrived</div>}</div></div></div>;
 }
 
 export function OtpCodes() {

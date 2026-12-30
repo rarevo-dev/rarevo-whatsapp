@@ -1,13 +1,16 @@
 import { useState, useEffect, useRef } from 'react';
 import { api } from './api.js';
+import { Building2, UserCog, BarChart3, HardDrive, AlertTriangle, Users, Settings, Info } from 'lucide-react';
 import { C, FONT } from './constants.js';
+import { HELP } from './optionHelp.js';
 import { useHashRoute } from './hooks/useHashRoute.js';
 import LoginGate, { loginPath } from './components/LoginGate.jsx';
 import SetupWizard from './components/SetupWizard.jsx';
-import Topbar from './components/Topbar.jsx';
+import AccountAlerts from './components/Topbar.jsx';
 import ChangePasswordModal, { PasswordBanner } from './components/ChangePasswordModal.jsx';
 import ChatRequestPopup from './components/ChatRequestPopup.jsx';
-import Sidebar, { NAV_ITEMS, canOpen } from './components/Sidebar.jsx';
+import { NAV_ITEMS, canOpen, businessPages } from './components/Sidebar.jsx';
+import AppFrame from './components/AppFrame.jsx';
 import HealthPage from './pages/HealthPage.jsx';
 import ChatsPage from './components/ChatsPage.jsx';
 import HomePage from './pages/HomePage.jsx';
@@ -34,7 +37,6 @@ import RecordsPage from './pages/RecordsPage.jsx';
 import TeamPage from './pages/TeamPage.jsx';
 import SupportPage from './pages/SupportPage.jsx';
 import SupportDeskPage from './pages/SupportDeskPage.jsx';
-import { useIsPhone } from './hooks/useIsPhone.js';
 import { useNavCounts } from './hooks/useNavCounts.js';
 import SubmissionsPage from './pages/SubmissionsPage.jsx';
 import OtpWorkspace from './pages/OtpWorkspace.jsx';
@@ -59,8 +61,6 @@ export default function App() {
   const [checking, setChecking] = useState(true);
   const [setupRequired, setSetupRequired] = useState(false);
   const [routeParts, navigate, replaceRoute] = useHashRoute();
-  const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
-  const isPhone = useIsPhone();
   const [menuOpen, setMenuOpen] = useState(false); // phone: the side menu slides over the page
 
   const [businessId, setBusinessIdState] = useState(getBusinessId());
@@ -124,7 +124,6 @@ export default function App() {
   const subParts = routeParts.slice(1);
   const setPage = (p) => navigate(p);
   const [helpOpen, setHelpOpen] = useHelp(page);
-  const hasSidebar = !['admin-settings', 'businesses', 'team', 'health', 'storage', 'platform-reports'].includes(page);
 
   // Normalize empty hash to #/home so reload always shows a valid URL
   useEffect(() => {
@@ -211,13 +210,6 @@ export default function App() {
   }, [page, user, isPlatformAdmin, platformSettings]);
 
   useEffect(() => {
-    // Collapse main sidebar by default on automation builder page
-    if (page === 'chatbot-builder') {
-      setSidebarCollapsed(true);
-    }
-  }, [page]);
-
-  useEffect(() => {
     // First check whether the instance needs first-run setup (no users yet).
     // If so, show the setup wizard; otherwise resume the normal session check.
     api.auth.status()
@@ -281,12 +273,24 @@ export default function App() {
   }
   if (loginSlug) return null; // opening that business
 
+  // What the side bar shows on every page: this business or all of them, and who is signed in.
+  const platformView = !singleBusiness && (!businessId || ['businesses', 'team', 'health', 'storage', 'platform-reports'].includes(page) || platformSettings);
+  const frame = {
+    user, onPick: setPage, onOpenLink: (bid, link) => (bid ? openBusiness(bid, link) : navigate(link)),
+    switcher: singleBusiness ? null : { current: platformView ? null : businessId, onSelect: (id) => openBusiness(id, platformView ? 'home' : page === 'otp' ? 'home' : page), onAll: allBusinesses },
+    userMenu: {
+      label: isPlatformAdmin ? 'Super admin' : user.isStaff ? 'Rarevo team' : !bizRole ? user.email : ['business_admin', 'business_manager'].includes(bizRole) ? 'Business admin' : 'Support team',
+      onPassword: () => setPwOpen(true), onLogout: handleLogout,
+      onErrors: isPlatformAdmin || (Array.isArray(bizActions) && bizActions.includes('errors.view')) ? () => navigate('health') : null,
+    },
+  };
+
   // A business that only sends login codes has its own screen, for everyone who opens it.
   if (businessId && !PLATFORM_PAGES.has(page) && !platformSettings) {
     const loaded = business && Number(business.id) === Number(businessId);
     if (!loaded && (page === 'otp' || page === 'home')) return <div style={{ padding: 40, fontFamily: FONT, fontSize: 14, color: C.textSecondary }}>Loading…</div>;
     if (loaded && business.category === 'otp') return <>
-      <OtpWorkspace key={businessId} business={business} user={user} bizActions={bizActions || []} section={page === 'business-team' ? 'team' : page === 'otp' ? subParts[0] : 'overview'} navigate={navigate} onBack={singleBusiness ? null : allBusinesses} onLogout={handleLogout} onChangePassword={() => setPwOpen(true)} />
+      <OtpWorkspace key={businessId} frame={{ ...frame, userMenu: { ...frame.userMenu, onErrors: null } }} business={business} user={user} bizActions={bizActions || []} section={page === 'business-team' ? 'team' : page === 'otp' ? subParts[0] : 'overview'} navigate={navigate} />
       {pwOpen && <ChangePasswordModal onClose={() => setPwOpen(false)} onChanged={() => setUser(u => (u ? { ...u, mustChangePassword: false } : u))} />}
     </>;
   }
@@ -324,71 +328,38 @@ export default function App() {
     }
   };
 
+  const settingsAt = platformSettings ? 'admin-settings/users' : page;
   return (
-    <div style={{
-      display: 'flex',
-      flexDirection: 'column',
-      height: '100%',
-      fontFamily: FONT,
-      background: C.pageBg,
-    }}>
-      <Topbar
-        user={user} onLogout={handleLogout} onNavigate={setPage}
-        showSettings={showSettings}
-        showErrors={user?.role === 'admin' || (Array.isArray(bizActions) && bizActions.includes('errors.view'))}
-        business={businessId ? business : null}
-        onSelectBusiness={(id) => openBusiness(id, page === 'businesses' ? 'home' : page)}
-        onAllBusinesses={singleBusiness ? null : allBusinesses}
-        onChangePassword={() => setPwOpen(true)}
-        menuCount={(counts.chats || 0) + (counts['support-desk'] || 0) + (counts.submissions || 0)}
-        onMenu={isPhone && hasSidebar ? () => setMenuOpen(o => !o) : null}
-        onOpenLink={(bid, link) => (bid ? openBusiness(bid, link) : navigate(link))}
-      />
-      <PasswordBanner user={user} onChange={() => setPwOpen(true)} />
+    <AppFrame {...frame} active={settingsAt} wide={(page === 'chatbot-builder' && subParts.length > 0) || page === 'admin-settings'} onPhoneMenu={setMenuOpen}
+      brand={platformView ? { sub: isPlatformAdmin ? 'Super admin' : 'All businesses' } : { name: business?.name || 'Loading…', logoUrl: business?.logoUrl, sub: business?.accounts?.[0]?.displayPhoneNumber ? `+${business.accounts[0].displayPhoneNumber}` : 'WhatsApp not connected' }}
+      groups={platformView ? [{ items: [
+        { key: 'businesses', label: 'Businesses', Icon: Building2 },
+        ...(isPlatformAdmin ? [{ key: 'team', label: 'Team', Icon: UserCog }, { key: 'platform-reports', label: 'Reports', Icon: BarChart3 }, { key: 'storage', label: 'Storage', Icon: HardDrive }] : []),
+        { key: 'health', label: 'Errors and problems', Icon: AlertTriangle },
+        ...(isPlatformAdmin ? [{ key: 'admin-settings/users', label: 'All users', Icon: Users }] : []),
+      ] }] : businessPages({ user, bizActions, bizFeatures, counts, optionStates })}
+      bottom={[...(!platformView && showSettings ? [{ key: 'admin-settings', label: 'Settings', Icon: Settings }] : []), { key: 'about', label: 'About us', Icon: Info }]}
+      top={<>
+        <AccountAlerts user={user} showSettings={showSettings} business={businessId ? business : null} onNavigate={setPage} />
+        <PasswordBanner user={user} onChange={() => setPwOpen(true)} />
+        {business && businessId && !platformView && page !== 'about' && (business.status === 'paused' || HELP[page]) && (
+          <div style={{ flexShrink: 0, padding: '7px 18px', fontSize: 13, fontFamily: FONT, display: 'flex', gap: 10, alignItems: 'center', background: business.status === 'paused' ? '#FEF3C7' : C.surfaceAlt, color: '#92400E', borderBottom: `1px solid ${C.border}` }}>
+            {business.status === 'paused' && <b>Paused. Automations, AI agents and sending are off.</b>}
+            <span style={{ flex: 1 }} />
+            <HelpButton page={page} open={helpOpen} onToggle={() => setHelpOpen(o => !o)} />
+          </div>
+        )}
+        {business && businessId && helpOpen && <HelpPanel page={page} onClose={() => setHelpOpen(false)} />}
+        {businessId && !platformView && <OptionBanner option={optionStates[page === 'admin-settings' && subParts[0] === 'integrations' ? 'integrations' : page]} onOpen={setPage} canOpenPage={canOpenPage} />}
+      </>}>
       {/* Team members who can reply get the live "Customer waiting → Accept" popup. */}
       {businessId && Array.isArray(bizActions) && bizActions.includes('chats.reply') && (isPlatformAdmin || !bizFeatures || bizFeatures.includes('support-desk')) && (
-        <div style={{ display: isPhone && menuOpen ? 'none' : undefined }}>{/* the open phone menu must stay readable; the sound goes on */}
+        <div style={{ display: menuOpen ? 'none' : undefined }}>{/* the open phone menu must stay readable; the sound goes on */}
           <ChatRequestPopup businessId={businessId} onOpenChat={(wa, contact) => navigate('chats', wa, contact)} />
         </div>
       )}
       {pwOpen && <ChangePasswordModal onClose={() => setPwOpen(false)} onChanged={() => setUser(u => (u ? { ...u, mustChangePassword: false } : u))} />}
-      <div style={{ display: 'flex', flex: 1, overflow: 'hidden', position: 'relative' }}>
-        {hasSidebar && isPhone && menuOpen && <div onClick={() => setMenuOpen(false)} style={{ position: 'absolute', inset: 0, background: 'rgba(0,0,0,.4)', zIndex: 150 }} />}
-        {hasSidebar && (!isPhone || menuOpen) && (
-          <Sidebar
-            activePage={page}
-            onPageChange={(p) => { setMenuOpen(false); setPage(p); }}
-            phone={isPhone}
-            counts={counts}
-            collapsed={!isPhone && sidebarCollapsed}
-            setCollapsed={setSidebarCollapsed}
-            user={user}
-            business={business}
-            bizActions={bizActions}
-            bizFeatures={bizFeatures}
-            optionStates={optionStates}
-            onAllBusinesses={singleBusiness ? null : allBusinesses}
-          />
-        )}
-        <div style={{ flex: 1, overflow: 'auto', background: C.pageBg, display: 'flex', flexDirection: 'column' }}>
-          {business && businessId && page !== 'businesses' && page !== 'team' && page !== 'health' && page !== 'storage' && page !== 'platform-reports' && page !== 'about' && !platformSettings && (
-            <div style={{
-              flexShrink: 0, padding: '7px 18px', fontSize: 12.5, fontFamily: FONT, display: 'flex', gap: 10, alignItems: 'center',
-              background: business.status === 'paused' ? '#FEF3C7' : C.surfaceAlt, color: business.status === 'paused' ? '#92400E' : C.textSecondary,
-              borderBottom: `1px solid ${C.border}`,
-            }}>
-              <b style={{ color: business.status === 'paused' ? '#92400E' : C.text }}>{business.name}</b>
-              <span>{business.accounts?.[0]?.displayPhoneNumber ? `+${business.accounts[0].displayPhoneNumber}` : 'WhatsApp not connected'}</span>
-              {business.status === 'paused' && <span style={{ fontWeight: 700 }}>· Paused — automations, AI agents and sending are off</span>}
-              <span style={{ flex: 1 }} />
-              <HelpButton page={page} open={helpOpen} onToggle={() => setHelpOpen(o => !o)} />
-            </div>
-          )}
-          {business && businessId && helpOpen && <HelpPanel page={page} onClose={() => setHelpOpen(false)} />}
-          {businessId && <OptionBanner option={optionStates[page === 'admin-settings' && subParts[0] === 'integrations' ? 'integrations' : page]} onOpen={setPage} canOpenPage={canOpenPage} />}
-          <div key={businessId || 'none'} style={{ flex: 1, display: 'flex', flexDirection: 'column', minHeight: 0, overflow: 'auto' }}>{renderPage()}</div>
-        </div>
-      </div>
-    </div>
+      <div key={businessId || 'none'} style={{ flex: 1, display: 'flex', flexDirection: 'column', minHeight: 0, overflow: 'auto' }}>{renderPage()}</div>
+    </AppFrame>
   );
 }

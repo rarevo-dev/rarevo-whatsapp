@@ -8,6 +8,7 @@ html, body, #root {
   height: 100%;
   width: 100%;
   overflow: hidden;
+  overflow: clip; /* not even a click or a focused box may slide the whole app */
 }
 
 /* iPhone home-screen app: keep clear of the home bar and the notch, and follow the real screen height. */
@@ -117,7 +118,8 @@ tbody tr:hover > td { background-color: var(--c-hover); }
 ::-webkit-scrollbar-thumb:hover { background: #b5b5ad; background-clip: content-box; }
 ::selection { background: var(--c-primaryLight); color: var(--c-text); }
 .rv-card:hover { box-shadow: 0 6px 18px rgba(0,0,0,.07) !important; }
-.rv-nav:not(.rv-nav-active):hover { background: #F2F1EC !important; color: #111 !important; }
+.rv-side:not([aria-current]):not(:disabled):hover { background: #F4F4F1 !important; }
+.rv-side:focus-visible { outline: 2px solid #2563EB; outline-offset: -2px; }
 .rv-menuitem:hover { background: #F6F6F3 !important; }
 
 /* A table wider than its box scrolls inside the box; it is never cut off. */

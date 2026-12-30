@@ -66,9 +66,9 @@ export default function SupportDeskPage({ user }) {
 
   return (
     <div style={{ padding: '22px 28px', fontFamily: FONT, display: 'flex', flexDirection: 'column', gap: 16, ...PAGE_WIDTH }}>
-      <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
+      <div style={{ display: 'flex', alignItems: 'center', gap: 12, flexWrap: 'wrap' }}>
         <span style={{ width: 42, height: 42, borderRadius: 10, background: '#DCFCE7', color: '#15803D', display: 'grid', placeItems: 'center' }}><Headset size={20} /></span>
-        <div style={{ flex: 1 }}>
+        <div style={{ flex: '1 1 220px' }}>
           <h1 style={{ margin: 0, fontSize: 22, color: C.text }}>Hi {name || 'there'} 👋</h1>
           <div style={{ fontSize: 12.5, color: C.textMuted }}>Logged in as <b style={{ color: '#15803D' }}>{role}</b>{d?.me?.seesAll ? ' · you see all chats' : ' · your chats'}</div>
         </div>

@@ -1,4 +1,4 @@
-// Bell in the top bar: unread count (checked every 60 s), list, mark read, open the linked page
+// Bell in the top bar of a phone, or a row of the side bar (`side`): unread count (checked every 60 s), list, mark read, open the linked page
 // (switching to the right business), and the person's e-mail preference + test e-mail.
 import { useState, useEffect, useRef, useCallback } from 'react';
 import { Bell, Check, Mail, X } from 'lucide-react';
@@ -7,7 +7,7 @@ import { C, FONT, relativeTime } from '../constants.js';
 
 const SEV = { critical: '#DC2626', warning: '#D97706', info: '#2563EB' };
 
-export default function NotificationBell({ onOpenLink }) {
+export default function NotificationBell({ onOpenLink, side = null }) {
   const [open, setOpen] = useState(false);
   const [data, setData] = useState({ unread: 0, items: [] });
   const [settings, setSettings] = useState(null);
@@ -19,7 +19,9 @@ export default function NotificationBell({ onOpenLink }) {
     if (!open) return undefined;
     load(); api.notifications.settings().then(setSettings).catch(() => {});
     const h = (e) => { if (ref.current && !ref.current.contains(e.target)) setOpen(false); };
-    document.addEventListener('mousedown', h); return () => document.removeEventListener('mousedown', h);
+    const k = (e) => { if (e.key === 'Escape') setOpen(false); };
+    document.addEventListener('mousedown', h); document.addEventListener('keydown', k);
+    return () => { document.removeEventListener('mousedown', h); document.removeEventListener('keydown', k); };
   }, [open, load]);
   const markAll = async () => { await api.notifications.read({ all: true }).catch(() => {}); load(); };
   const openItem = async (n) => {
@@ -31,13 +33,17 @@ export default function NotificationBell({ onOpenLink }) {
   const testEmail = async () => { setMsg('Sending…'); try { await api.notifications.testEmail(); setMsg(`Test e-mail sent to ${settings.address}`); } catch (e) { setMsg(e.message); } };
   return (
     <div ref={ref} style={{ position: 'relative' }}>
-      <button aria-label={`Notifications${data.unread ? ` (${data.unread} unread)` : ''}`} onClick={() => setOpen(o => !o)}
+      {side ? <button type="button" className="rv-side" aria-expanded={open} aria-label={`Notifications${data.unread ? ` (${data.unread} unread)` : ''}`} onClick={() => setOpen(o => !o)}
+        style={{ position: 'relative', display: 'flex', alignItems: 'center', gap: 12, width: '100%', height: side.phone ? 46 : 40, padding: side.small ? 0 : '0 12px', justifyContent: side.small ? 'center' : 'flex-start', border: 'none', borderRadius: 10, background: 'none', color: '#27272A', fontFamily: FONT, fontSize: side.phone ? 15.5 : 14.5, fontWeight: 500, textAlign: 'left', cursor: 'pointer' }}>
+        <Bell size={19} strokeWidth={1.9} style={{ flexShrink: 0 }} />{!side.small && <span style={{ flex: 1 }}>Notifications</span>}
+        {data.unread > 0 && <span data-unread style={{ minWidth: 20, height: 20, padding: '0 6px', borderRadius: 10, background: side.accent, color: '#fff', fontSize: 12, fontWeight: 700, display: 'inline-flex', alignItems: 'center', justifyContent: 'center', boxSizing: 'border-box', ...(side.small ? { position: 'absolute', top: 1, right: 2, minWidth: 18, height: 18, padding: '0 4px', fontSize: 11 } : {}) }}>{data.unread > 99 ? '99+' : data.unread}</span>}
+      </button> : <button aria-label={`Notifications${data.unread ? ` (${data.unread} unread)` : ''}`} onClick={() => setOpen(o => !o)}
         style={{ position: 'relative', width: 34, height: 34, borderRadius: 4, border: `1px solid ${C.border}`, background: 'var(--c-cardBg)', cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center', color: C.text }}>
         <Bell size={16} />
         {data.unread > 0 && <span data-unread style={{ position: 'absolute', top: -5, right: -5, minWidth: 17, height: 17, padding: '0 4px', borderRadius: 9, background: '#DC2626', color: '#fff', fontSize: 10.5, fontWeight: 800, display: 'flex', alignItems: 'center', justifyContent: 'center', boxSizing: 'border-box' }}>{data.unread > 99 ? '99+' : data.unread}</span>}
-      </button>
+      </button>}
       {open && (
-        <div role="dialog" aria-label="Notifications" style={{ position: 'absolute', right: 0, top: 40, width: 380, maxWidth: '92vw', background: 'var(--c-cardBg)', border: `1px solid ${C.border}`, borderRadius: 4, boxShadow: '0 12px 32px rgba(0,0,0,.16)', zIndex: 400, fontFamily: FONT }}>
+        <div role="dialog" aria-label="Notifications" style={{ position: 'absolute', ...(!side ? { right: 0, top: 40 } : side.phone ? { left: 0, bottom: 50 } : { left: 'calc(100% + 20px)', bottom: -60 }), width: side?.phone ? 'calc(min(300px, 86vw) - 24px)' : 380, maxWidth: '92vw', background: 'var(--c-cardBg)', border: `1px solid ${C.border}`, borderRadius: 4, boxShadow: '0 12px 32px rgba(0,0,0,.16)', zIndex: 400, fontFamily: FONT }}>
           <div style={{ display: 'flex', alignItems: 'center', padding: '10px 12px', borderBottom: `1px solid ${C.border}`, gap: 8 }}>
             <b style={{ fontSize: 14, color: C.text, flex: 1 }}>Notifications</b>
             {data.unread > 0 && <button onClick={markAll} style={{ border: 'none', background: 'none', color: C.primary, fontWeight: 700, fontSize: 12, cursor: 'pointer', fontFamily: FONT, display: 'inline-flex', alignItems: 'center', gap: 4 }}><Check size={13} /> Mark all read</button>}

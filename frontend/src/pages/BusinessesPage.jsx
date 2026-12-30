@@ -1118,10 +1118,6 @@ export default function BusinessesPage({ user, onOpenBusiness, onNavigate }) {
           <h1 style={{ margin: 0, fontSize: 26, fontWeight: 700, color: C.text }}>Businesses</h1>
           <div style={{ fontSize: 14, color: C.textSecondary, marginTop: 3 }}>WhatsApp number, automations and CRM link for each client.</div>
         </div>
-        {onNavigate && <button style={nav} onClick={() => onNavigate('health')}><Activity size={15} /> Health and errors</button>}
-        {isAdmin && onNavigate && <button style={nav} onClick={() => onNavigate('storage')}><HardDrive size={15} /> Storage</button>}
-        {isAdmin && onNavigate && <button style={nav} onClick={() => onNavigate('platform-reports')}><BarChart3 size={15} /> Reports</button>}
-        {isAdmin && onNavigate && <button style={nav} onClick={() => onNavigate('team')}><UserCog size={15} /> Team</button>}
         {isAdmin && <button style={nav} onClick={() => setModal({ type: 'import' })}>Import CSV</button>}
         {isAdmin && <button style={btn('primary', { height: 40, padding: '0 18px', fontSize: 14 })} onClick={() => setModal({ type: 'add', k: Date.now() })}><Plus size={16} /> Add business</button>}
       </div>
