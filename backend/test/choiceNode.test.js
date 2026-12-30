@@ -1,6 +1,6 @@
 const test = require('node:test');
 const assert = require('node:assert');
-const { matchChoice, resolveChoiceReply, validateWorkflow } = require('../src/engine/extraNodes');
+const { matchChoice, resolveChoiceReply, executeChoiceNode, validateWorkflow } = require('../src/engine/extraNodes');
 
 const opts = [{ id: 'a', title: 'Bags' }, { id: 'b', title: 'Website' }, { id: 'c', title: 'Hiring' }, { id: 'd', title: 'Talk to support' }];
 
@@ -51,4 +51,23 @@ test('validation knows choice and sheet blocks', () => {
   assert.match(msgs, /at least 2 options/);
   assert.match(msgs, /Google account/);
   assert.doesNotMatch(msgs, /Unknown block/);
+});
+
+test('the reminder shows buttons (up to 3) or a list, not numbers to type', async () => {
+  const send = async (options, showAs, vars) => {
+    let sent;
+    await executeChoiceNode(null, 1, { id: 'n1', question: 'What do you need?', options, showAs }, { vars }, { executeMessageNode: async (_c, _e, n) => { sent = n; } });
+    return sent;
+  };
+  for (const showAs of ['auto', 'buttons']) {
+    const m = await send(opts.slice(0, 3), showAs, { __choice_tries_n1: '1' });
+    assert.equal(m.directType, 'quick_reply');
+    assert.deepEqual(m.directData.buttons.map(b => b.title), ['Bags', 'Website', 'Hiring']);
+    assert.doesNotMatch(m.directData.body, /number|1\.|What do you need/);
+    assert.equal(m.waitForReply, true);
+  }
+  const l = await send(opts, 'auto', { __choice_tries_n1: '1' });
+  assert.equal(l.directType, 'list');
+  assert.equal(l.directData.sections[0].rows.length, 4);
+  assert.equal((await send(opts.slice(0, 3), 'auto', {})).directData.body, 'What do you need?');
 });

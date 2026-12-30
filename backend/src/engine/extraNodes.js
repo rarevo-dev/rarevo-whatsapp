@@ -323,13 +323,12 @@ function matchChoice(options, text) {
 async function executeChoiceNode(client, executionId, node, context, { executeMessageNode }) {
   const opts = choiceOptions(node).slice(0, 10);
   if (opts.length === 0) throw new Error('Choice: no options');
-  const question = String(node.question || '').trim();
+  // Reminder after an unclear answer: a short line with the same buttons or list, never the full question again.
+  const reminder = !!(context.vars && context.vars[`__choice_tries_${node.id}`]);
+  const question = reminder ? 'Please choose one below 👇' : String(node.question || '').trim();
   const style = node.showAs || 'auto';
   let msg;
-  if (context.vars && context.vars[`__choice_tries_${node.id}`]) {
-    // Reminder after an unclear answer: short, and never the same question again.
-    msg = { directType: 'text', directData: { body: `Please choose one, or type its number:\n\n${opts.map((o, i) => `${i + 1}. ${o.title}`).join('\n')}` } };
-  } else if (style === 'text') {
+  if (style === 'text') {
     msg = { directType: 'text', directData: { body: `${question}\n\n${opts.map((o, i) => `${i + 1}. ${o.title}`).join('\n')}\n\nReply with the number.` } };
   } else if ((style === 'buttons' || style === 'auto') && opts.length <= 3) {
     msg = { directType: 'quick_reply', directData: { body: question, buttons: opts.map(o => ({ id: o.id, title: o.title.slice(0, 20) })) } };
