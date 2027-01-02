@@ -7,34 +7,22 @@ import {
   makeNode,
   edgePath,
 } from '../AutomationBuilderView.jsx';
+import { NODE_W, madeTopDown, placed, handleLabel } from '../flowCards.jsx';
 
 describe('nodeH', () => {
-  it('returns 96 for trigger nodes', () => {
-    expect(nodeH({ type: 'trigger' })).toBe(96);
+  const choice = (k) => ({ type: 'choice', options: Array.from({ length: k }, (_, i) => ({ id: `${i}`, title: `T${i}` })) });
+  it('grows by one row for every option', () => {
+    expect(nodeH(choice(3)) - nodeH(choice(2))).toBe(nodeH(choice(2)) - nodeH(choice(1)));
+    expect(nodeH(choice(3))).toBeGreaterThan(nodeH(choice(2)));
   });
-
-  it('returns 96 for delay nodes', () => {
-    expect(nodeH({ type: 'delay' })).toBe(96);
+  it('grows with actions, but only up to four and a "more" line', () => {
+    const a = (k) => nodeH({ type: 'action', actions: new Array(k).fill({}) });
+    expect(a(2)).toBeGreaterThan(a(1));
+    expect(a(10)).toBe(a(5));
   });
-
-  it('returns 118 for condition nodes', () => {
-    expect(nodeH({ type: 'condition' })).toBe(118);
-  });
-
-  it('returns 102 for message nodes', () => {
-    expect(nodeH({ type: 'message' })).toBe(102);
-  });
-
-  it('returns base height for action with no actions', () => {
-    expect(nodeH({ type: 'action', actions: [] })).toBe(96);
-  });
-
-  it('calculates height based on action count', () => {
-    expect(nodeH({ type: 'action', actions: [{}, {}] })).toBe(44 + 2 * 54);
-  });
-
-  it('returns at least 96 for action with many actions', () => {
-    expect(nodeH({ type: 'action', actions: new Array(10).fill({}) })).toBe(44 + 10 * 54);
+  it('a closed card is only its top, the start card never closes', () => {
+    expect(nodeH({ ...choice(3), collapsed: true })).toBeLessThan(nodeH({ type: 'delay' }));
+    expect(nodeH({ type: 'trigger', collapsed: true })).toBe(nodeH({ type: 'trigger' }));
   });
 });
 
@@ -73,43 +61,28 @@ describe('outputHandlesOf', () => {
 });
 
 describe('handlePos', () => {
-  const NODE_W = 240;
-
-  it('positions input handle at top center', () => {
-    const n = { type: 'trigger', x: 100, y: 50 };
-    expect(handlePos(n, 'input')).toEqual({ x: 100 + NODE_W / 2, y: 50 });
+  const ask = { id: 'c', type: 'choice', x: 100, y: 50, options: [{ id: 'a', title: 'Yes' }, { id: 'b', title: 'No' }] };
+  it('joins on the left side and leaves on the right side', () => {
+    for (const type of ['message', 'delay', 'condition', 'action']) {
+      const n = { type, x: 100, y: 50 };
+      expect(handlePos(n, 'input').x).toBe(100);
+      outputHandlesOf(n).forEach(h => expect(handlePos(n, 'output', h).x).toBe(100 + NODE_W));
+    }
   });
-
-  it('positions default output at bottom center', () => {
-    const n = { type: 'trigger', x: 100, y: 50 };
-    expect(handlePos(n, 'output', 'default')).toEqual({ x: 100 + NODE_W / 2, y: 50 + 96 });
+  it('every answer has its own exit, in order, inside the card', () => {
+    const ys = outputHandlesOf(ask).map(h => handlePos(ask, 'output', h).y);
+    expect(ys).toHaveLength(3);
+    expect([...ys].sort((a, b) => a - b)).toEqual(ys);
+    expect(new Set(ys).size).toBe(3);
+    expect(ys[2]).toBeLessThan(ask.y + nodeH(ask));
   });
-
-  it('positions condition yes handle at left third', () => {
-    const n = { type: 'condition', x: 100, y: 50 };
-    expect(handlePos(n, 'output', 'yes')).toEqual({ x: 100 + NODE_W / 3, y: 50 + 118 });
+  it('a closed card has one exit, level with its entry', () => {
+    const n = { ...ask, collapsed: true };
+    expect(new Set(outputHandlesOf(n).map(h => handlePos(n, 'output', h).y))).toEqual(new Set([handlePos(n, 'input').y]));
   });
-
-  it('positions condition no handle at right third', () => {
-    const n = { type: 'condition', x: 100, y: 50 };
-    expect(handlePos(n, 'output', 'no')).toEqual({ x: 100 + (NODE_W * 2) / 3, y: 50 + 118 });
-  });
-
-  it('positions button handles evenly across width', () => {
-    const n = { type: 'message', x: 0, y: 0, buttons: ['A', 'B', 'C'] };
-    const p0 = handlePos(n, 'output', 'btn:0');
-    const p1 = handlePos(n, 'output', 'btn:1');
-    const p2 = handlePos(n, 'output', 'btn:2');
-
-    // 3 buttons → positions at 1/4, 2/4, 3/4 of width
-    expect(p0.x).toBeCloseTo((1 * NODE_W) / 4, 5);
-    expect(p1.x).toBeCloseTo((2 * NODE_W) / 4, 5);
-    expect(p2.x).toBeCloseTo((3 * NODE_W) / 4, 5);
-  });
-
-  it('returns bottom center for unknown handle on non-special node', () => {
-    const n = { type: 'delay', x: 100, y: 50 };
-    expect(handlePos(n, 'output', 'something')).toEqual({ x: 100 + NODE_W / 2, y: 50 + 96 });
+  it('names the exits', () => {
+    expect(outputHandlesOf(ask).map(h => handleLabel(ask, h))).toEqual(['Yes', 'No', 'Something else']);
+    expect(handleLabel({ type: 'message', messageMode: 'direct', directType: 'quick_reply', directData: { buttons: [{ title: 'Buy' }] } }, 'btn:0')).toBe('Buy');
   });
 });
 
@@ -188,79 +161,31 @@ describe('makeNode', () => {
 });
 
 describe('layoutTree', () => {
-  it('places a single root node', () => {
-    const nodes = [{ id: 'n1', type: 'trigger' }];
-    const edges = [];
-    const result = layoutTree(nodes, edges);
-    expect(result[0].x).toBe(80);
-    expect(result[0].y).toBe(60);
+  const n = (id, type = 'message', x = 0, y = 0) => ({ id, type, x, y });
+  const at = (r, id) => r.find(q => q.id === id);
+  it('puts the next card to the right, level with the exit that leads to it', () => {
+    const r = layoutTree([n('a', 'trigger'), n('b')], [{ from: 'a', to: 'b' }]);
+    expect(at(r, 'b').x).toBeGreaterThan(at(r, 'a').x + NODE_W);
+    expect(Math.abs(handlePos(at(r, 'a'), 'output').y - handlePos(at(r, 'b'), 'input').y)).toBeLessThanOrEqual(1);
   });
-
-  it('places root child below root', () => {
-    const nodes = [
-      { id: 'n1', type: 'trigger' },
-      { id: 'n2', type: 'message' },
-    ];
-    const edges = [{ from: 'n1', to: 'n2' }];
-    const result = layoutTree(nodes, edges);
-    const root = result.find(n => n.id === 'n1');
-    const child = result.find(n => n.id === 'n2');
-    expect(child.y).toBe(root.y + 180);
+  it('never puts one card on another, also with loops and shared next cards', () => {
+    const nodes = [n('a', 'trigger'), ...'bcdefgh'.split('').map(i => n(i, i < 'e' ? 'condition' : 'message')), n('z', 'trigger')];
+    const edges = [['a', 'b'], ['b', 'c'], ['b', 'd'], ['c', 'e'], ['c', 'f'], ['d', 'f'], ['d', 'g'], ['g', 'h'], ['h', 'b'], ['a', 'h']].map(([from, to]) => ({ from, to }));
+    const r = layoutTree(nodes, edges);
+    expect(r).toHaveLength(nodes.length);
+    for (const p of r) for (const q of r) if (p.id < q.id) expect(p.x + NODE_W <= q.x || q.x + NODE_W <= p.x || p.y + nodeH(p) <= q.y || q.y + nodeH(q) <= p.y).toBe(true);
   });
-
-  it('places two children side by side', () => {
-    const nodes = [
-      { id: 'n1', type: 'trigger' },
-      { id: 'n2', type: 'message' },
-      { id: 'n3', type: 'message' },
-    ];
-    const edges = [
-      { from: 'n1', to: 'n2' },
-      { from: 'n1', to: 'n3' },
-    ];
-    const result = layoutTree(nodes, edges);
-    const n2 = result.find(n => n.id === 'n2');
-    const n3 = result.find(n => n.id === 'n3');
-    expect(n2.x).not.toBe(n3.x);
-    expect(n2.y).toBe(n3.y);
-  });
-
-  it('does not place nodes that have inbound edges as roots', () => {
-    const nodes = [
-      { id: 'n1', type: 'trigger' },
-      { id: 'n2', type: 'message' },
-    ];
-    const edges = [{ from: 'n1', to: 'n2' }];
-    const result = layoutTree(nodes, edges);
-    // n2 should be placed by walk from n1, not as a separate root
-    expect(result.find(n => n.id === 'n2').y).toBeGreaterThan(result.find(n => n.id === 'n1').y);
-  });
-
-  it('does not re-place already-placed nodes (prevents cycles)', () => {
-    const nodes = [
-      { id: 'n1', type: 'trigger' },
-      { id: 'n2', type: 'message' },
-    ];
-    const edges = [
-      { from: 'n1', to: 'n2' },
-      { from: 'n2', to: 'n1' }, // cycle
-    ];
-    // Should not infinite loop
-    const result = layoutTree(nodes, edges);
-    expect(result).toHaveLength(2);
-  });
-
-  it('handles empty nodes array', () => {
+  it('handles no cards, and keeps everything else of a card', () => {
     expect(layoutTree([], [])).toEqual([]);
+    expect(layoutTree([{ ...n('a'), question: 'Hi?' }], [])[0]).toMatchObject({ id: 'a', question: 'Hi?' });
   });
-
-  it('handles nodes with no edges as multiple roots', () => {
-    const nodes = [
-      { id: 'n1', type: 'trigger' },
-      { id: 'n2', type: 'trigger' },
-    ];
-    const result = layoutTree(nodes, []);
-    expect(result[0].x).not.toBe(result[1].x);
+  it('places old top-down flows again, and leaves new ones as they are', () => {
+    const edges = [{ from: 'a', to: 'b' }, { from: 'b', to: 'c' }];
+    const old = [n('a', 'trigger', 80, 60), n('b', 'message', 80, 250), n('c', 'message', 80, 440)];
+    expect(madeTopDown(old, edges)).toBe(true);
+    const now = placed(old, edges);
+    expect(madeTopDown(now, edges)).toBe(false);
+    expect(placed(now, edges)).toBe(now);
   });
 });
 
@@ -272,15 +197,8 @@ describe('edgePath', () => {
     expect(path).toContain('100 200');
   });
 
-  it('uses at least 40 for control point distance', () => {
-    const path = edgePath(0, 0, 0, 50);
-    expect(path).toMatch(/C 0 \d+, 0 \d+, 0 50/);
-  });
-
-  it('scales control distance for larger gaps', () => {
-    const path1 = edgePath(0, 0, 0, 100);
-    const path2 = edgePath(0, 0, 0, 400);
-    // path2 should have larger control point offsets
-    expect(path1).not.toBe(path2);
+  it('leaves to the right and arrives from the left', () => {
+    expect(edgePath(0, 10, 400, 90)).toBe('M 0 10 C 200 10, 200 90, 400 90');
+    expect(edgePath(0, 0, 20, 50)).toBe('M 0 0 C 50 0, -30 50, 20 50');
   });
 });

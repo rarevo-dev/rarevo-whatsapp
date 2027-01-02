@@ -1,10 +1,14 @@
 import { useState, useEffect, useRef } from 'react';
 import { api } from './api.js';
-import { Building2, UserCog, BarChart3, HardDrive, AlertTriangle, Users, Settings, Info } from 'lucide-react';
+import { Building2, UserCog, UserPlus, BarChart3, HardDrive, AlertTriangle, Users, Settings, Info } from 'lucide-react';
 import { C, FONT } from './constants.js';
 import { HELP } from './optionHelp.js';
 import { useHashRoute } from './hooks/useHashRoute.js';
 import LoginGate, { loginPath } from './components/LoginGate.jsx';
+import PublicHome from './pages/public/HomePage.jsx';
+import CreateAccount from './pages/public/CreateAccount.jsx';
+import ConnectGuide from './pages/public/ConnectGuide.jsx';
+import AccountRequestsPage, { REQUESTS_CHANGED } from './pages/AccountRequestsPage.jsx';
 import SetupWizard from './components/SetupWizard.jsx';
 import AccountAlerts from './components/Topbar.jsx';
 import ChangePasswordModal, { PasswordBanner } from './components/ChangePasswordModal.jsx';
@@ -46,11 +50,11 @@ const VALID_PAGES = new Set([
   'home', 'chatbot-builder', 'template-builder', 'chats', 'records',
   'contacts', 'bulk-message', 'admin-settings', 'media-library', 'about',
   'ai-agent-builder', 'businesses', 'team', 'health', 'storage', 'business-storage', 'business-team', 'leads',
-  'follow-ups', 'marketing', 'reports', 'platform-reports', 'customer', 'support', 'support-desk', 'submissions', 'otp',
+  'follow-ups', 'marketing', 'reports', 'platform-reports', 'customer', 'support', 'support-desk', 'submissions', 'otp', 'account-requests',
 ]);
 
 // Pages that work without a selected business (platform level).
-const PLATFORM_PAGES = new Set(['businesses', 'about', 'team', 'health', 'storage', 'platform-reports']);
+const PLATFORM_PAGES = new Set(['businesses', 'about', 'team', 'health', 'storage', 'platform-reports', 'account-requests']);
 // Settings are per business (WhatsApp, tags, fields, integrations, MCP…) except the team's Users tab.
 
 const LOGIN_PAGE = 'rarevo.loginPage'; // where this person signed in; signing out returns there
@@ -94,6 +98,17 @@ export default function App() {
   }, [user, businessId]);
   const optionStates = Object.fromEntries(options.map(o => [o.key, o]));
 
+  // New account requests: for the super admin and the Rarevo team, on the "all businesses" side.
+  const [openRequests, setOpenRequests] = useState(0);
+  const seesRequests = !!user && (user.role === 'admin' || user.isStaff);
+  useEffect(() => {
+    if (!seesRequests) { setOpenRequests(0); return undefined; }
+    let on = true;
+    const load = () => { if (document.visibilityState !== 'hidden') api.accountRequests.counts().then(r => { if (on) setOpenRequests(r.counts.new + r.counts.ready); }).catch(() => {}); };
+    load(); const t = setInterval(load, 60000); window.addEventListener(REQUESTS_CHANGED, load);
+    return () => { on = false; clearInterval(t); window.removeEventListener(REQUESTS_CHANGED, load); };
+  }, [seesRequests]);
+
   const counts = useNavCounts(user ? businessId : null, user?.role === 'admin' || (Array.isArray(bizActions) && bizActions.includes('chats.view')));
 
   // Load the selected business (name for the switcher/sidebar). If it is gone or
@@ -117,7 +132,7 @@ export default function App() {
   const platformSettings = routeParts[0] === 'admin-settings' && routeParts[1] === 'users';
   // No business chosen → the businesses dashboard is the home screen.
   const loginSlug = routeParts[0] === 'login' && routeParts[1] ? routeParts[1].toLowerCase() : ''; // a business's own login page
-  const loginType = loginSlug ? (routeParts[2] === 'support' ? 'support' : 'business') : (routeParts[0] === 'team-login' ? 'team' : 'admin');
+  const loginType = loginSlug ? (routeParts[2] === 'support' ? 'support' : 'business') : ({ login: 'business', 'support-login': 'support', 'team-login': 'team', 'admin-login': 'admin' }[routeParts[0]] || ''); // '' = not chosen yet
   const page = requested
     ? (!businessId && !PLATFORM_PAGES.has(requested) && !platformSettings ? 'businesses' : requested)
     : (businessId ? 'home' : 'businesses');
@@ -127,8 +142,8 @@ export default function App() {
 
   // Normalize empty hash to #/home so reload always shows a valid URL
   useEffect(() => {
-    if (!routeParts[0]) replaceRoute(businessId ? 'home' : 'businesses');
-  }, [routeParts, replaceRoute, businessId]);
+    if (user && !routeParts[0]) replaceRoute(businessId ? 'home' : 'businesses');
+  }, [user, routeParts, replaceRoute, businessId]);
 
   // Support and sales team members start on their Support dashboard (once per
   // business opened; Home stays reachable from the menu).
@@ -150,6 +165,7 @@ export default function App() {
     if (!user || user.role === 'admin') return;
     if (page === 'otp' || (bizFeatures?.includes('otp') && !bizFeatures.includes('home'))) return; // an OTP-only business has its own panel
     if (loginSlug) return; // still being sent to the business of that link
+    if (page === 'account-requests') { if (!user.isStaff) replaceRoute(businessId ? 'home' : 'businesses'); return; } // Rarevo's own team
     if (page === 'businesses' || page === 'health' || page === 'about' || page === 'storage' || page === 'platform-reports') return; // everyone may see the businesses they were given
     // Inside a business, the member's role there decides (same rule as the sidebar).
     const navItem = NAV_ITEMS.find(i => i.id === page);
@@ -235,7 +251,7 @@ export default function App() {
     // Start in the business of the link, or let people of several businesses choose.
     if (openId) openBusiness(openId, 'home');
     else if (u.role !== 'admin') { setBusinessId(''); replaceRoute('businesses'); }
-    else if (['admin-login', 'team-login', 'login'].includes(routeParts[0])) replaceRoute('businesses');
+    else if (['', 'admin-login', 'team-login', 'login', 'support-login', 'sign-in', 'create-account'].includes(routeParts[0] || '')) replaceRoute('businesses');
     setUser(u);
   };
   const handleLogout = async () => {
@@ -246,7 +262,7 @@ export default function App() {
     await api.auth.logout().catch(() => {});
     setUser(null);
     setBusinessId('');
-    if (back) navigate(...back.split('/')); else setPage('home');
+    navigate(...(back || 'sign-in').split('/'));
   };
 
   if (checking) {
@@ -268,13 +284,16 @@ export default function App() {
     return <SetupWizard onComplete={(u) => { setSetupRequired(false); setUser(u); }} />;
   }
 
+  if (routeParts[0] === 'connect-guide') return <ConnectGuide go={navigate} />; // for everyone, signed in or not
+  if (!user && !routeParts[0]) return <PublicHome go={navigate} />;
+  if (!user && routeParts[0] === 'create-account') return <CreateAccount go={navigate} />;
   if (!user || (loginSlug && linkDenied === loginSlug)) {
-    return <LoginGate key={loginSlug} slug={loginSlug} type={loginType} onLogin={handleLogin} />;
+    return <LoginGate slug={loginSlug || (routeParts[0] === 'sign-in' && routeParts[1] ? routeParts[1].toLowerCase() : '')} type={loginType} go={navigate} onLogin={handleLogin} />;
   }
   if (loginSlug) return null; // opening that business
 
   // What the side bar shows on every page: this business or all of them, and who is signed in.
-  const platformView = !singleBusiness && (!businessId || ['businesses', 'team', 'health', 'storage', 'platform-reports'].includes(page) || platformSettings);
+  const platformView = page === 'account-requests' || !singleBusiness && (!businessId || ['businesses', 'team', 'health', 'storage', 'platform-reports'].includes(page) || platformSettings);
   const frame = {
     business: platformView ? null : { id: Number(businessId), name: business?.name || '' },
     user, onPick: setPage, onOpenLink: (bid, link) => (bid ? openBusiness(bid, link) : navigate(link)),
@@ -315,6 +334,7 @@ export default function App() {
       case 'records': return <RecordsPage navigate={navigate} />;
       case 'team': return <TeamPage user={user} navigate={navigate} />;
       case 'health': return <HealthPage user={user} navigate={navigate} subParts={subParts} onOpenBusiness={openBusiness} />;
+      case 'account-requests': return <AccountRequestsPage user={user} onOpenBusiness={openBusiness} onNavigate={navigate} />;
       case 'home': return <HomePage user={user} onPageChange={setPage} options={options} canOpenPage={canOpenPage} />;
       case 'chats': return <ChatsPage subParts={subParts} navigate={navigate} user={user} />;
       case 'contacts': return <ContactsPage user={user} onNavigate={navigate} canBroadcast={isPlatformAdmin || !bizFeatures || bizFeatures.includes('bulk-message')} />;
@@ -335,6 +355,7 @@ export default function App() {
       brand={platformView ? { sub: isPlatformAdmin ? 'Super admin' : 'All businesses' } : { name: business?.name || 'Loading…', logoUrl: business?.logoUrl, sub: business?.accounts?.[0]?.displayPhoneNumber ? `+${business.accounts[0].displayPhoneNumber}` : 'WhatsApp not connected' }}
       groups={platformView ? [{ items: [
         { key: 'businesses', label: 'Businesses', Icon: Building2 },
+        ...(isPlatformAdmin || user.isStaff ? [{ key: 'account-requests', label: 'Account requests', Icon: UserPlus, badge: openRequests, badgeText: 'waiting' }] : []),
         ...(isPlatformAdmin ? [{ key: 'team', label: 'Team', Icon: UserCog }, { key: 'platform-reports', label: 'Reports', Icon: BarChart3 }, { key: 'storage', label: 'Storage', Icon: HardDrive }] : []),
         { key: 'health', label: 'Errors and problems', Icon: AlertTriangle },
         ...(isPlatformAdmin ? [{ key: 'admin-settings/users', label: 'All users', Icon: Users }] : []),

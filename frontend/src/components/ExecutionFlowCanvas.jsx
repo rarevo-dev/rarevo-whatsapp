@@ -1,6 +1,7 @@
 import { useState, useRef, useCallback, useEffect, useMemo } from 'react';
 import { ZoomIn, ZoomOut, Maximize } from 'lucide-react';
 import { FONT, APP_ZOOM, appRect } from '../constants.js';
+import { NODE_W, nodeH, handlePos, edgePath, placed, CardBody, cardFrame } from './flowCards.jsx';
 
 /* ── Design Tokens ──────────────────────────────────────────────────────────── */
 const C = {
@@ -31,150 +32,22 @@ const C = {
   purpleBg: '#EEEDFE',
 };
 
-const NODE_W = 240;
-
-const nodeH = (n) => {
-  if (n.type === 'action') return Math.max(96, 44 + (n.actions?.length || 0) * 54);
-  if (n.type === 'condition') return 118;
-  if (n.type === 'message') return 102;
-  return 96;
-};
-
-const NT = {
-  trigger:  { bg:'#FCEBEB', border:'#E8A0A0', color:'#A32D2D', accent:'#791F1F', label:'TRIGGER' },
-  message:  { bg:'#FDF2F2', border:'#E8B0B0', color:'#B53D3D', accent:'#A32D2D', label:'MESSAGE' },
-  condition:{ bg:'#FFF5F5', border:'#F0C0C0', color:'#C44A4A', accent:'#A32D2D', label:'CONDITION' },
-  action:   { bg:'#FAF0F0', border:'#D8B0B0', color:'#8B3A3A', accent:'#A32D2D', label:'ACTION' },
-  delay:    { bg:'#FDF8F5', border:'#E0C8B8', color:'#A05040', accent:'#A32D2D', label:'DELAY' },
-  api:      { bg:'#F5ECEC', border:'#C8A0A0', color:'#7A2A2A', accent:'#791F1F', label:'API' },
-  handoff:  { bg:'#FDF0F0', border:'#E0B8B8', color:'#B04040', accent:'#A32D2D', label:'HANDOFF' },
-  ai:       { bg:'#F8F0F0', border:'#D0B0B0', color:'#8B3A3A', accent:'#A32D2D', label:'AI' },
-  subflow:  { bg:'#F0E8E8', border:'#C0A0A0', color:'#6A2A2A', accent:'#791F1F', label:'SUB-FLOW' },
-};
-
-const TYPE_ICONS = {
-  trigger: '⚡',
-  message: '💬',
-  condition: '◈',
-  delay: '⏱',
-  action: '⚙',
-  handoff: '🤝',
-  ai: '🧠',
-  api: '🔗',
-  subflow: '➡',
-};
-
-/* ── Edge path math ─────────────────────────────────────────────────────────── */
-function edgePath(x1, y1, x2, y2) {
-  const dy = Math.abs(y2 - y1);
-  const c = Math.max(40, dy * 0.45);
-  return `M ${x1} ${y1} C ${x1} ${y1 + c}, ${x2} ${y2 - c}, ${x2} ${y2}`;
-}
-
-function handlePos(n, kind, which = 'default') {
-  const h = nodeH(n);
-  if (kind === 'input') return { x: n.x + NODE_W / 2, y: n.y };
-  if (n.type === 'condition' && which === 'yes') return { x: n.x + NODE_W / 3, y: n.y + h };
-  if (n.type === 'condition' && which === 'no')  return { x: n.x + (NODE_W * 2) / 3, y: n.y + h };
-  return { x: n.x + NODE_W / 2, y: n.y + h };
-}
-
-/* ── Node Card ──────────────────────────────────────────────────────────────── */
+/* ── A card, with what happened on it ── */
 function ExecutionNode({ node, step, isSelected, onClick }) {
-  const t = NT[node.type] || NT.trigger;
-  const h = nodeH(node);
-  const executed = !!step;
-  const hasError = step?.status === 'error';
-
-  const borderColor = hasError ? C.nodeBorderError : executed ? C.nodeBorderExecuted : C.nodeBorder;
-  const bgOpacity = executed ? 1 : 0.55;
-  const topStripColor = hasError ? C.red : executed ? C.green : '#E5E5E0';
-
+  const failed = step?.status === 'error'; const color = failed ? C.red : C.green;
+  const took = step?.completed_at ? Math.round(new Date(step.completed_at) - new Date(step.started_at)) : null;
   return (
-    <div
-      onClick={() => onClick(node, step)}
-      style={{
-        position: 'absolute',
-        left: node.x,
-        top: node.y,
-        width: NODE_W,
-        minHeight: h,
-        background: C.nodeBg,
-        borderRadius: 6,
-        border: `2px solid ${borderColor}`,
-        boxShadow: isSelected ? '0 4px 16px rgba(0,0,0,.12)' : '0 1px 4px rgba(0,0,0,.05)',
-        cursor: 'pointer',
-        opacity: bgOpacity,
-        transition: 'all .15s',
-        zIndex: isSelected ? 10 : 1,
-        fontFamily: FONT,
-      }}
-      onMouseEnter={e => { if (!executed) e.currentTarget.style.opacity = '0.8'; }}
-      onMouseLeave={e => { if (!executed) e.currentTarget.style.opacity = '0.55'; }}
-    >
-      {/* Top strip */}
-      <div style={{ height: 3, background: topStripColor, borderRadius: '3px 3px 0 0' }} />
-
-      {/* Status badge */}
-      {executed && (
-        <div style={{
-          position: 'absolute', top: -10, right: 10,
-          padding: '2px 8px', borderRadius: 6,
-          background: hasError ? C.redBg : C.greenBg,
-          color: hasError ? C.red : C.green,
-          fontSize: 9, fontWeight: 700, textTransform: 'uppercase', letterSpacing: '.06em',
-          border: `1px solid ${hasError ? '#F4C9C9' : '#BBDFD1'}`,
-        }}>
-          {hasError ? 'Error' : 'Success'}
-        </div>
-      )}
-
-      {/* Content */}
-      <div style={{ padding: '10px 12px 12px' }}>
-        <div style={{ display: 'flex', alignItems: 'flex-start', gap: 9 }}>
-          <div style={{
-            width: 30, height: 30, borderRadius: 6,
-            background: t.bg, border: `1px solid ${t.border}`,
-            display: 'flex', alignItems: 'center', justifyContent: 'center',
-            fontSize: 14, flexShrink: 0,
-          }}>
-            {TYPE_ICONS[node.type] || '●'}
-          </div>
-          <div style={{ minWidth: 0, flex: 1 }}>
-            <div style={{ fontSize: 9, fontWeight: 700, color: C.muted, textTransform: 'uppercase', letterSpacing: '.06em', marginBottom: 2 }}>
-              {t.label}
-            </div>
-            <div style={{ fontSize: 13, fontWeight: 700, color: C.text1, lineHeight: 1.3, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
-              {node.title || node.name || `${node.type} node`}
-            </div>
-            {node.sub && (
-              <div style={{ fontSize: 10, color: C.text5, marginTop: 2, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
-                {node.sub}
-              </div>
-            )}
-          </div>
-        </div>
-
-        {/* Execution timing */}
-        {step && (
-          <div style={{ marginTop: 8, paddingTop: 8, borderTop: `1px solid ${C.dot}`, display: 'flex', gap: 10 }}>
-            <div style={{ fontSize: 10, color: C.text5 }}>
-              <span style={{ color: C.muted }}>Started:</span> {new Date(step.started_at).toLocaleTimeString('en-IN', { hour: '2-digit', minute: '2-digit', second: '2-digit', hour12: false })}
-            </div>
-            {step.completed_at && (
-              <div style={{ fontSize: 10, color: C.text5 }}>
-                <span style={{ color: C.muted }}>Duration:</span> {Math.round((new Date(step.completed_at) - new Date(step.started_at)))}ms
-              </div>
-            )}
-          </div>
-        )}
-      </div>
+    <div className="execution-node" onClick={() => onClick(node, step)} style={{ ...cardFrame(node, false), ...(step ? { boxShadow: `0 0 0 ${isSelected ? 3 : 2}px ${color}, 0 6px 16px rgba(24,24,27,.1)` } : {}), cursor: 'pointer', opacity: step ? 1 : 0.5, zIndex: isSelected ? 10 : 1 }}>
+      {step && <span style={{ position: 'absolute', top: -12, right: 12, zIndex: 2, padding: '2px 9px', borderRadius: 6, background: color, color: '#fff', fontSize: 12, fontWeight: 600 }}>
+        {failed ? 'Failed' : 'Done'} {new Date(step.started_at).toLocaleTimeString('en-IN', { hour: '2-digit', minute: '2-digit', second: '2-digit', hour12: false })}{took !== null ? `, ${took} ms` : ''}</span>}
+      <CardBody n={node} />
     </div>
   );
 }
 
 /* ── Main Canvas ────────────────────────────────────────────────────────────── */
-export default function ExecutionFlowCanvas({ nodes, edges, steps, onNodeClick, selectedNodeId }) {
+export default function ExecutionFlowCanvas({ nodes: saved, edges, steps, onNodeClick, selectedNodeId }) {
+  const nodes = useMemo(() => placed(saved || [], edges || []), [saved, edges]);
   const containerRef = useRef(null);
   const [transform, setTransform] = useState({ x: 40, y: 30, scale: 0.75 });
   const [panning, setPanning] = useState(false);
@@ -280,7 +153,7 @@ export default function ExecutionFlowCanvas({ nodes, edges, steps, onNodeClick, 
 
       return (
         <g key={`${e.from}-${e.to}-${i}`} style={{ opacity }}>
-          <path d={d} fill="none" stroke={stroke} strokeWidth={strokeWidth} strokeLinecap="round" />
+          <path d={d} fill="none" stroke={stroke} strokeWidth={strokeWidth} strokeLinecap="round" strokeDasharray={isExecuted ? undefined : '1 7'} />
           <circle cx={toPos.x} cy={toPos.y} r={3} fill={stroke} />
         </g>
       );

@@ -193,8 +193,12 @@ const businessPageLimiter = rateLimit({ windowMs: 15 * 60 * 1000, max: 60, stand
   handler: (req, res) => res.status(429).json({ error: 'Too many requests. Try again in a few minutes.' }) });
 router.get('/auth/business/:slug', businessPageLimiter, async (req, res) => {
   try {
-    const b = await openBusinessBySlug(req.params.slug);
-    if (!b) return res.status(404).json({ error: 'This login link is not valid' });
+    let b = await openBusinessBySlug(req.params.slug);
+    if (!b && req.query.name === '1') { // typed on the login page: the full name, and only when one business has it
+      const { rows } = await pool.query(`SELECT name, slug, logo_url FROM coexistence.businesses WHERE lower(name) = lower($1) AND deleted_at IS NULL AND status <> 'archived' LIMIT 2`, [String(req.params.slug).trim().slice(0, 200)]);
+      if (rows.length === 1) b = rows[0];
+    }
+    if (!b) return res.status(404).json({ error: req.query.name === '1' ? 'No business with this name. Type the full name, or use the login link your admin gave you.' : 'This login link is not valid' });
     res.json({ name: b.name, slug: b.slug, logoUrl: b.logo_url || null });
   } catch (err) {
     console.error('[auth] business page error:', err.message);
@@ -202,13 +206,16 @@ router.get('/auth/business/:slug', businessPageLimiter, async (req, res) => {
   }
 });
 
-// POST /api/auth/login { email, password, business? } — `business` is the slug when signing in on a
-// business's own page: only people of that business (or a platform admin) get in there.
+// POST /api/auth/login { email, password, as, business? }. `as` is the category the person picked: admin | team |
+// business | support (services/loginTypes.js). `business` is the slug of the business they picked. An ID of another
+// category or another business is refused, and the answer never says where that ID would work.
 router.post('/auth/login', authLimiter, async (req, res) => {
-  const { email, password, business, as } = req.body || {}; // as = admin | team | business | support (see services/loginTypes.js)
+  const { email, password, business, as } = req.body || {};
   if (typeof email !== 'string' || typeof password !== 'string' || !email || !password) {
     return res.status(400).json({ error: 'Email and password required' });
   }
+  const { TYPES, loginsOf, mayUse } = require('./services/loginTypes');
+  if (!Object.hasOwn(TYPES, String(as))) return res.status(400).json({ error: 'Choose how you sign in first' });
   try {
     const { rows } = await pool.query(
       'SELECT * FROM coexistence.forgecrm_users WHERE email = $1',
@@ -221,26 +228,23 @@ router.post('/auth/login', authLimiter, async (req, res) => {
     if (user.is_active === false) {
       return res.status(403).json({ error: 'Account is disabled. Contact an administrator.' });
     }
-    let businessId = null;
-    if (as !== undefined) {
-      // The password is right, so it is safe to say which login page is theirs.
-      const { rows: mine } = user.role === 'admin' ? { rows: [] } : await pool.query(
-        `SELECT b.id, b.slug, b.name, m.role, m.permissions FROM coexistence.business_members m JOIN coexistence.businesses b ON b.id = m.business_id
-          WHERE m.user_id = $1 AND m.is_active IS NOT FALSE AND b.deleted_at IS NULL AND b.status <> 'archived' ORDER BY b.name LIMIT 50`, [user.id]);
-      const { TYPES, loginsOf, mayUse } = require('./services/loginTypes');
-      const logins = loginsOf(user, mine); const slug = String(business || '').trim().toLowerCase();
-      if (!mayUse(logins, as, slug)) {
-        return res.status(403).json({ code: 'OTHER_LOGIN', logins,
-          error: logins.length ? `This ID does not work on the ${TYPES[as] || 'chosen'} login.` : 'No business is linked to your login yet. Ask your admin to add you.' });
-      }
-      if (slug) businessId = Number(mine.find(b => b.slug === slug).id);
-    } else if (business) {
-      const b = await openBusinessBySlug(business);
-      const member = b && (user.role === 'admin' || (await pool.query(
-        'SELECT 1 FROM coexistence.business_members WHERE business_id = $1 AND user_id = $2 AND is_active IS NOT FALSE', [b.id, user.id])).rowCount > 0);
-      if (!member) return res.status(403).json({ error: 'This login does not belong to this business. Check the link or ask your admin.' });
-      businessId = Number(b.id);
+    const { rows: mine } = user.role === 'admin' ? { rows: [] } : await pool.query(
+      `SELECT b.id, b.slug, b.name, m.role, m.permissions FROM coexistence.business_members m JOIN coexistence.businesses b ON b.id = m.business_id
+        WHERE m.user_id = $1 AND m.is_active IS NOT FALSE AND b.deleted_at IS NULL AND b.status <> 'archived' ORDER BY b.name LIMIT 50`, [user.id]);
+    const logins = loginsOf(user, mine);
+    let slug = String(business || '').trim().toLowerCase();
+    if (!slug && (as === 'business' || as === 'support')) {
+      // They did not name their business: it is the one they belong to. With several, they choose.
+      const own = logins.filter(l => l.type === as);
+      if (own.length > 1) return res.status(409).json({ code: 'CHOOSE_BUSINESS', error: 'Choose your business.', businesses: own.map(l => ({ slug: l.slug, name: l.name })) });
+      slug = own[0]?.slug || '';
+      if (!slug) return res.status(403).json({ code: 'WRONG_LOGIN', error: `Wrong login. This ID is not a ${TYPES[as]} login.` });
     }
+    if (!mayUse(logins, as, slug)) {
+      return res.status(403).json({ code: 'WRONG_LOGIN', error: slug ? `Wrong login. This ID is not a ${TYPES[as]} login of this business.` : `Wrong login. This ID is not a ${TYPES[as]} login.` });
+    }
+    const chosen = slug ? mine.find(b => b.slug === slug) : null;
+    const businessId = chosen ? Number(chosen.id) : null;
     // This account still uses a password we ship or document → nag until it is changed.
     if (isKnownDefaultPassword(password) && !user.must_change_password) {
       await pool.query(`UPDATE coexistence.forgecrm_users SET must_change_password = TRUE WHERE id = $1`, [user.id]).catch(() => {});
@@ -256,7 +260,7 @@ router.post('/auth/login', authLimiter, async (req, res) => {
     // Best-effort: stamp last_login_at; don't fail login if this errors.
     pool.query(`UPDATE coexistence.forgecrm_users SET last_login_at = NOW() WHERE id = $1`, [user.id]).catch(() => {});
     const session = await loadUserSession(user.id);
-    res.json({ user: session, businessId });
+    res.json({ user: session, businessId, slug: chosen?.slug || null });
   } catch (err) {
     console.error('[auth] login error:', err.message);
     res.status(500).json({ error: 'Login failed' });

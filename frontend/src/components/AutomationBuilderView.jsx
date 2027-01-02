@@ -2,6 +2,7 @@ import React, { useState, useRef, useEffect, useCallback, useLayoutEffect, useMe
 import { api } from "../api.js";
 import AutomationExecutions from "./AutomationExecutions.jsx";
 import SearchableSelect from "./SearchableSelect.jsx";
+import { nodeH, handlePos, outputHandlesOf, edgePath, layoutTree, placed, getTriggerDisplay, choiceOpts, isAsking, NODE_W, LOOK, CardBody, CardTools, cardFrame, dotStyle } from "./flowCards.jsx";
 import { maskPhone, downloadJson, slugifyName, APP_ZOOM, appRect } from "../constants.js";
 
 // Automation Builder — single-file React JSX (DM Sans + DM Mono, inline styles).
@@ -488,53 +489,7 @@ const NT = {
   ask:     { bg:"#EFF6FF", border:"#B6CFF0", color:"#1D4E89", accent:"#1D4ED8", label:"QUESTION",      icon:IC.msg },
   save:    { bg:"#EEF8F1", border:"#A8D5B5", color:"#1E6B3A", accent:"#15803D", label:"SAVE ANSWERS",  icon:IC.tpl },
 };
-// Options of a Choice block, each with a stable id (its exit is "opt_<id>").
-export const choiceOpts = (n) => (Array.isArray(n.options) ? n.options : []).filter(o => o && String(o.title || "").trim());
-const isAsking = (n) => n.type === "choice" || n.type === "ask";
-const choiceHandles = (n) => n.type === "ask" ? ["default", "other"] : [...choiceOpts(n).map(o => `opt_${o.id}`), "other"];
-
-const NODE_W = 240;
-export const nodeH = (n) => {
-  if (n.type === "action") return Math.max(96, 44 + (n.actions?.length||0) * 54);
-  if (n.type === "condition") return 118;
-  if (n.type === "message") return 102;
-  if (n.type === "choice") return 110;
-  return 96;
-};
-
-export const getTriggerDisplay = (n) => {
-  const tk = n.triggerKind || 'keyword';
-  if (tk === 'keyword') {
-    const kw = (n.keyword || '').trim();
-    const mt = n.matchType || 'exact';
-    const mtLabel = mt === 'contains' ? 'contains' : mt === 'starts' ? 'starts with' : 'exact';
-    return {
-      title: kw ? `Trigger: ${kw} keyword` : 'Trigger: Keyword',
-      sub: kw ? `When contact sends "${kw}" · ${mtLabel} match` : 'When a contact sends a specific keyword',
-    };
-  }
-  if (tk === 'link') return { title: 'Trigger: wa.me Link', sub: 'When contact opens a click-to-chat link' };
-  if (tk === 'qr') return { title: 'Trigger: QR Scan', sub: 'When contact scans a printed QR code' };
-  if (tk === 'newContact') return { title: 'Trigger: New Contact', sub: 'First-time message from a new contact' };
-  if (tk === 'returningContact') return { title: 'Trigger: Returning Customer', sub: 'Customer who has messaged before' };
-  if (tk === 'anyMessage') return { title: 'Trigger: Any Message', sub: 'Fires on every inbound message' };
-  if (tk === 'category') {
-    const names = Array.isArray(n.categoryNames) ? n.categoryNames.filter(Boolean) : [];
-    return { title: 'Trigger: Message Category', sub: names.length ? `Message in "${names.join('", "')}"` : 'Message in any marketing category' };
-  }
-  if (tk === 'adClick') {
-    const kw = (n.keyword || '').trim();
-    return { title: 'Trigger: Meta Ad', sub: kw ? `From a Click-to-WhatsApp ad or text "${kw}"` : 'Customer came from a Click-to-WhatsApp ad' };
-  }
-  if (tk === 'tagApplied') {
-    const tag = n.tag || 'a tag';
-    const dir = n.tagDirection === 'removed' ? 'removed from' : 'added to';
-    return { title: `Trigger: Tag ${dir} contact`, sub: `When "${tag}" is ${dir} a contact` };
-  }
-  if (tk === 'webhook') return { title: 'Trigger: Webhook', sub: 'Incoming HTTP POST webhook' };
-  if (tk === 'apiEvent') return { title: 'Trigger: API Event', sub: `Event from ${n.integration || 'integration'}` };
-  return { title: n.title, sub: n.sub };
-};
+export { nodeH, handlePos, outputHandlesOf, edgePath, layoutTree, getTriggerDisplay, choiceOpts } from "./flowCards.jsx";
 
 const CHOICE_DEFAULTS = () => ({ question: "What are you looking for?", showAs: "auto", menuLabel: "Choose", saveAs: "",
   options: [{ id: "o1", title: "Option 1" }, { id: "o2", title: "Option 2" }, { id: "o3", title: "Option 3" }] });
@@ -542,76 +497,7 @@ const ASK_DEFAULTS = () => ({ question: "What is your full name?", answerType: "
 const SHEET_DEFAULTS = () => ({ googleAccountId: "", spreadsheetId: "", spreadsheetName: "", sheetName: "",
   columns: ["{{date}}", "{{name}}", "{{phone}}", "{{choice}}"] });
 
-export const outputHandlesOf = (n) => {
-  if (isAsking(n)) return choiceHandles(n);
-  if (n.type === "condition") return ["yes","no"];
-  if (n.type === "api") return ["success","error"];
-  if (n.type === "message" && n.messageMode === "direct") {
-    const dd = n.directData || {};
-    if (n.directType === "quick_reply" && Array.isArray(dd.buttons) && dd.buttons.length > 0) {
-      return dd.buttons.map((_,i)=>`btn:${i}`);
-    }
-    if (n.directType === "list" && Array.isArray(dd.sections) && dd.sections.length > 0) {
-      return dd.sections.map((_,i)=>`row:${i}`);
-    }
-  }
-  if (n.type === "message" && n.buttons && n.buttons.length > 0) return n.buttons.map((_,i)=>`btn:${i}`);
-  return ["default"];
-};
-
-export const handlePos = (n, kind, which="default") => {
-  const h = nodeH(n);
-  if (kind === "input") return { x: n.x + NODE_W/2, y: n.y };
-  if (isAsking(n)) {
-    const hs = choiceHandles(n); const idx = Math.max(0, hs.indexOf(which));
-    return { x: n.x + ((idx + 1) * NODE_W) / (hs.length + 1), y: n.y + h };
-  }
-  const dd = n.directData || {};
-  if (n.type === "message" && n.messageMode === "direct") {
-    if (n.directType === "quick_reply" && Array.isArray(dd.buttons) && dd.buttons.length > 0 && typeof which === "string" && which.startsWith("btn:")) {
-      const idx = parseInt(which.slice(4), 10);
-      const total = dd.buttons.length;
-      return { x: n.x + ((idx + 1) * NODE_W) / (total + 1), y: n.y + h };
-    }
-    if (n.directType === "list" && Array.isArray(dd.sections) && dd.sections.length > 0 && typeof which === "string" && which.startsWith("row:")) {
-      const idx = parseInt(which.slice(4), 10);
-      const total = dd.sections.length;
-      return { x: n.x + ((idx + 1) * NODE_W) / (total + 1), y: n.y + h };
-    }
-  }
-  if (n.buttons && typeof which === "string" && which.startsWith("btn:")) {
-    const idx = parseInt(which.slice(4), 10);
-    const total = n.buttons.length;
-    return { x: n.x + ((idx + 1) * NODE_W) / (total + 1), y: n.y + h };
-  }
-  if (n.type === "condition" && which === "yes") return { x: n.x + NODE_W/3,     y: n.y + h };
-  if (n.type === "condition" && which === "no")  return { x: n.x + (NODE_W*2)/3, y: n.y + h };
-  if (n.type === "api" && which === "success") return { x: n.x + NODE_W/3,     y: n.y + h };
-  if (n.type === "api" && which === "error")   return { x: n.x + (NODE_W*2)/3, y: n.y + h };
-  return { x: n.x + NODE_W/2, y: n.y + h };
-};
-
 /* ── screenToWorld is defined inside the component so it can read viewportRef ── */
-
-/* ── Simple tree auto-layout ── */
-export const layoutTree = (nodes, edges) => {
-  const roots = nodes.filter(n => !edges.some(e => e.to === n.id));
-  if (roots.length === 0) return nodes;
-  const byId = Object.fromEntries(nodes.map(n => [n.id, n]));
-  const childrenOf = (id) => edges.filter(e => e.from === id).map(e => byId[e.to]).filter(Boolean);
-  const placed = new Set();
-  const walk = (n, x, y, depth = 0) => {
-    if (!n || placed.has(n.id)) return;
-    n.x = x; n.y = y; placed.add(n.id);
-    const kids = childrenOf(n.id);
-    if (!kids.length) return;
-    const gap = 300;
-    const totalW = (kids.length - 1) * gap;
-    kids.forEach((c, i) => walk(c, x - totalW/2 + i*gap, y + 180, depth+1));
-  };
-  roots.forEach((r, i) => walk(r, 80 + i*340, 60));
-  return [...nodes];
-};
 
 /* ── Default trigger node ── */
 const defaultTriggerNode = (x, y) => ({
@@ -816,249 +702,61 @@ const evalConditionRule = (r, contact, messageBody = "") => {
 };
 
 
-/* ── Interactive FlowNode with input/output handles ── */
-const FlowNode = ({ n, selected, onSelect, onStartDrag, onStartConnect, whatsappAccounts=[] }) => {
-  const t = NT[n.type];
-  const h = nodeH(n);
-  const isCondition = n.type === "condition";
-  const isAction = n.type === "action";
-  const isDisabled = !!n.disabled;
-  const SEL = "#A32D2D";
+/* ── A card on the canvas: its look is in flowCards.jsx, its connection points are here ── */
+const FlowNode = ({ n, used, selected, menuOpen, onSelect, onStartDrag, onStartConnect, onFold, onMenu, whatsappAccounts=[] }) => {
+  const folded = n.collapsed && n.type !== "trigger";
+  const handles = folded ? outputHandlesOf(n).slice(0, 1) : outputHandlesOf(n);
+  const at = (p) => ({ position:"absolute", left:p.x - n.x, top:p.y - n.y, transform:"translate(-50%,-50%)", zIndex:5 });
   return (
-    <div
-      data-testid="flow-node"
-      data-node-id={n.id}
+    <div data-testid="flow-node" data-node-id={n.id}
       onMouseDown={(e) => { e.stopPropagation(); onStartDrag(e, n.id); }}
       onClick={(e) => { e.stopPropagation(); onSelect(n.id); }}
-      style={{
-        position:"absolute", left:n.x, top:n.y, width:NODE_W, minHeight:h, background:"#fff",
-        border: selected ? `2px solid ${SEL}` : `1px solid ${isDisabled ? "#D0D0CA" : C.cardBorder}`,
-        borderRadius:6,
-        boxShadow: selected ? `0 0 0 3px rgba(0,0,0,.06), 0 10px 28px rgba(0,0,0,.08)` : "0 1px 4px rgba(0,0,0,.05)",
-        cursor:"grab", userSelect:"none", fontFamily:"'DM Sans'", overflow:"visible",
-        opacity: isDisabled ? 0.55 : 1,
-        filter: isDisabled ? "grayscale(0.6)" : "none",
-      }}
-    >
-      {isDisabled && (
-        <div style={{
-          position:"absolute", top:-9, right:8, zIndex:6,
-          background:"#fff", color:"#666", border:`1px solid ${C.cardBorder}`,
-          fontSize:8.5, fontWeight:700, padding:"2px 8px", borderRadius:6,
-          letterSpacing:".1em", textTransform:"uppercase",
-          boxShadow:"0 1px 3px rgba(0,0,0,.08)",
-        }}>Disabled</div>
-      )}
-      <div style={{ height:3, background:selected?SEL:C.cardBorder, borderRadius:"3px 3px 0 0" }}/>
-
-      {isAction ? (
-        <div style={{ padding:"10px 12px 8px", display:"flex", alignItems:"flex-start", gap:9 }}>
-          <div style={{ width:30, height:30, borderRadius:6, background:C.sectionBg, color:C.text3, display:"flex", alignItems:"center", justifyContent:"center", flexShrink:0, border:`1px solid ${C.cardBorder}` }}>{IC.tag(15)}</div>
-          <div style={{ flex:1, minWidth:0 }}>
-            <div style={{ fontSize:9, fontWeight:700, letterSpacing:".1em", textTransform:"uppercase", color:C.muted, marginBottom:2 }}>{t.label}</div>
-            <div style={{ fontSize:13, fontWeight:700, color:C.text1, lineHeight:1.25, overflow:"hidden", textOverflow:"ellipsis", whiteSpace:"nowrap" }}>{n.title || "Actions"}</div>
-            <div style={{ fontSize:10, color:C.text5, fontWeight:500, marginTop:2, overflow:"hidden", textOverflow:"ellipsis", whiteSpace:"nowrap" }}>
-              {(n.actions || []).length > 0 ? `${(n.actions || []).length} action${(n.actions || []).length===1?"":"s"}` : "Click to configure"}
-            </div>
-          </div>
-          {n.warn && <div title="Compliance warning" style={{ color:C.orange, flexShrink:0, paddingTop:2 }}>{IC.warn(14)}</div>}
-          {(n.error || (isCondition && (!n.rules || n.rules.length === 0))) && <div title="Set up rules to complete this condition" style={{ color:C.red, flexShrink:0, paddingTop:2 }}>{IC.err(14)}</div>}
-          {n.approved && <div title="Template approved" style={{ color:C.red, flexShrink:0, paddingTop:2 }}>{IC.ok(14)}</div>}
-          {n.type === "message" && n.waitForReply && (
-            <div title={`Pauses here, waits up to ${n.waitTimeoutHours || 24}h for customer's reply`} style={{ color:C.muted, flexShrink:0, paddingTop:2 }}>
-              {IC.clock(14)}
-            </div>
-          )}
-        </div>
-      ) : (
-        <div style={{ padding:"10px 12px 8px", display:"flex", alignItems:"flex-start", gap:9 }}>
-          <div style={{ width:30, height:30, borderRadius:6, background:C.sectionBg, color:C.text3, display:"flex", alignItems:"center", justifyContent:"center", flexShrink:0, border:`1px solid ${C.cardBorder}` }}>{t.icon(15)}</div>
-          <div style={{ flex:1, minWidth:0 }}>
-            <div style={{ fontSize:9, fontWeight:700, letterSpacing:".1em", textTransform:"uppercase", color:C.muted, marginBottom:2 }}>{t.label}</div>
-            <div style={{ fontSize:13, fontWeight:700, color:C.text1, lineHeight:1.25, overflow:"hidden", textOverflow:"ellipsis", whiteSpace:"nowrap" }}>
-              {n.type === 'trigger' ? getTriggerDisplay(n).title : n.title}
-            </div>
-            <div style={{ fontSize:10, color:C.text5, fontWeight:500, marginTop:2, overflow:"hidden", textOverflow:"ellipsis", whiteSpace:"nowrap" }}>
-              {n.type === "message" && n.messageMode === "direct" ? (DIRECT_MSG_LABELS[n.directType] || "Direct message")
-               : n.type === 'trigger' ? getTriggerDisplay(n).sub
-               : n.sub}
-            </div>
-            {n.type === "message" && n.whatsappAccountId && (
-              <div style={{ fontSize:9, color:C.muted, fontWeight:500, marginTop:3, overflow:"hidden", textOverflow:"ellipsis", whiteSpace:"nowrap", fontFamily:"'DM Mono'" }}>
-                via {maskPhone(whatsappAccounts.find(a => String(a.id) === String(n.whatsappAccountId))?.displayPhoneNumber) || 'custom number'}
-              </div>
-            )}
-          </div>
-          {n.warn && <div title="Compliance warning" style={{ color:C.orange, flexShrink:0, paddingTop:2 }}>{IC.warn(14)}</div>}
-          {(n.error || (isCondition && (!n.rules || n.rules.length === 0))) && <div title="Set up rules to complete this condition" style={{ color:C.red, flexShrink:0, paddingTop:2 }}>{IC.err(14)}</div>}
-          {n.approved && <div title="Template approved" style={{ color:C.red, flexShrink:0, paddingTop:2 }}>{IC.ok(14)}</div>}
-          {n.type === "message" && n.waitForReply && (
-            <div title={`Pauses here, waits up to ${n.waitTimeoutHours || 24}h for customer's reply`} style={{ color:C.muted, flexShrink:0, paddingTop:2 }}>
-              {IC.clock(14)}
-            </div>
-          )}
-        </div>
-      )}
-
-      {isCondition && (
-        <div style={{ padding:"0 12px 10px", display:"flex", alignItems:"center", gap:6, flexWrap:"wrap" }}>
-          <span style={{ fontSize:9, fontWeight:700, color:C.text3, background:C.sectionBg, border:`1px solid ${C.innerBorder}`, padding:"2px 7px", borderRadius:6, letterSpacing:".06em" }}>
-            {n.matchMode === "any" ? "ANY MATCH" : "ALL MATCH"}
-          </span>
-          <span style={{ fontSize:9, fontWeight:700, color:C.muted, background:C.sectionBg, border:`1px solid ${C.innerBorder}`, padding:"2px 7px", borderRadius:6 }}>
-            {(n.rules || []).length} rule{(n.rules || []).length === 1 ? "" : "s"}
-          </span>
-        </div>
-      )}
-
-      {/* Input handle — triggers don't accept inbound connections */}
-      {n.type !== "trigger" && (
-        <div
-          data-handle="input"
-          data-node-id={n.id}
-          onMouseDown={(e) => e.stopPropagation()}
-          title="Inbound connection target — drag an output handle here to connect"
-          style={{ position:"absolute", top:-9, left:"50%", transform:"translateX(-50%)", display:"flex", alignItems:"center", justifyContent:"center", width:30, height:16, borderRadius:"3px 3px 3px 3px", background:"#fff", border:`1.5px solid ${t.accent}`, borderBottomWidth:0, color:t.accent, fontSize:11, fontWeight:700, lineHeight:1, boxShadow:"0 1px 3px rgba(0,0,0,.10)", zIndex:5, cursor:"crosshair", fontFamily:"'DM Sans'" }}
-        >
-          <svg width="11" height="9" viewBox="0 0 11 9" style={{ display:"block" }}>
-            <path d="M5.5 0 L5.5 6 M2 4 L5.5 7.5 L9 4" stroke={t.accent} strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" fill="none"/>
-          </svg>
-        </div>
-      )}
-
-      {/* Output handles */}
-      {outputHandlesOf(n).map(h => {
-        const sidePos = { bottom:-6, left:`${(()=>{
-              if(isAsking(n)){ const hs=choiceHandles(n); return ((Math.max(0,hs.indexOf(h))+1)*100)/(hs.length+1); }
-              if(h==="yes"||h==="success")return 33.3;
-              if(h==="no"||h==="error")return 66.7;
-              if(typeof h==="string" && h.startsWith("btn:")){
-                const idx=parseInt(h.slice(4),10);
-                const dd=n.directData||{};
-                const total = (n.type==="message" && n.messageMode==="direct" && n.directType==="quick_reply" && Array.isArray(dd.buttons))
-                  ? dd.buttons.length
-                  : (Array.isArray(n.buttons) ? n.buttons.length : 1);
-                return ((idx+1)*100)/(total+1);
-              }
-              if(typeof h==="string" && h.startsWith("row:")){
-                const idx=parseInt(h.slice(4),10);
-                const dd=n.directData||{};
-                const total = Array.isArray(dd.sections) ? dd.sections.length : 1;
-                return ((idx+1)*100)/(total+1);
-              }
-              return 50;
-            })()}%`, transform:"translateX(-50%)" };
-        const isBtnHandle = typeof h === "string" && h.startsWith("btn:");
-        const labelPos = isBtnHandle
-            ? { top:16, left:"50%", transform:"translateX(-50%)" }
-            : { top:-16, left:"50%", transform:"translateX(-50%)" };
-        let labelText = n.type === "ask" ? (h === "other" ? "Other" : "Answered") : n.type === "choice" ? (h === "other" ? "Other" : String(choiceHandles(n).indexOf(h) + 1))
-          : h === "yes" ? "Yes"
-          : h === "no" ? "No"
-          : h === "success" ? "Success"
-          : h === "error" ? "Error"
-          : h.startsWith("btn:") ? (() => {
-              const idx = parseInt(h.slice(4), 10);
-              if (n.type === "message" && n.messageMode === "direct") {
-                const dd = n.directData || {};
-                if (n.directType === "quick_reply" && Array.isArray(dd.buttons) && dd.buttons[idx]) {
-                  return dd.buttons[idx].title || `Btn ${idx + 1}`;
-                }
-              }
-              if (n.buttons && n.buttons[idx]) {
-                const b = n.buttons[idx];
-                return b.text || b || `Btn ${idx + 1}`;
-              }
-              return `Btn ${idx + 1}`;
-            })()
-          : "";
-        const handleEvents = { onMouseDown: (e) => { e.stopPropagation(); onStartConnect(e, n.id, h); } };
-        return (
-          <div key={h}
-            data-handle-kind="output"
-            data-handle-which={h}
-            style={{ position:"absolute", ...sidePos, width:12, height:12, borderRadius:"50%", background:"#fff", border:`2px solid ${C.cardBorder}`, zIndex:5, cursor:"crosshair" }}
-            {...handleEvents}
-          >
-            {h !== "default" && (
-              <span style={{ position:"absolute", ...labelPos, fontSize:8, fontWeight:700, color:C.muted, whiteSpace:"nowrap", fontFamily:"'DM Mono'", letterSpacing:".06em", maxWidth:72, overflow:"hidden", textOverflow:"ellipsis", textAlign:"center", background:"#fff", padding:"0 3px", borderRadius:6, zIndex:6 }}>
-                {labelText}
-              </span>
-            )}
-          </div>
-        );
-      })}
+      style={{ ...cardFrame(n, selected), cursor:"grab", userSelect:"none", opacity:n.disabled ? .55 : 1, filter:n.disabled ? "grayscale(.7)" : "none", zIndex:selected ? 4 : 1 }}>
+      {n.disabled && <span style={{ position:"absolute", top:-11, left:12, zIndex:6, background:"#3F3F46", color:"#fff", fontSize:11.5, fontWeight:600, padding:"2px 9px", borderRadius:6 }}>Turned off</span>}
+      <CardBody n={n} accounts={whatsappAccounts} tools={<CardTools n={n} open={menuOpen} onFold={() => onFold(n.id)} onMenu={() => onMenu(n.id)}/>}/>
+      {n.type !== "trigger" && <div data-handle="input" data-node-id={n.id} title="Drop a line here" onMouseDown={(e) => e.stopPropagation()} style={{ ...at(handlePos(n, "input")), padding:6, cursor:"crosshair" }}><div style={dotStyle(n, used.has(n.id))}/></div>}
+      {handles.map(h => <div key={h} data-handle-kind="output" data-handle-which={h} title={folded ? undefined : "Drag to another card to join them"} onMouseDown={(e) => { e.stopPropagation(); if (!folded) onStartConnect(e, n.id, h); }} style={{ ...at(handlePos(n, "output", h)), padding:6, cursor:folded ? "default" : "crosshair" }}><div style={dotStyle(n, folded || used.has(`${n.id}|${h}`))}/></div>)}
     </div>
   );
 };
 
-
 /* ── SVG connectors between nodes ── */
-export const edgePath = (x1,y1,x2,y2) => {
-  const dy = Math.abs(y2 - y1);
-  const c = Math.max(40, dy * 0.45);
-  return `M ${x1} ${y1} C ${x1} ${y1+c}, ${x2} ${y2-c}, ${x2} ${y2}`;
-};
-
 const Connectors = ({ nodes, edges, ghost }) => {
   const map = Object.fromEntries(nodes.map(n=>[n.id,n]));
   return (
     <svg style={{ position:"absolute", top:0, left:0, width:"100%", height:"100%", overflow:"visible", pointerEvents:"none" }}>
-      <defs>
-        <marker id="arr" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto">
-          <path d="M0,0 L10,5 L0,10 z" fill="#9C9B92"/>
-        </marker>
-        <marker id="arrGhost" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto">
-          <path d="M0,0 L10,5 L0,10 z" fill={C.red}/>
-        </marker>
-      </defs>
       {edges.map((e,i)=>{
         const a=map[e.from]; const b=map[e.to]; if (!a||!b) return null;
-        const p1 = handlePos(a, "output", e.fromHandle || "default");
-        const p2 = handlePos(b, "input");
-        const d = edgePath(p1.x, p1.y, p2.x, p2.y);
-        const isCond = e.fromHandle==="yes"||e.fromHandle==="no";
-        const color = isCond ? (e.fromHandle==="yes"?"#C44A4A":"#A32D2D") : "#9C9B92";
-        return <g key={i}>
-          <path d={d} fill="none" stroke={color} strokeWidth={2} strokeLinecap="round" markerEnd="url(#arr)"/>
-          <path d={d} fill="none" stroke={color} strokeWidth={10} strokeOpacity={0} style={{ pointerEvents:"stroke", cursor:"pointer" }}/>
-        </g>;
+        const p1 = handlePos(a, "output", e.fromHandle || "default"); const p2 = handlePos(b, "input");
+        return <path key={i} d={edgePath(p1.x, p1.y, p2.x, p2.y)} fill="none" stroke="#9A9AA5" strokeWidth={2} strokeLinecap="round" strokeDasharray="1 7"/>;
       })}
-      {ghost && (
-        <g>
-          <path d={edgePath(ghost.x1, ghost.y1, ghost.x2, ghost.y2)} stroke={C.red} strokeWidth="2.5" strokeDasharray="6 5" fill="none" markerEnd="url(#arrGhost)"/>
-          <circle cx={ghost.x1} cy={ghost.y1} r="5" fill={C.brandBright}/>
-        </g>
-      )}
+      {ghost && <path d={edgePath(ghost.x1, ghost.y1, ghost.x2, ghost.y2)} stroke="#15803D" strokeWidth="2.5" strokeDasharray="6 6" strokeLinecap="round" fill="none"/>}
     </svg>
   );
 };
 
-const EdgePlus = ({ x, y, onClick, withConnector=false }) => (
-  <div data-testid={withConnector ? "append-plus" : "edge-plus"} onClick={onClick} style={{ position:"absolute", left:x, top:y, transform:"translate(-50%,-50%)", zIndex:8, cursor:"pointer" }}>
-    <div style={{ width:26, height:26, borderRadius:"50%", background:"#fff", border:`1.5px solid ${C.red}`, color:C.red, display:"flex", alignItems:"center", justifyContent:"center", fontSize:16, fontWeight:700, boxShadow:"0 2px 6px rgba(0,0,0,.12)", transition:"all .15s", lineHeight:1 }}>
-      {IC.plus(14)}
-    </div>
-    {withConnector && (
-      <div style={{ position:"absolute", top:-37, left:12, width:2, height:37, background:C.red, zIndex:-1 }}/>
-    )}
+const roundBtn = { width:24, height:24, padding:0, borderRadius:"50%", background:"#fff", border:"1.5px solid #9A9AA5", color:"#3F3F46", display:"grid", placeItems:"center", cursor:"pointer" };
+/* On a line: add a card here, or remove the line (shown when the pointer or the keyboard is on it, always on touch screens). */
+const EdgeTools = ({ x, y, onAdd, onRemove }) => (
+  <div className="rv-edge" style={{ position:"absolute", left:x, top:y, transform:"translate(-50%,-50%)", zIndex:3, display:"flex", gap:4 }}>
+    <button type="button" data-testid="edge-plus" aria-label="Add a card on this line" onClick={onAdd} style={roundBtn}>{IC.plus(12)}</button>
+    <button type="button" className="rv-edge-x" aria-label="Remove this line" onClick={onRemove} style={{ ...roundBtn, color:"#B91C1C", borderColor:"#E3A5A5" }}>{IC.x(11)}</button>
   </div>
 );
-
-const EdgeDelete = ({ x, y, onClick }) => (
-  <div onClick={onClick} style={{ position:"absolute", left:x, top:y, transform:"translate(-50%,-50%)", zIndex:8, cursor:"pointer" }}>
-    <div style={{ width:20, height:20, borderRadius:"50%", background:C.redBg, border:`1.5px solid ${C.red}`, color:C.red, display:"flex", alignItems:"center", justifyContent:"center", fontSize:10, fontWeight:700, boxShadow:"0 2px 6px rgba(0,0,0,.12)", transition:"all .15s" }}>
-      {IC.x(10)}
-    </div>
+const AppendPlus = ({ x, y, onClick }) => (
+  <div style={{ position:"absolute", left:x, top:y, transform:"translateY(-50%)", zIndex:3, display:"flex", alignItems:"center" }}>
+    <span style={{ width:20, borderTop:"2px dotted #9A9AA5" }}/>
+    <button type="button" data-testid="append-plus" aria-label="Add the next card" onClick={onClick} style={roundBtn}>{IC.plus(12)}</button>
   </div>
 );
-
-const NodeActions = ({ x, y, onDuplicate, onDelete }) => (
-  <div style={{ position:"absolute", left:x, top:y, transform:"translate(-50%,-100%)", zIndex:10, display:"flex", gap:4 }}>
-    <button onClick={(e)=>{e.stopPropagation(); onDuplicate();}} style={{ background:"#fff", border:`1px solid ${C.cardBorder}`, borderRadius:6, width:28, height:28, display:"flex", alignItems:"center", justifyContent:"center", color:C.text3, cursor:"pointer", boxShadow:"0 2px 6px rgba(0,0,0,.08)" }}>{IC.copy(13)}</button>
-    <button onClick={(e)=>{e.stopPropagation(); onDelete();}} style={{ background:"#fff", border:`1px solid ${C.redBg}`, borderRadius:6, width:28, height:28, display:"flex", alignItems:"center", justifyContent:"center", color:C.red, cursor:"pointer", boxShadow:"0 2px 6px rgba(0,0,0,.08)" }}>{IC.trash(13)}</button>
-  </div>
-);
+const CardMenu = ({ n, onDuplicate, onDelete, onDisable }) => {
+  const row = { display:"flex", alignItems:"center", gap:9, width:"100%", height:36, padding:"0 12px", border:"none", background:"none", borderRadius:6, fontFamily:"'DM Sans'", fontSize:13.5, fontWeight:600, color:C.text1, cursor:"pointer", textAlign:"left" };
+  return <div role="menu" data-node-id={n.id} onMouseDown={e => e.stopPropagation()} style={{ position:"absolute", left:n.x + NODE_W - 168, top:n.y + 46, width:176, zIndex:12, background:"#fff", borderRadius:10, padding:5, boxShadow:"0 0 0 1px #E4E4E7, 0 14px 34px rgba(24,24,27,.16)" }}>
+    <button type="button" role="menuitem" className="rv-side" style={row} onClick={onDuplicate}>{IC.copy(14)} Make a copy</button>
+    <button type="button" role="menuitem" className="rv-side" style={row} onClick={onDisable}>{IC.clock(14)} {n.disabled ? "Turn on" : "Turn off"}</button>
+    <button type="button" role="menuitem" className="rv-side" style={{ ...row, color:"#B91C1C" }} onClick={onDelete}>{IC.trash(14)} Delete</button>
+  </div>;
+};
 
 
 /* ── Node Picker (add node between / append) ── */
@@ -4037,35 +3735,43 @@ const findDataAttr = (el, attr) => {
 const Canvas = ({
   nodes, edges, selectedId, setSelectedId, transform, setTransform,
   onStartDrag, onStartConnect, ghost, panning,
-  onClickEdgePlus, onClickAppendPlus, onClickEdgeDelete, onDeleteNode, onDuplicateNode,
+  onClickEdgePlus, onClickAppendPlus, onClickEdgeDelete, onDeleteNode, onDuplicateNode, onToggleDisable, onFold, onFit,
   viewportRef, onViewportMouseDown, onAutoLayout, whatsappAccounts,
 }) => {
   const map = Object.fromEntries(nodes.map(n=>[n.id,n]));
+  const [menuId, setMenuId] = useState(null); // the card whose small menu is open
+  useEffect(() => { const k = (e) => { if (e.key === "Escape") setMenuId(null); }; window.addEventListener("keydown", k); return () => window.removeEventListener("keydown", k); }, []);
+  const used = new Set(edges.flatMap(e => [e.to, `${e.from}|${e.fromHandle || "default"}`]));
   const edgePluses = edges.map((e, i) => {
     const a = map[e.from]; const b = map[e.to]; if (!a||!b) return null;
     const p1 = handlePos(a, "output", e.fromHandle || "default");
     const p2 = handlePos(b, "input");
-    return { x:(p1.x+p2.x)/2, y:(p1.y+p2.y)/2, edgeIndex: i, isLabeled: !!e.label };
+    if (p2.x - p1.x > 200) { // a long line passes behind other cards: its button stays beside the card it leaves
+      const c = (p2.x - p1.x) / 2; const t = Math.min(.5, 65 / (3 * c)); const u = 1 - t;
+      return { x: u*u*u*p1.x + 3*u*u*t*(p1.x+c) + 3*u*t*t*(p2.x-c) + t*t*t*p2.x, y: (u*u*u + 3*u*u*t)*p1.y + (3*u*t*t + t*t*t)*p2.y, edgeIndex: i };
+    }
+    return { x:(p1.x+p2.x)/2, y:(p1.y+p2.y)/2, edgeIndex: i };
   }).filter(Boolean);
 
   const appendPluses = [];
   nodes.forEach(n => {
+    if (n.collapsed) return;
     const handles = outputHandlesOf(n);
     handles.forEach(handle => {
       const hasEdge = edges.some(e => e.from === n.id && (e.fromHandle || "default") === handle);
       if (!hasEdge) {
         const p = handlePos(n, "output", handle);
-        appendPluses.push({ x:p.x, y:p.y+50, fromId:n.id, fromHandle:handle });
+        appendPluses.push({ x:p.x+9, y:p.y, fromId:n.id, fromHandle:handle });
       }
     });
   });
 
-  const selectedNode = nodes.find(n => n.id === selectedId);
+  const menuNode = nodes.find(n => n.id === menuId);
 
   return (
     <div
       ref={viewportRef}
-      onMouseDown={onViewportMouseDown}
+      onMouseDown={(e) => { if (!e.target.closest("[role=menu]")) setMenuId(null); onViewportMouseDown(e); }}
       onClick={(e) => { if (!e.target.closest("[data-node-id]")) setSelectedId(null); }}
       style={{
         flex:1, position:"relative", overflow:"hidden", background:C.pageBg,
@@ -4092,49 +3798,36 @@ const Canvas = ({
 
         {nodes.map(n => (
           <FlowNode
-            key={n.id} n={n} selected={selectedId===n.id}
-            onSelect={setSelectedId}
-            onStartDrag={onStartDrag}
-            onStartConnect={onStartConnect}
+            key={n.id} n={n} used={used} selected={selectedId===n.id} menuOpen={menuId===n.id}
+            onSelect={(id) => { setMenuId(null); setSelectedId(id); }}
+            onStartDrag={(e, id) => { setMenuId(null); onStartDrag(e, id); }}
+            onStartConnect={onStartConnect} onFold={onFold}
+            onMenu={(id) => setMenuId(m => m === id ? null : id)}
             whatsappAccounts={whatsappAccounts}
           />
         ))}
 
-        {edgePluses.map((p, i) => (
-          <React.Fragment key={"ep"+i}>
-            <EdgePlus   x={p.x - 16} y={p.y} onClick={(e)=>onClickEdgePlus(e, p.edgeIndex)}/>
-            <EdgeDelete x={p.x + 16} y={p.y} onClick={(e)=>onClickEdgeDelete(e, p.edgeIndex)}/>
-          </React.Fragment>
-        ))}
-
-        {appendPluses.map((p, i) => (
-          <EdgePlus key={"ap"+i} x={p.x} y={p.y} withConnector
-            onClick={(e)=>onClickAppendPlus(e, p.fromId, p.fromHandle)}/>
-        ))}
-
-        {selectedNode && (
-          <NodeActions
-            x={selectedNode.x + NODE_W/2}
-            y={selectedNode.y - 8}
-            onDuplicate={()=>onDuplicateNode(selectedNode.id)}
-            onDelete={()=>onDeleteNode(selectedNode.id)}
-          />
-        )}
+        {edgePluses.map((p, i) => <EdgeTools key={"ep"+i} x={p.x} y={p.y} onAdd={(e)=>onClickEdgePlus(e, p.edgeIndex)} onRemove={(e)=>onClickEdgeDelete(e, p.edgeIndex)}/>)}
+        {appendPluses.map((p, i) => <AppendPlus key={"ap"+i} x={p.x} y={p.y} onClick={(e)=>onClickAppendPlus(e, p.fromId, p.fromHandle)}/>)}
+        {menuNode && <CardMenu n={menuNode}
+          onDuplicate={(e)=>{ e.stopPropagation(); setMenuId(null); onDuplicateNode(menuNode.id); }}
+          onDisable={(e)=>{ e.stopPropagation(); setMenuId(null); onToggleDisable(menuNode.id); }}
+          onDelete={(e)=>{ e.stopPropagation(); setMenuId(null); onDeleteNode(menuNode.id); }}/>}
       </div>
 
       <div style={{ position:"absolute", top:14, left:"50%", transform:"translateX(-50%)", background:"#fff", border:`1px solid ${C.cardBorder}`, borderRadius:6, padding:"6px 14px", display:"flex", alignItems:"center", gap:10, boxShadow:"0 2px 8px rgba(0,0,0,.05)", fontSize:11, color:C.text3, fontWeight:500, fontFamily:"'DM Sans'", whiteSpace:"nowrap" }}>
-        <span>Tap a step to edit</span>
+        <span>Click a card to edit it</span>
         <span style={{ width:1, height:12, background:C.cardBorder }}/>
         <span style={{ display:"inline-flex", alignItems:"center", gap:5 }}>
           <span style={{ width:16, height:16, borderRadius:"50%", background:"#fff", border:`1.5px dashed ${C.text4}`, color:C.text4, fontSize:11, fontWeight:600, display:"inline-flex", alignItems:"center", justifyContent:"center", lineHeight:1 }}>+</span>
           Click to add a block
         </span>
         <span style={{ width:1, height:12, background:C.cardBorder }}/>
-        <span>Drag handle to connect · Drag canvas to pan</span>
+        <span>Drag from a dot to join cards</span>
       </div>
 
       <div style={{ position:"absolute", bottom:14, left:14, display:"flex", gap:6 }}>
-        <button onClick={()=>setTransform({ x:30, y:30, scale:0.7 })} style={{ background:"#fff", border:`1px solid ${C.cardBorder}`, borderRadius:6, padding:"6px 10px", display:"flex", alignItems:"center", gap:6, fontSize:11, fontFamily:"'DM Mono'", fontWeight:700, color:C.text2, cursor:"pointer", boxShadow:"0 2px 8px rgba(0,0,0,.04)" }}>{IC.fit(13)} Fit</button>
+        <button onClick={onFit} style={{ background:"#fff", border:`1px solid ${C.cardBorder}`, borderRadius:6, padding:"6px 10px", display:"flex", alignItems:"center", gap:6, fontSize:11, fontFamily:"'DM Mono'", fontWeight:700, color:C.text2, cursor:"pointer", boxShadow:"0 2px 8px rgba(0,0,0,.04)" }}>{IC.fit(13)} Fit</button>
         <button onClick={onAutoLayout} style={{ background:"#fff", border:`1px solid ${C.cardBorder}`, borderRadius:6, padding:"6px 10px", display:"flex", alignItems:"center", gap:6, fontSize:11, fontFamily:"'DM Mono'", fontWeight:700, color:C.text2, cursor:"pointer", boxShadow:"0 2px 8px rgba(0,0,0,.04)" }}>{IC.flow(13)} Auto layout</button>
       </div>
 
@@ -4167,14 +3860,14 @@ const MiniMap = ({ nodes, transform }) => {
       <div style={{ fontSize:8, fontWeight:700, color:C.muted, letterSpacing:".1em", textTransform:"uppercase", marginBottom:5 }}>Mini-map</div>
       <div style={{ position:"relative", width:mw, height:mh, background:C.sectionBg, borderRadius:6, overflow:"hidden" }}>
         {nodes.map(n=>{
-          const t = NT[n.type];
+          const t = LOOK[n.type] || LOOK.subflow;
           return <div key={n.id} style={{
             position:"absolute",
             left: offX + (n.x - minX) * s,
             top:  offY + (n.y - minY) * s,
             width: NODE_W * s,
             height: nodeH(n) * s,
-            background:t.accent, borderRadius:1, opacity:.9,
+            background:t.color, borderRadius:1, opacity:.9,
           }}/>;
         })}
       </div>
@@ -4278,8 +3971,8 @@ const AutomationBuilderView = ({ automation, onBack, onSave, onToggleStatus, act
     const cfg = automation?.config || {};
     let initialNodes, initialEdges;
     if (cfg.nodes && cfg.nodes.length > 0) {
-      initialNodes = cfg.nodes.map(n => ({ ...n, disabled: n.disabled === true }));
       initialEdges = cfg.edges || [];
+      initialNodes = placed(cfg.nodes.map(n => ({ ...n, disabled: n.disabled === true })), initialEdges);
       setNodes(initialNodes);
       setEdges(initialEdges);
       const next = computeNextId(cfg.nodes);
@@ -4374,6 +4067,24 @@ const AutomationBuilderView = ({ automation, onBack, onSave, onToggleStatus, act
     return { x: (sx - rect.left - t.x) / t.scale, y: (sy - rect.top - t.y) / t.scale };
   };
 
+  const fit = useCallback(() => {
+    if (!nodes.length || !viewportRef.current) return;
+    const rect = appRect(viewportRef.current);
+    const minX = Math.min(...nodes.map(n => n.x)) - 30; const minY = Math.min(...nodes.map(n => n.y)) - 30;
+    const maxX = Math.max(...nodes.map(n => n.x + NODE_W)) + 60; const maxY = Math.max(...nodes.map(n => n.y + nodeH(n))) + 30;
+    const scale = Math.max(0.06, Math.min(rect.width / (maxX - minX), (rect.height - 120) / (maxY - minY), 1));
+    setTransform({ x: (rect.width - (maxX - minX) * scale) / 2 - minX * scale, y: 60 + (rect.height - 120 - (maxY - minY) * scale) / 2 - minY * scale, scale });
+  }, [nodes]);
+  /* A flow opens with its first card on the left, in the middle of the screen. */
+  const shownFor = useRef(null);
+  useEffect(() => {
+    if (!nodes.length || !viewportRef.current || shownFor.current === (automation?.id ?? "new")) return;
+    shownFor.current = automation?.id ?? "new";
+    const rect = appRect(viewportRef.current); const first = nodes.find(n => n.type === "trigger") || nodes[0]; const scale = 0.85;
+    const phone = rect.width < 600;
+    setTransform({ x: (phone ? 20 : 60) - first.x * scale, y: rect.height / 2 - (first.y + nodeH(first) / 2) * scale, scale });
+  });
+  const foldCard = (id) => { const next = nodes.map(n => { if (n.id !== id) return n; const { collapsed, ...rest } = n; return collapsed ? rest : { ...rest, collapsed: true }; }); setNodes(next); pushHistory(next, edges); };
   const autoLayout = useCallback(() => {
     setNodes(prev => {
       const next = layoutTree(prev, edges);
@@ -4545,8 +4256,9 @@ const AutomationBuilderView = ({ automation, onBack, onSave, onToggleStatus, act
     setGhost(null);
     window.removeEventListener("mousemove", onConnectMove);
     window.removeEventListener("mouseup", onConnectUp);
-    const target = findDataAttr(e.target, "handle");
-    if (target && target.dataset.handle === "input") {
+    const card = findDataAttr(e.target, "nodeId"); // dropping anywhere on a card joins it
+    const target = card && nodes.find(n => n.id === card.dataset.nodeId)?.type !== "trigger" ? card : null;
+    if (target) {
       const toId = target.dataset.nodeId;
       if (toId && toId !== c.fromId) {
         setEdges(prev => {
@@ -4611,7 +4323,7 @@ const AutomationBuilderView = ({ automation, onBack, onSave, onToggleStatus, act
     if (e.ctrlKey || e.metaKey) {
       // Ctrl/Cmd+scroll or trackpad pinch → zoom
       const ds = e.deltaY > 0 ? 0.92 : 1.08;
-      setTransform(t => ({ ...t, scale: Math.min(2, Math.max(0.3, t.scale * ds)) }));
+      setTransform(t => ({ ...t, scale: Math.min(2, Math.max(0.06, t.scale * ds)) }));
     } else {
       // Regular scroll → pan
       setTransform(t => ({ ...t, x: t.x - e.deltaX, y: t.y - e.deltaY }));
@@ -4790,22 +4502,8 @@ const AutomationBuilderView = ({ automation, onBack, onSave, onToggleStatus, act
         canUndo={canUndo}
         canRedo={canRedo}
         onZoomIn={() => setTransform(t => ({ ...t, scale: Math.min(2, t.scale * 1.2) }))}
-        onZoomOut={() => setTransform(t => ({ ...t, scale: Math.max(0.3, t.scale / 1.2) }))}
-        onFit={() => {
-          if (!nodes.length || !viewportRef.current) return;
-          const rect = appRect(viewportRef.current);
-          const xs = nodes.map(n => n.x);
-          const ys = nodes.map(n => n.y);
-          const hs = nodes.map(n => nodeH(n));
-          const minX = Math.min(...xs) - 40;
-          const minY = Math.min(...ys) - 40;
-          const maxX = Math.max(...xs.map((x, i) => x + NODE_W)) + 40;
-          const maxY = Math.max(...ys.map((y, i) => y + hs[i])) + 40;
-          const contentW = maxX - minX;
-          const contentH = maxY - minY;
-          const scale = Math.min(rect.width / contentW, rect.height / contentH, 1.0);
-          setTransform({ x: 40 - minX * scale + (rect.width - contentW * scale) / 2, y: 30 - minY * scale + (rect.height - contentH * scale) / 2, scale: Math.max(0.3, scale * 0.9) });
-        }}
+        onZoomOut={() => setTransform(t => ({ ...t, scale: Math.max(0.06, t.scale / 1.2) }))}
+        onFit={fit}
         onAutoLayout={autoLayout}
         onExport={automation?.id ? handleExportAutomation : null}
         onVersions={automation?.id ? () => setShowVersions(true) : null}
@@ -4850,6 +4548,7 @@ const AutomationBuilderView = ({ automation, onBack, onSave, onToggleStatus, act
             onClickEdgeDelete={onClickEdgeDelete}
             onDeleteNode={openConfirm} onDuplicateNode={duplicateNode}
             viewportRef={viewportRef} onViewportMouseDown={onViewportMouseDown}
+            onToggleDisable={toggleNodeDisable} onFold={foldCard} onFit={fit}
             onAutoLayout={autoLayout}
             whatsappAccounts={whatsappAccounts}
           />

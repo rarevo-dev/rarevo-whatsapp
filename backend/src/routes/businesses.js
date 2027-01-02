@@ -443,9 +443,14 @@ router.post('/businesses', adminOnly, async (req, res) => {
     catch (err) { return res.status(400).json({ error: META_HELP(err.message), step: 'whatsapp' }); }
   }
 
+  const requestId = Number(req.body?.requestId) || null; // approving an account request (routes/accountRequests.js)
   const client = await pool.connect(); // platform level: no business context here
   try {
     await client.query('BEGIN');
+    if (requestId) {
+      const { rowCount } = await client.query(`SELECT 1 FROM coexistence.account_requests WHERE id = $1 AND status IN ('new','contacted','ready') FOR UPDATE`, [requestId]);
+      if (!rowCount) throw Object.assign(new Error('This account request was already handled'), { status: 409 });
+    }
     const slug = await uniqueSlug(client, name);
     const { rows } = await client.query(
       `INSERT INTO coexistence.businesses
@@ -479,8 +484,9 @@ router.post('/businesses', adminOnly, async (req, res) => {
     }
     let owner = null;
     if (login) owner = await addMember(client, biz.id, login, { role: 'business_admin', actorId: req.user.id }).catch(e => { e.step = 'login'; throw e; });
+    if (requestId) await client.query(`UPDATE coexistence.account_requests SET status = 'approved', business_id = $2, handled_by = $3, updated_at = NOW() WHERE id = $1`, [requestId, biz.id, req.user.id]);
     await client.query('COMMIT');
-    await audit(biz.id, req.user.id, 'business.created', { name, whatsapp: !!account, automation: bot?.name || null, features: options, loginUserId: owner?.userId || null });
+    await audit(biz.id, req.user.id, 'business.created', { requestId: requestId || undefined, name, whatsapp: !!account, automation: bot?.name || null, features: options, loginUserId: owner?.userId || null });
     res.status(201).json({
       login: owner ? { email: login.email, existingAccount: !owner.created, temporaryPassword: owner.temp || undefined } : null,
       business: businessShape(biz),

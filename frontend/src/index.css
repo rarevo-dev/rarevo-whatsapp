@@ -151,3 +151,8 @@ div:has(> table) { overflow-x: auto !important; }
 
 /* Smallest phones: the customer name matters more than the picture. */
 @media (max-width: 385px) { .rv-chat-head > div:first-child:not(:only-child) { display: none !important; } }
+
+/* Automation cards: the "remove this line" button appears when it is needed. */
+.rv-edge-x { opacity: 0; transition: opacity .12s; }
+.rv-edge:hover .rv-edge-x, .rv-edge:focus-within .rv-edge-x { opacity: 1; }
+@media (hover: none) { .rv-edge-x { opacity: 1; } }

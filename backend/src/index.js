@@ -164,6 +164,10 @@ app.all('/api/mcp/http/:key', mcpHttpHandler);
 const { router: businessTeamRouter, publicRouter: invitePublicRouter } = require('./routes/businessTeam');
 app.use('/api/invites', rateLimit({ windowMs: 15 * 60 * 1000, max: 30, standardHeaders: true, legacyHeaders: false }));
 app.use('/api', invitePublicRouter);
+const { router: accountRequestsRouter, publicRouter: accountRequestsPublicRouter } = require('./routes/accountRequests');
+app.use('/api/public/account-requests', rateLimit({ windowMs: 60 * 60 * 1000, max: parseInt(process.env.ACCOUNT_REQUEST_RATE_LIMIT || '8', 10), standardHeaders: true, legacyHeaders: false,
+  handler: (req, res) => res.status(429).json({ error: 'Too many requests. Please try again in an hour, or message us on WhatsApp.' }) }));
+app.use('/api', accountRequestsPublicRouter); // "Create account" on the home page
 app.use('/api', authRouter);
 
 // Protected routes
@@ -172,6 +176,7 @@ app.use('/api', authMiddleware, usersRouter);
 app.use('/api', authMiddleware, businessesRouter);
 app.use('/api', authMiddleware, crmConnectRouter);
 app.use('/api', authMiddleware, teamRouter);
+app.use('/api', authMiddleware, accountRequestsRouter); // new account requests (Rarevo team and super admin)
 app.use('/api', authMiddleware, healthRouter); // Health & Errors (platform level)
 const { router: storageRouter, platformRouter: storagePlatformRouter } = require('./routes/storage');
 app.use('/api', authMiddleware, storagePlatformRouter); // Super Admin storage (platform level)

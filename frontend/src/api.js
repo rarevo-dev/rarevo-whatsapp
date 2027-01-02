@@ -39,10 +39,19 @@ export const api = {
       req('/auth/setup', { method: 'POST', body: JSON.stringify({ email, password, displayName }) }),
     login: (email, password, as, business) =>
       req('/auth/login', { method: 'POST', body: JSON.stringify({ email, password, as, business }) }),
-    business: (slug) => req(`/auth/business/${encodeURIComponent(slug)}`), // name and logo for its login page
+    business: (slug, byName = false) => req(`/auth/business/${encodeURIComponent(slug)}${byName ? '?name=1' : ''}`), // name and logo for its login page
     logout: () => req('/auth/logout', { method: 'POST' }),
     changePassword: (currentPassword, newPassword) =>
       req('/auth/change-password', { method: 'POST', body: JSON.stringify({ currentPassword, newPassword }) }),
+  },
+  // New business accounts: asked for on the home page, guided by the Rarevo team, approved by the super admin.
+  accountRequests: {
+    send: (data) => req('/public/account-requests', { method: 'POST', body: JSON.stringify(data) }),
+    list: (status = '') => req(`/account-requests?status=${status}`),
+    counts: () => req('/account-requests?counts=1'),
+    add: (data) => req('/account-requests', { method: 'POST', body: JSON.stringify(data) }),
+    update: (id, data) => req(`/account-requests/${id}`, { method: 'PUT', body: JSON.stringify(data) }),
+    remove: (id) => req(`/account-requests/${id}`, { method: 'DELETE' }),
   },
   // Role presets + the full list of permission actions (for the Team page).
   permissionCatalog: () => req('/permissions/catalog'),

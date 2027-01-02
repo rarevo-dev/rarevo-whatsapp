@@ -48,7 +48,7 @@ const INDUSTRIES = ['Retail', 'E-commerce', 'Real estate', 'Education', 'Healthc
 
 /* ───────────────────────── small UI kit ───────────────────────── */
 
-const btn = (kind = 'ghost', extra = {}) => ({
+export const btn = (kind = 'ghost', extra = {}) => ({
   height: 36, padding: '0 14px', borderRadius: 6, fontFamily: FONT, fontSize: 13, fontWeight: 600,
   cursor: 'pointer', display: 'inline-flex', alignItems: 'center', justifyContent: 'center', gap: 7,
   border: kind === 'primary' ? 'none' : `1.5px solid ${C.border}`,
@@ -56,12 +56,12 @@ const btn = (kind = 'ghost', extra = {}) => ({
   color: kind === 'primary' || kind === 'danger' ? '#fff' : C.text, ...extra,
 });
 
-const inputStyle = {
+export const inputStyle = {
   width: '100%', height: 38, borderRadius: 6, border: `1.5px solid ${C.border}`, padding: '0 11px',
   fontFamily: FONT, fontSize: 13, background: C.cardBg, color: C.text, boxSizing: 'border-box', outline: 'none',
 };
 
-function Field({ label, hint, children }) {
+export function Field({ label, hint, children }) {
   return (
     <label style={{ display: 'block', marginBottom: 13 }}>
       <div style={{ fontSize: 12, fontWeight: 600, color: C.text, marginBottom: 5, fontFamily: FONT }}>{label}</div>
@@ -71,7 +71,7 @@ function Field({ label, hint, children }) {
   );
 }
 
-function Modal({ title, subtitle, onClose, children, footer, width = 560 }) {
+export function Modal({ title, subtitle, onClose, children, footer, width = 560 }) {
   useEffect(() => {
     const h = (e) => { if (e.key === 'Escape') onClose(); };
     document.addEventListener('keydown', h);
@@ -100,7 +100,7 @@ function Modal({ title, subtitle, onClose, children, footer, width = 560 }) {
   );
 }
 
-function Notice({ kind = 'error', children }) {
+export function Notice({ kind = 'error', children }) {
   const s = kind === 'error' ? { bg: '#FEF2F2', fg: '#B91C1C', bd: '#FECACA' }
     : kind === 'ok' ? { bg: '#ECFDF5', fg: '#047857', bd: '#A7F3D0' } : { bg: '#FFFBEB', fg: '#92400E', bd: '#FDE68A' };
   return <div style={{ background: s.bg, color: s.fg, border: `1px solid ${s.bd}`, borderRadius: 6, padding: '9px 12px', fontSize: 12.5, marginBottom: 12, lineHeight: 1.45 }}>{children}</div>;
@@ -140,6 +140,7 @@ const CATEGORY = { full: 'Full WhatsApp business', basic: 'Reply to customers', 
 const EMPTY_DETAILS = { name: '', industry: '', contactName: '', contactEmail: '', contactPhone: '', website: '', timezone: 'Asia/Kolkata', notes: '' };
 const EMPTY_WA = { phoneNumberId: '', wabaId: '', accessToken: '', verifyToken: '', metaAppId: '' };
 
+const GuideLink = () => <p style={{ margin: '0 0 12px', fontSize: 13.5 }}><a href="#/connect-guide" target="_blank" rel="noreferrer" style={{ color: C.primary, fontWeight: 600 }}>Step-by-step guide: what to prepare and where to find these details</a></p>;
 function WhatsAppFields({ wa, setWa, onTest, testing, test }) {
   return (
     <>
@@ -173,11 +174,12 @@ function WhatsAppFields({ wa, setWa, onTest, testing, test }) {
   );
 }
 
-function AddBusinessWizard({ onClose, onCreated, onAddAnother, canPickTeam }) {
+/** `request`: an account request that is being approved; its details are filled in (pages/AccountRequestsPage.jsx). */
+export function AddBusinessWizard({ onClose, onCreated, onAddAnother, canPickTeam, request = null }) {
   const [step, setStep] = useState(0);
-  const [category, setCategory] = useState('');
+  const [category, setCategory] = useState(request?.category || '');
   const [categories, setCategories] = useState([]);
-  const [details, setDetails] = useState(EMPTY_DETAILS);
+  const [details, setDetails] = useState(request ? { ...EMPTY_DETAILS, name: request.businessName, industry: INDUSTRIES.includes(request.industry) ? request.industry : '', contactName: request.contactName, contactEmail: request.email, contactPhone: `+${request.phone}`, website: request.website || '', notes: [request.industry && !INDUSTRIES.includes(request.industry) && `Business type: ${request.industry}`, request.message, request.note].filter(Boolean).join('\n') } : EMPTY_DETAILS);
   const [wa, setWa] = useState(EMPTY_WA);
   // How to connect WhatsApp: 'facebook' (client logs in with Facebook right after the business is
   // created), 'manual' (paste Cloud API IDs + token now) or 'later'.
@@ -202,8 +204,9 @@ function AddBusinessWizard({ onClose, onCreated, onAddAnother, canPickTeam }) {
 
   useEffect(() => {
     api.businesses.automationTemplates().then(setTemplates).catch(() => {});
-    api.permissionCatalog().then(c => { setCategories(c.categories || []); setCatalog(c.features || []); setExtra({ presets: c.presets || [], supportTeam: c.supportTeam || [] }); setFeatures((c.features || []).filter(f => f.basic).map(f => f.key)); }).catch(e => setError(errMsg(e)));
+    api.permissionCatalog().then(c => { setCategories(c.categories || []); setCatalog(c.features || []); setExtra({ presets: c.presets || [], supportTeam: c.supportTeam || [] }); const asked = (c.categories || []).find(x => x.key === request?.category); setFeatures((c.features || []).filter(f => (asked ? asked.features.includes(f.key) : f.basic)).map(f => f.key)); }).catch(e => setError(errMsg(e)));
     if (canPickTeam) api.users.list().then(u => setUsers((Array.isArray(u) ? u : u.users || []).filter(x => x.isActive !== false && x.role !== 'admin'))).catch(() => {});
+  // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [canPickTeam]);
 
   const otp = category === 'otp'; // only login codes: nothing to automate and no options to choose
@@ -237,6 +240,7 @@ function AddBusinessWizard({ onClose, onCreated, onAddAnother, canPickTeam }) {
     setBusy(true); setError('');
     try {
       const res = await api.businesses.create({
+        requestId: request?.id,
         details,
         whatsapp: skipWa ? undefined : wa,
         category,
@@ -260,8 +264,8 @@ function AddBusinessWizard({ onClose, onCreated, onAddAnother, canPickTeam }) {
     return (
       <Modal title="Business created 🎉" subtitle={`${result.business.name} is ready.`} onClose={onClose}
         footer={<>
-          <button style={btn('ghost')} onClick={onAddAnother}><Plus size={15} /> Add another business</button>
-          <button style={btn('primary')} onClick={onClose}>Back to dashboard</button>
+          {onAddAnother && <button style={btn('ghost')} onClick={onAddAnother}><Plus size={15} /> Add another business</button>}
+          <button style={btn('primary')} onClick={onClose}>{request ? 'Done' : 'Back to dashboard'}</button>
         </>}>
         {result.login
           ? <LoginDetails slug={result.business.slug} email={result.login.email} existing={result.login.existingAccount} password={result.login.existingAccount ? '' : (login.password || result.login.temporaryPassword)} />
@@ -294,7 +298,7 @@ function AddBusinessWizard({ onClose, onCreated, onAddAnother, canPickTeam }) {
   }
 
   return (
-    <Modal title="Add Business" subtitle={`Step ${step + 1} of ${STEPS.length} · ${on}`} onClose={onClose} width={600}
+    <Modal title={request ? 'Approve and open account' : 'Add Business'} subtitle={`Step ${step + 1} of ${STEPS.length} · ${on}`} onClose={onClose} width={600}
       footer={<>
         {step > 0 && <button style={btn('ghost')} onClick={() => { setError(''); setStep(s => s - 1); }} disabled={busy}><ChevronLeft size={15} /> Back</button>}
         <div style={{ flex: 1 }} />
@@ -350,6 +354,7 @@ function AddBusinessWizard({ onClose, onCreated, onAddAnother, canPickTeam }) {
             </Notice>
           )}
           {waMode === 'manual' && <WhatsAppFields wa={wa} setWa={(v) => { setWa(v); setTest(null); }} onTest={runTest} testing={testing} test={test} />}
+          <GuideLink />
           {waMode === 'later' && (
             <Notice kind="warn">The business will be created in <b>Onboarding</b>. Its automation stays a draft until a number is connected.
               Connect it any time from the business card → <b>Connect WhatsApp</b>.</Notice>
@@ -561,6 +566,7 @@ function ConnectWhatsAppModal({ biz, onClose, onSaved }) {
               onClick={() => setMode('facebook')}>Connect with Facebook</button>
             <button style={btn(mode === 'manual' ? 'primary' : 'ghost', { flex: 1 })} onClick={() => setMode('manual')}>Enter details manually</button>
           </div>
+          <GuideLink />
           {mode === 'facebook'
             ? <FacebookEmbeddedSignup businessId={biz.id}
                 onConnected={(r) => { setError(''); setSaved(r); onSaved(); }}
