@@ -86,7 +86,7 @@ const RULES = [
   { at: 'chat-requests my-work', any: ['support-desk'] },
   { at: 'customers', any: ['contacts', 'leads', 'chats', 'submissions', 'records'] },
   { at: 'follow-ups follow-up-enrollments', any: ['follow-ups'], read: ['chatbot-builder'] },
-  { at: 'chatbots executions automation-library automation-activity chatbot-stats', any: ['chatbot-builder'], read: ['marketing'] },
+  { at: 'chatbots executions automation-library automation-activity automation-settings chatbot-stats', any: ['chatbot-builder'], read: ['marketing'] },
   { at: 'ad-stats ad-category', any: ['chatbot-builder', 'marketing'] },
   { at: 'marketing', any: ['marketing'], read: ['chatbot-builder'] },
   { at: 'agents', any: ['ai-agent-builder'], read: ['chatbot-builder'] },

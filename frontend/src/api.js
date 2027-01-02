@@ -508,6 +508,13 @@ export const api = {
       });
     },
   },
+  // Automations stay silent in chats our team started: the setting, and one chat.
+  teamChats: {
+    settings: () => req('/automation-settings'),
+    saveSettings: (on) => req('/automation-settings', { method: 'PUT', body: JSON.stringify({ quietInTeamChats: on }) }),
+    chat: (waNumber, contactNumber) => req(`/chat-automation?waNumber=${encodeURIComponent(waNumber)}&contactNumber=${encodeURIComponent(contactNumber)}`),
+    setChat: (waNumber, contactNumber, mode) => req('/chat-automation', { method: 'PUT', body: JSON.stringify({ waNumber, contactNumber, mode }) }),
+  },
   // Per-conversation bot control (Chats header 🤖 toggle).
   agentConversation: {
     status: (waNumber, contactNumber) =>

@@ -212,6 +212,7 @@ app.use('/api', whatsappAccountsRouter);
 app.use('/api', googleIntegrationsRouter);
 app.use('/api', agentsRouter);
 app.use('/api', agentConversationRouter);
+app.use('/api', require('./routes/teamChats').router); // automations stay out of the team's own chats
 app.use('/api', mcpAdminRouter);
 app.use('/api', aiModelsRouter);
 app.use('/api', eventsRouter);

@@ -589,6 +589,9 @@ router.post('/webhook/whatsapp', async (req, res) => {
             if (isTooOldToReply(record)) { await setOutcome(record, 'stale'); continue; }
             // Meta sent the same message again: it must not answer the next question of a waiting flow.
             if (record.isDuplicate) { await setOutcome(record, 'duplicate'); continue; }
+            // Our team started this chat or is talking in it: no automation, no AI, no automatic "we are closed".
+            const team = await require('../services/teamChats').automationState(record.wa_number, record.contact_number);
+            if (!team.answers) { await stopWaitingFlows(record.wa_number, record.contact_number); await setOutcome(record, 'team_chat'); continue; }
             // Outside office hours: polite "we're closed" reply (once per 12 h); the bot still runs.
             await require('../services/officeHours').sendClosedReplyIfNeeded(record, require('../tenant').getBusinessId());
             const { rows: pausedRows } = await pool.query(

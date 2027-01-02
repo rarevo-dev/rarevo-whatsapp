@@ -3,6 +3,7 @@ import { Search, Loader2, MoreVertical, Phone, Pencil, X, Send, Lock, Paperclip,
 import { usePolling } from '../hooks/usePolling.js';
 import { useServerEvents } from '../hooks/useServerEvents.js';
 import { api } from '../api.js';
+import { useChatAutomation, AutomationLine } from './TeamChats.jsx';
 import { useQuickReplies, QuickReplyMenu, NotesPanel, WindowBar, TemplateSendModal } from './ChatExtras.jsx';
 import { C, FONT, MONO, maskPhone, darkenColor } from '../constants.js';
 import MessageBubble, { quoteSnippet } from './MessageBubble.jsx';
@@ -570,6 +571,8 @@ export default function ChatWindow({ waNumber, contactNumber, onContactSaved }) 
       ?.then(setAgentConv, () => setAgentConv(null));
   }, [waNumber, contactNumber]);
 
+  const [autoState, setAuto] = useChatAutomation(waNumber, contactNumber, data?.messages?.length);
+
   // Take over / return to bot.
   const toggleAgentBot = async () => {
     if (!agentConv?.hasAgent || agentBusy) return;
@@ -1067,6 +1070,14 @@ export default function ChatWindow({ waNumber, contactNumber, onContactSaved }) 
                   >
                     <User size={15} color={C.textSecondary} /><span>Contact info</span>
                   </button>
+                  {autoState && <button
+                    onClick={() => { setAuto(autoState.answers ? 'off' : 'on'); setMenuOpen(false); }}
+                    style={menuItemStyle}
+                    onMouseEnter={e => { e.currentTarget.style.background = '#F3F4F6'; }}
+                    onMouseLeave={e => { e.currentTarget.style.background = '#fff'; }}
+                  >
+                    <Bot size={15} color={C.textSecondary} /><span>{autoState.answers ? 'Turn automation off here' : 'Turn automation on here'}</span>
+                  </button>}
                   <button
                     onClick={() => { refetch(); setMenuOpen(false); }}
                     style={menuItemStyle}
@@ -1091,6 +1102,7 @@ export default function ChatWindow({ waNumber, contactNumber, onContactSaved }) 
         )}
       </div>
 
+      <AutomationLine state={autoState} onSet={setAuto} />
       {visibleSuggestions.length > 0 && (
         <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap', padding: '6px 14px', background: '#FFFBEB', borderBottom: '1px solid #FDE68A', fontFamily: FONT, fontSize: 12, color: '#92400E' }}>
           <span style={{ fontWeight: 700 }}>Suggested category:</span>

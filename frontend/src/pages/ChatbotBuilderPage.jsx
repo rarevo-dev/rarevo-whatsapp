@@ -2,6 +2,7 @@ import { useState, useEffect, useMemo, useRef } from 'react';
 import { Plus, Pencil, Trash2, Loader2, Search, Bot, X, Copy, Upload, BarChart3, Megaphone } from 'lucide-react';
 import DeleteConfirmModal from '../components/DeleteConfirmModal.jsx';
 import AutomationBuilderView from '../components/AutomationBuilderView.jsx';
+import { QuietSetting } from '../components/TeamChats.jsx';
 import { useTableSelection, SelectAllCheckbox, RowCheckbox, BulkDeleteButton, runBulkDelete } from '../components/TableSelection.jsx';
 import { AutomationLibraryModal } from '../components/LibraryModals.jsx';
 import { api } from '../api.js';
@@ -170,6 +171,7 @@ const OUTCOME = {
   limit:    { label: 'Matched · limit (not sent)', color: '#E65100', bg: '#FFF3E0' },
   in_flow:  { label: 'Answer to a waiting flow', color: '#1565C0', bg: '#E3F2FD' },
   duplicate:{ label: 'Duplicate from Meta · ignored', color: '#888', bg: '#F5F5F0' },
+  team_chat: { label: 'Your team\'s chat, automation silent', color: '#3F3F46', bg: '#F4F4F5' },
   paused_business: { label: 'Business paused', color: '#A32D2D', bg: '#FCEBEB' },
 };
 
@@ -616,6 +618,8 @@ function ChatbotList({ onLibrary, chatbots, loading, onAdd, onEdit, onDelete, on
           </button>
         </div>
       </div>
+
+      <QuietSetting />
 
       {/* Top: tall live feed on the left, ads + overview on the right; the automation list sits below. */}
       <style>{`.rv-auto-top{display:grid;grid-template-columns:minmax(340px,420px) 1fr;gap:16px;margin-bottom:16px;align-items:stretch}
