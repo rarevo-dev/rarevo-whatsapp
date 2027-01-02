@@ -34,7 +34,7 @@ function Section({ icon: Icon, title, count, tone = '#1D4ED8', children, empty }
     </section>
   );
 }
-function Row({ title, sub, right, onClick, action }) {
+function Row({ title, sub, right, onClick, action, onHandled }) {
   return (
     <div onClick={onClick} style={{ display: 'flex', alignItems: 'center', gap: 10, padding: '8px 0', borderTop: `1px solid ${C.border}`, cursor: onClick ? 'pointer' : 'default' }}>
       <div style={{ flex: 1, minWidth: 0 }}>
@@ -42,6 +42,7 @@ function Row({ title, sub, right, onClick, action }) {
         {sub && <div style={{ fontSize: 11.5, color: C.textMuted, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{sub}</div>}
       </div>
       {right && <span style={{ fontSize: 11, color: C.textMuted, whiteSpace: 'nowrap' }}>{right}</span>}
+      {onHandled && <button onClick={(e) => { e.stopPropagation(); onHandled(); }} title="Use this when you already spoke to them by call or somewhere else" style={{ height: 28, padding: '0 10px', borderRadius: 6, border: 'none', background: 'none', color: C.textSecondary, fontSize: 12.5, fontWeight: 600, cursor: 'pointer', fontFamily: FONT, whiteSpace: 'nowrap' }}>Already handled</button>}
       {action && <button onClick={(e) => { e.stopPropagation(); onClick && onClick(); }} style={{ height: 28, padding: '0 10px', borderRadius: 6, border: `1px solid ${C.border}`, background: C.cardBg, color: C.text, fontSize: 12, fontWeight: 700, cursor: 'pointer', fontFamily: FONT }}>{action}</button>}
     </div>
   );
@@ -54,11 +55,13 @@ export default function SupportDeskPage({ user }) {
   const load = useCallback(() => { api.supportDesk().then(x => { setD(x); setErr(''); }).catch(e => setErr(e.message)); }, []);
   useEffect(() => { load(); const t = setInterval(load, 30000); return () => clearInterval(t); }, [load]);
 
+  const handled = (c) => api.chatRequests.chatHandled(c.waNumber, c.contactNumber).then(load).catch(e => setErr(e.message));
+
   const name = d?.me?.name || user?.displayName || user?.username || '';
   const role = ROLE[d?.me?.role] || 'Support team';
   const alerts = d ? [
     d.waiting.length > 0 && { tone: ['#FEF3C7', '#B45309'], icon: Clock, text: `${d.waiting.length} customer${d.waiting.length === 1 ? ' is' : 's are'} waiting for a reply`, go: '#sd-waiting' },
-    d.needTemplate.length > 0 && { tone: ['#FEE2E2', '#B91C1C'], icon: AlertTriangle, text: `${d.needTemplate.length} chat${d.needTemplate.length === 1 ? '' : 's'} past 24 hours — send a template to open them again`, go: '#sd-template' },
+    d.needTemplate.length > 0 && { tone: ['#FEE2E2', '#B91C1C'], icon: AlertTriangle, text: `${d.needTemplate.length} chat${d.needTemplate.length === 1 ? '' : 's'} not answered within 24 hours. Send a template to write to them again`, go: '#sd-template' },
     d.followUps.length > 0 && { tone: ['#EDE9FE', '#6D28D9'], icon: ListChecks, text: `${d.followUps.length} follow-up${d.followUps.length === 1 ? '' : 's'} due today`, go: '#sd-follow' },
     d.formLeads.some(l => l.status === 'new') && { tone: ['#DBEAFE', '#1D4ED8'], icon: Globe, text: `${d.formLeads.filter(l => l.status === 'new').length} new website form lead${d.formLeads.filter(l => l.status === 'new').length === 1 ? '' : 's'}`, go: '#sd-forms' },
   ].filter(Boolean) : [];
@@ -97,12 +100,12 @@ export default function SupportDeskPage({ user }) {
         <div style={{ display: 'flex', gap: 16, flexWrap: 'wrap' }}>
           <div id="sd-waiting" style={{ flex: 1, minWidth: 'min(320px, 100%)', display: 'flex' }}>
             <Section icon={Clock} tone="#B45309" title="Waiting for a reply" count={d.waiting.length} empty="No customer is waiting.">
-              {d.waiting.slice(0, 15).map(c => <Row key={c.waNumber + c.contactNumber} title={who(c)} sub={[c.unassigned && 'Unassigned', c.lastMessage || 'Photo or file'].filter(Boolean).join(', ')} right={ago(c.lastAt)} action="Reply" onClick={() => openChat(c.waNumber, c.contactNumber)} />)}
+              {d.waiting.slice(0, 15).map(c => <Row key={c.waNumber + c.contactNumber} title={who(c)} sub={[c.unassigned && 'Unassigned', c.lastMessage || 'Photo or file'].filter(Boolean).join(', ')} right={ago(c.lastAt)} action="Reply" onHandled={() => handled(c)} onClick={() => openChat(c.waNumber, c.contactNumber)} />)}
             </Section>
           </div>
           <div id="sd-template" style={{ flex: 1, minWidth: 'min(320px, 100%)', display: 'flex' }}>
-            <Section icon={FileText} tone="#B91C1C" title="Past 24 hours — send a template" count={d.needTemplate.length} empty="No closed chats. When a chat is older than 24 hours, it shows here.">
-              {d.needTemplate.slice(0, 15).map(c => <Row key={c.waNumber + c.contactNumber} title={who(c)} sub={`Last customer message ${ago(c.lastIn)}`} action="Send template" onClick={() => openChat(c.waNumber, c.contactNumber)} />)}
+            <Section icon={FileText} tone="#B91C1C" title="Past 24 hours — send a template" count={d.needTemplate.length} empty="Nobody was left without an answer. A customer who waits longer than 24 hours shows here.">
+              {d.needTemplate.slice(0, 15).map(c => <Row key={c.waNumber + c.contactNumber} title={who(c)} sub={`Last customer message ${ago(c.lastIn)}`} action="Send template" onHandled={() => handled(c)} onClick={() => openChat(c.waNumber, c.contactNumber)} />)}
             </Section>
           </div>
         </div>

@@ -540,10 +540,10 @@ router.post('/webhook/whatsapp', async (req, res) => {
         try { await require('../services/followUps').onInbound(r); } catch (e) { console.error('[webhook] follow-up check failed:', e.message); }
       }
 
-      // Someone replied from the WhatsApp Business phone app: a waiting flow in that chat stops.
+      // Someone replied from the WhatsApp Business phone app: a waiting flow stops, and the customer no longer waits for the team.
       for (const r of allRecords) {
         if (r.direction !== 'outgoing' || ['status', 'reaction'].includes(r.message_type) || r.isDuplicate) continue;
-        try { await stopWaitingFlows(r.wa_number, r.contact_number); } catch (e) { console.error('[webhook] stop flows failed:', e.message); }
+        try { await require('../services/teamChats').teamAnswered(r.wa_number, r.contact_number, { at: r.timestamp }); } catch (e) { console.error('[webhook] team answer failed:', e.message); }
       }
 
       // Track every message that came from a Meta ad (independent of automations).

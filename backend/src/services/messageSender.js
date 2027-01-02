@@ -114,10 +114,10 @@ async function insertPendingRow({ account, toNumber, messageType, messageBody, m
   // Hard gate for every message (covers broadcast loops that resolve the account once).
   const lim = await dailyLimitStatus();
   if (lim.reached) { const e = new Error(limitMessage(lim)); e.code = limitCode(lim); throw e; }
-  // Sent by a person, not by an automation: stop any flow that is waiting in this chat.
+  // Sent by a person, not by an automation: a waiting flow stops and the customer no longer counts as waiting.
   if (sentByUserId) {
-    await require('../engine/automationEngine').stopWaitingFlows(account.displayPhoneNumber.replace(/\D/g, ''), String(toNumber).replace(/\D/g, ''))
-      .catch(e => console.error('[messageSender] stop flows:', e.message));
+    await require('./teamChats').teamAnswered(account.displayPhoneNumber.replace(/\D/g, ''), String(toNumber).replace(/\D/g, ''), { userId: Number(sentByUserId) })
+      .catch(e => console.error('[messageSender] team answered:', e.message));
   }
   const messageId = localMessageId();
   await pool.query(

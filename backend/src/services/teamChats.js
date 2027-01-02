@@ -43,4 +43,28 @@ async function setChatMode(waNumber, contactNumber, mode) {
   if (mode === 'off') await require('../engine/automationEngine').stopWaitingFlows(waNumber, contactNumber);
 }
 
-module.exports = { automationState, quietSetting, setQuiet, setChatMode, TALKING_DAYS };
+/**
+ * A person of our team answered: in Rarevo (userId), from the phone app, or outside WhatsApp ("already handled").
+ * Everything that says "this customer waits" up to that moment is cleared: a waiting flow, the request to the team with
+ * its notifications, and the unread number. `at` is when they answered, so a late copy of an old message clears nothing newer.
+ */
+async function teamAnswered(waNumber, contactNumber, { userId = null, at = new Date(), handled = false } = {}) {
+  await require('../engine/automationEngine').stopWaitingFlows(waNumber, contactNumber);
+  await pool.query(
+    `INSERT INTO coexistence.conversation_reads (wa_number, contact_number, last_read_at) VALUES ($1,$2,$3)
+     ON CONFLICT (wa_number, contact_number) DO UPDATE SET last_read_at = GREATEST(coexistence.conversation_reads.last_read_at, EXCLUDED.last_read_at)`, [waNumber, contactNumber, at]);
+  if (handled) {
+    await pool.query(
+      `INSERT INTO coexistence.contacts (wa_number, contact_number, handled_at) VALUES ($1,$2,$3)
+       ON CONFLICT (wa_number, contact_number) DO UPDATE SET handled_at = EXCLUDED.handled_at, updated_at = NOW()`, [waNumber, contactNumber, at]);
+  }
+  await require('./chatRequests').closeAnswered(waNumber, contactNumber, { userId, at });
+}
+
+// Words that end a talk ("ok", "thank you sir"). After our answer they need no reply, so they do not count as waiting.
+const ENDS = 'ok+|okay+|okey|k+|thanks?( you)?|thank ?u|thx|tnx|tq|ty|done|noted|got it|sure|fine|great|welcome|good ?night|theek hai|thik hai|👍|🙏|👌|😊|❤️';
+const POLITE = `${ENDS}|so much|very much|a lot|sir|ma''?a?m|madam|mam|bro|ji|🏻|🏼|🏽|🏾|🏿`;
+/** SQL: is this text only such words? */
+const endsTalk = (col) => `(btrim(lower(COALESCE(${col}, ''))) ~ '^(${ENDS})([ .,!]*(${POLITE}))*[ .,!]*$')`;
+
+module.exports = { teamAnswered, endsTalk, automationState, quietSetting, setQuiet, setChatMode, TALKING_DAYS };

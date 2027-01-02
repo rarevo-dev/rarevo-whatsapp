@@ -145,6 +145,7 @@ async function acceptRequest(id, user) {
     await client.query('COMMIT');
     const name = user.displayName || user.username || null;
     const request = shape({ ...r, accepted_by_name: name });
+    await require('../tenant').runAsPlatform(() => pool.query('UPDATE coexistence.notifications SET read_at = NOW() WHERE business_id = $1 AND dedupe_key = ANY($2) AND read_at IS NULL', [businessId, [`chat_request:${r.id}`, `chat_request_overdue:${r.id}`]])).catch(e => console.error('[chat-requests] notifications:', e.message));
     emit('chat-request-closed', { ...request, businessId });
     emit('contact-assignment-changed', { waNumber: r.wa_number, contactNumber: r.contact_number, assignedUserId: user.id, businessId });
     return request;
@@ -159,7 +160,26 @@ async function cancelForConversation(waNumber, contactNumber) {
   const { rows } = await pool.query(
     `UPDATE coexistence.chat_requests SET status = 'cancelled', closed_at = NOW()
       WHERE wa_number = $1 AND contact_number = $2 AND status = 'pending' RETURNING *`, [waNumber, contactNumber]);
-  for (const r of rows) emit('chat-request-closed', shape(r));
+  for (const r of rows) emit('chat-request-closed', { ...shape(r), businessId: getBusinessId() });
+  return rows.length;
+}
+
+/** Somebody already answered this customer: the request closes for everyone and its notifications count as read.
+ *  Answered in Rarevo: that person takes the chat, as if they had pressed Accept. Requests made after `at` stay open. */
+async function closeAnswered(waNumber, contactNumber, { userId = null, at = new Date() } = {}) {
+  const businessId = getBusinessId();
+  const { rows } = await pool.query(
+    `UPDATE coexistence.chat_requests r SET status = CASE WHEN $3::bigint IS NULL THEN 'cancelled' ELSE 'accepted' END, accepted_by = $3, accepted_at = CASE WHEN $3::bigint IS NULL THEN NULL ELSE NOW() END, closed_at = NOW()
+      WHERE wa_number = $1 AND contact_number = $2 AND status = 'pending' AND created_at <= $4::timestamptz + INTERVAL '2 seconds'
+      RETURNING *, (SELECT COALESCE(u.display_name, u.username) FROM coexistence.forgecrm_users u WHERE u.id = $3) AS accepted_by_name`, [waNumber, contactNumber, userId, at]);
+  if (!rows.length) return 0;
+  if (userId) {
+    await pool.query(`UPDATE coexistence.contacts SET assigned_user_id = COALESCE(assigned_user_id, $3), updated_at = NOW() WHERE wa_number = $1 AND contact_number = $2`, [waNumber, contactNumber, userId]);
+    await pool.query(`UPDATE coexistence.leads SET assigned_user_id = $2, updated_at = NOW() WHERE phone = regexp_replace($1, '\\D', '', 'g') AND assigned_user_id IS NULL`, [contactNumber, userId]);
+  }
+  const keys = rows.flatMap(r => [`chat_request:${r.id}`, `chat_request_overdue:${r.id}`]);
+  await require('../tenant').runAsPlatform(() => pool.query('UPDATE coexistence.notifications SET read_at = NOW() WHERE business_id = $1 AND dedupe_key = ANY($2) AND read_at IS NULL', [businessId, keys]));
+  for (const r of rows) emit('chat-request-closed', { ...shape(r), businessId });
   return rows.length;
 }
 
@@ -213,4 +233,4 @@ async function sweep() {
   return { announced, escalated };
 }
 
-module.exports = { sweep, openRequest, acceptRequest, cancelForConversation, listForUser, eligibleUserIds };
+module.exports = { sweep, openRequest, acceptRequest, cancelForConversation, closeAnswered, listForUser, eligibleUserIds };

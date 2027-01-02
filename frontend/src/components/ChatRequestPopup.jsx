@@ -74,6 +74,12 @@ export default function ChatRequestPopup({ businessId, onOpenChat }) {
     } finally { setBusy(null); }
   };
 
+  const handled = async (r) => {
+    setBusy(r.id);
+    try { await api.chatRequests.handled(r.id); } catch (e) { setToast(e.message || 'Could not save this'); setTimeout(() => setToast(''), 5000); }
+    setItems(list => list.filter(x => x.id !== r.id)); setBusy(null); load();
+  };
+
   // Ring again every 10 seconds until someone accepts, the card is hidden, or the sound is off.
   const waitingCount = items.filter(r => !hidden.has(r.id)).length;
   useEffect(() => {
@@ -110,7 +116,8 @@ export default function ChatRequestPopup({ businessId, onOpenChat }) {
           <button onClick={() => accept(r)} disabled={busy === r.id} style={{
             marginTop: 10, width: '100%', height: 36, border: 'none', borderRadius: 4, background: '#16A34A', color: '#fff',
             fontWeight: 800, fontSize: 13.5, cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 6, fontFamily: FONT,
-          }}><Check size={15} />{busy === r.id ? 'Accepting…' : 'Accept & open chat'}</button>
+          }}><Check size={15} />{busy === r.id ? 'Please wait…' : 'Accept & open chat'}</button>
+          <button type="button" onClick={() => handled(r)} disabled={busy === r.id} title="Use this when you already spoke to them by call or somewhere else" style={{ marginTop: 6, width: '100%', height: 34, border: `1px solid ${C.border}`, borderRadius: 4, background: C.cardBg, color: C.text, fontWeight: 600, fontSize: 13.5, cursor: 'pointer', fontFamily: FONT }}>Already handled</button>
         </div>
       ))}
       {visible.length > 0 && <div style={{ display: 'flex', justifyContent: 'flex-end', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>

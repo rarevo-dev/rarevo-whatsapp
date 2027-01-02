@@ -5,6 +5,7 @@
 const { Router } = require('express');
 const pool = require('../db');
 const { requireAction, seesAllChats } = require('../middleware/access');
+const { endsTalk } = require('../services/teamChats');
 
 const router = Router();
 const DAY = 24 * 3600 * 1000;
@@ -18,10 +19,11 @@ router.get('/support-desk', requireAction(['chats.view', 'chats.reply']), async 
         `WITH last AS (
            SELECT DISTINCT ON (ch.wa_number, ch.contact_number) ch.wa_number, ch.contact_number, ch.direction, ch.message_body, ch.timestamp
              FROM coexistence.chat_history ch
-            WHERE ch.timestamp > NOW() - INTERVAL '30 days'
+            WHERE ch.timestamp > NOW() - INTERVAL '30 days' AND ch.message_type NOT IN ('status','reaction')
             ORDER BY ch.wa_number, ch.contact_number, ch.timestamp DESC)
          SELECT l.wa_number, l.contact_number, l.direction, l.message_body, l.timestamp,
                 COALESCE(NULLIF(c.name, ''), c.profile_name) AS name, c.assigned_user_id,
+                (l.direction = 'incoming' AND (c.handled_at IS NULL OR l.timestamp > c.handled_at) AND NOT ${endsTalk('l.message_body')}) AS needs_reply,
                 (SELECT MAX(h.timestamp) FROM coexistence.chat_history h
                   WHERE h.wa_number = l.wa_number AND h.contact_number = l.contact_number AND h.direction = 'incoming') AS last_in
            FROM last l
@@ -57,15 +59,15 @@ router.get('/support-desk', requireAction(['chats.view', 'chats.reply']), async 
     const now = Date.now();
     const view = (r) => ({
       waNumber: r.wa_number, contactNumber: r.contact_number, name: r.name || null, lastMessage: r.message_body,
-      lastAt: r.timestamp, lastFromCustomer: r.direction === 'incoming', lastIn: r.last_in,
+      lastAt: r.timestamp, lastFromCustomer: r.direction === 'incoming', needsReply: !!r.needs_reply, lastIn: r.last_in,
       mine: Number(r.assigned_user_id) === Number(uid), unassigned: r.assigned_user_id == null,
       windowOpen: !!(r.last_in && now - new Date(r.last_in).getTime() < DAY),
     });
     const rows = chats.rows.map(view);
     res.json({
       me: { id: uid, name: (me.rows[0] && me.rows[0].name) || '', role: req.businessRole || (all ? 'admin' : ''), seesAll: all },
-      waiting: rows.filter(c => c.lastFromCustomer && c.windowOpen),
-      needTemplate: rows.filter(c => c.mine && c.lastIn && !c.windowOpen),
+      waiting: rows.filter(c => c.needsReply && c.windowOpen),
+      needTemplate: rows.filter(c => c.mine && c.needsReply && !c.windowOpen) /* nobody answered in time */,
       myChats: rows.filter(c => c.mine).slice(0, 50),
       answers: answers.rows,
       formLeads: forms.rows,

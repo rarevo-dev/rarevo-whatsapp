@@ -385,6 +385,8 @@ export const api = {
     list: () => req('/chat-requests'),
     accept: (id) => req(`/chat-requests/${id}/accept`, { method: 'POST' }),
     create: (data) => req('/chat-requests', { method: 'POST', body: JSON.stringify(data) }),
+    handled: (id) => req(`/chat-requests/${id}/handled`, { method: 'POST' }),
+    chatHandled: (waNumber, contactNumber) => req('/chat-handled', { method: 'POST', body: JSON.stringify({ waNumber, contactNumber }) }),
   },
   myWork: () => req('/my-work'),
   quickReplies: {

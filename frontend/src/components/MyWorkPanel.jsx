@@ -41,6 +41,7 @@ export default function MyWorkPanel() {
   useEffect(() => { load(); const t = setInterval(load, 30000); return () => clearInterval(t); }, [load]);
   useServerEvents(useCallback(() => load(), [load]), EVENTS, getBusinessId());
 
+  const handled = async (r) => { setBusy(r.id); try { await api.chatRequests.handled(r.id); } catch (e) { setErr(e.message); } finally { setBusy(null); load(); } };
   const accept = async (r) => {
     setBusy(r.id);
     try { await api.chatRequests.accept(r.id); openChat(r.waNumber, r.contactNumber); }
@@ -73,6 +74,7 @@ export default function MyWorkPanel() {
                   <div style={{ fontWeight: 700, fontSize: 13, color: C.text }}>{r.contactName || `+${r.contactNumber}`}</div>
                   <div style={{ fontSize: 11.5, color: C.textMuted, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{r.reason || 'Asked for a team member'} · {when(r.createdAt)}</div>
                 </div>
+                <button onClick={() => handled(r)} disabled={busy === r.id} title="Use this when you already spoke to them by call or somewhere else" style={{ height: 30, padding: '0 10px', border: `1px solid ${C.border}`, borderRadius: 6, background: C.cardBg, color: C.text, fontWeight: 600, fontSize: 12.5, cursor: 'pointer', fontFamily: FONT }}>Already handled</button>
                 <button onClick={() => accept(r)} disabled={busy === r.id} style={{ height: 30, padding: '0 12px', border: 'none', borderRadius: 6, background: '#16A34A', color: '#fff', fontWeight: 700, fontSize: 12.5, cursor: 'pointer', fontFamily: FONT }}>{busy === r.id ? '…' : 'Accept'}</button>
               </div>
             ))}

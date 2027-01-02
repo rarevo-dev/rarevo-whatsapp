@@ -14,6 +14,7 @@
 
 const { Router } = require('express');
 const pool = require('../db');
+const { endsTalk } = require('../services/teamChats');
 const { requireAction, seesAllChats } = require('../middleware/access');
 const { isAdmin } = require('../permissions');
 
@@ -83,7 +84,8 @@ const CONVERSATIONS = `
   SELECT ch.wa_number, ch.contact_number,
          min(ch.timestamp) FILTER (WHERE ch.direction = 'incoming' AND ch.message_type NOT IN ('status','reaction')) AS first_in,
          max(ch.timestamp) FILTER (WHERE ch.direction = 'incoming' AND ch.message_type NOT IN ('status','reaction')) AS last_in,
-         max(ch.timestamp) FILTER (WHERE ch.direction = 'outgoing' AND COALESCE(ch.status, '') <> 'failed') AS last_out
+         max(ch.timestamp) FILTER (WHERE ch.direction = 'outgoing' AND COALESCE(ch.status, '') <> 'failed' AND ch.message_type NOT IN ('status','reaction')) AS last_out,
+         (array_agg(ch.message_body ORDER BY ch.timestamp DESC, ch.id DESC) FILTER (WHERE ch.direction = 'incoming' AND ch.message_type NOT IN ('status','reaction')))[1] AS last_text
     FROM coexistence.chat_history ch
    WHERE ch.timestamp >= NOW() - ($1 * INTERVAL '1 day') /*SCOPE*/
    GROUP BY ch.wa_number, ch.contact_number`;
@@ -144,7 +146,8 @@ router.get('/dashboard', requireAction('dashboard.view'), async (req, res) => {
       `WITH conv AS (${CONVERSATIONS})
        SELECT count(*) FILTER (WHERE first_in IS NOT NULL)::int AS inbound_convos,
               count(*) FILTER (WHERE last_out > first_in)::int AS replied_convos,
-              count(*) FILTER (WHERE last_in IS NOT NULL AND (last_out IS NULL OR last_in > last_out))::int AS waiting
+              count(*) FILTER (WHERE last_in IS NOT NULL AND (last_out IS NULL OR last_in > last_out) AND NOT ${endsTalk('last_text')}
+                AND NOT EXISTS (SELECT 1 FROM coexistence.contacts h WHERE h.wa_number = conv.wa_number AND h.contact_number = conv.contact_number AND h.handled_at >= conv.last_in))::int AS waiting
          FROM conv`,
       [days], 'chat'
     );
