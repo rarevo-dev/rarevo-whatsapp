@@ -206,7 +206,7 @@ router.get('/auth/business/:slug', businessPageLimiter, async (req, res) => {
   }
 });
 
-// POST /api/auth/login { email, password, as, business? }. `as` is the category the person picked: admin | team |
+// POST /api/auth/login { email, password, as, business? }. `email` is their email or their login ID. `as` is the category the person picked: admin | team |
 // business | support (services/loginTypes.js). `business` is the slug of the business they picked. An ID of another
 // category or another business is refused, and the answer never says where that ID would work.
 router.post('/auth/login', authLimiter, async (req, res) => {
@@ -217,11 +217,12 @@ router.post('/auth/login', authLimiter, async (req, res) => {
   const { TYPES, loginsOf, mayUse } = require('./services/loginTypes');
   if (!Object.hasOwn(TYPES, String(as))) return res.status(400).json({ error: 'Choose how you sign in first' });
   try {
+    // `email` holds what the person typed: their email, or their login ID such as "jeevan".
+    const typed = email.trim().toLowerCase();
     const { rows } = await pool.query(
-      'SELECT * FROM coexistence.forgecrm_users WHERE email = $1',
-      [email.trim().toLowerCase()]
-    );
-    const user = rows[0];
+      'SELECT * FROM coexistence.forgecrm_users WHERE lower(email) = $1 OR lower(username) = $1', [typed]);
+    const byEmail = rows.filter(u => String(u.email || '').toLowerCase() === typed);
+    const user = byEmail.length === 1 ? byEmail[0] : rows.length === 1 ? rows[0] : null; // never guess between two people
     if (!user || !(await bcrypt.compare(password, user.password))) {
       return res.status(401).json({ error: 'Invalid credentials' });
     }
