@@ -179,7 +179,7 @@ export function AddBusinessWizard({ onClose, onCreated, onAddAnother, canPickTea
   const [step, setStep] = useState(0);
   const [category, setCategory] = useState(request?.category || '');
   const [categories, setCategories] = useState([]);
-  const [details, setDetails] = useState(request ? { ...EMPTY_DETAILS, name: request.businessName, industry: INDUSTRIES.includes(request.industry) ? request.industry : '', contactName: request.contactName, contactEmail: request.email, contactPhone: `+${request.phone}`, website: request.website || '', notes: [request.industry && !INDUSTRIES.includes(request.industry) && `Business type: ${request.industry}`, request.message, request.note].filter(Boolean).join('\n') } : EMPTY_DETAILS);
+  const [details, setDetails] = useState(request ? { ...EMPTY_DETAILS, name: request.businessName, industry: INDUSTRIES.includes(request.industry) ? request.industry : '', contactName: request.contactName, contactEmail: request.email, contactPhone: `+${request.phone}`, website: request.website || '', notes: [request.industry && !INDUSTRIES.includes(request.industry) && `Business type: ${request.industry}`, request.services?.length && `Wants: ${request.services.join(', ')}`, request.connect === 'yes' && 'Wants to connect a website or backend', request.message, request.note].filter(Boolean).join('\n') } : EMPTY_DETAILS);
   const [wa, setWa] = useState(EMPTY_WA);
   // How to connect WhatsApp: 'facebook' (client logs in with Facebook right after the business is
   // created), 'manual' (paste Cloud API IDs + token now) or 'later'.

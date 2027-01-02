@@ -41,7 +41,7 @@ test('a list is cleaned: unknown names refused, needed options added', () => {
 test('definitions match the permissions, the menu and the database default', () => {
   for (const f of F.FEATURES) for (const a of f.actions) assert.ok(ACTIONS.includes(a), `${f.key}: ${a}`);
   const menu = fs.readFileSync(path.join(__dirname, '../../frontend/src/components/Sidebar.jsx'), 'utf8');
-  const ids = [...menu.matchAll(/\{ id: '([^']+)', label/g)].map(m => m[1]).filter(id => id !== 'about');
+  const ids = [...menu.matchAll(/\{ id: '([^']+)', label/g)].map(m => m[1]).filter(id => !['about', 'services'].includes(id)); // open to every business
   assert.ok(ids.length > 15);
   for (const id of ids) {
     const f = F.FEATURES.find(x => x.key === id);

@@ -1,7 +1,7 @@
 // Shared parts of the pages people see before they sign in: home, log in, create account, connection guide.
 // They look like a chat app: green top bar, chat wallpaper, white and green bubbles with ticks.
 import { useEffect } from 'react';
-import { ArrowLeft, CheckCheck, Pencil } from 'lucide-react';
+import { ArrowLeft, Check, CheckCheck, Pencil } from 'lucide-react';
 import RarevoMark from '../../components/RarevoMark.jsx';
 import { FONT } from '../../constants.js';
 
@@ -95,4 +95,6 @@ export function SplitPage({ title, heading, text, go, children }) {
     <main className="pub-main pub-wall">{children}</main></div></PublicPage>;
 }
 /** A list to pick one answer from. */
+/** Several answers: tick, then press the button below. */
+export const Ticks2 = ({ label, items, value, onToggle }) => <div role="group" aria-label={label} style={{ borderRadius: 12, overflow: 'hidden', background: '#fff' }}>{items.map(o => { const on = value.includes(o.key); return <button key={o.key} type="button" className="pub-opt" aria-pressed={on} onClick={() => onToggle(o.key)}><span style={{ width: 26, height: 26, borderRadius: 7, flexShrink: 0, display: 'grid', placeItems: 'center', background: on ? 'var(--g)' : '#fff', boxShadow: `inset 0 0 0 2px ${on ? 'var(--g)' : '#9DB0A8'}`, color: '#fff' }}>{on && <Check size={18} strokeWidth={3} />}</span><span><b>{o.label}</b><small>{o.hint}</small></span></button>; })}</div>;
 export const Options = ({ label, items, value, onPick }) => <div role="group" aria-label={label} style={{ borderRadius: 12, overflow: 'hidden', background: '#fff' }}>{items.map(o => <button key={o.key} type="button" className="pub-opt" aria-pressed={value === undefined ? undefined : value === o.key} onClick={() => onPick(o.key)}>{o.Icon && <span className="pub-ic"><o.Icon size={22} /></span>}<span><b>{o.label}</b><small>{o.hint}</small></span></button>)}</div>;

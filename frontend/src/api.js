@@ -47,7 +47,7 @@ export const api = {
   // New business accounts: asked for on the home page, guided by the Rarevo team, approved by the super admin.
   accountRequests: {
     send: (data) => req('/public/account-requests', { method: 'POST', body: JSON.stringify(data) }),
-    list: (status = '') => req(`/account-requests?status=${status}`),
+    list: (status = '', kind = '') => req(`/account-requests?status=${status}&kind=${kind}`),
     counts: () => req('/account-requests?counts=1'),
     add: (data) => req('/account-requests', { method: 'POST', body: JSON.stringify(data) }),
     update: (id, data) => req(`/account-requests/${id}`, { method: 'PUT', body: JSON.stringify(data) }),
@@ -510,6 +510,20 @@ export const api = {
       });
     },
   },
+  // Messages asked for by the business's own website or backend.
+  appMessages: {
+    overview: () => req('/app-messages/overview'),
+    addType: (data) => req('/app-messages/types', { method: 'POST', body: JSON.stringify(data) }),
+    saveType: (id, data) => req(`/app-messages/types/${id}`, { method: 'PATCH', body: JSON.stringify(data) }),
+    removeType: (id) => req(`/app-messages/types/${id}`, { method: 'DELETE' }),
+    test: (id, phone) => req(`/app-messages/types/${id}/test`, { method: 'POST', body: JSON.stringify({ phone }) }),
+    addApp: (name) => req('/app-messages/apps', { method: 'POST', body: JSON.stringify({ name }) }),
+    saveApp: (id, isActive) => req(`/app-messages/apps/${id}`, { method: 'PATCH', body: JSON.stringify({ isActive }) }),
+    removeApp: (id) => req(`/app-messages/apps/${id}`, { method: 'DELETE' }),
+    sent: (q) => req(`/app-messages/sent?${new URLSearchParams(q)}`),
+  },
+  // A business asks the Rarevo team for a new service.
+  services: { list: () => req('/service-requests'), ask: (data) => req('/service-requests', { method: 'POST', body: JSON.stringify(data) }) },
   // Automations stay silent in chats our team started: the setting, and one chat.
   teamChats: {
     settings: () => req('/automation-settings'),

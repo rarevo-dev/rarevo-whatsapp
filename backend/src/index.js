@@ -154,6 +154,7 @@ app.use('/api', webhookRouter);
 app.use('/api', googleIntegrationsPublicRouter);
 // MCP API — authenticates via its OWN bearer middleware (not the JWT cookie)
 app.use('/api/mcp/v1', mcpApiRouter);
+app.use('/api/messages/v1', require('./routes/appMessages').apiRouter); // offers and alerts asked for by the business's own backend (own key)
 app.use('/api/otp/v1', require('./routes/otp').apiRouter); // WhatsApp login codes for the business's own website (own key)
 app.use('/api/crm/v1', crmApiRouter); // read-only external CRM API (own key + password auth)
 // Remote (Streamable HTTP) MCP connector — key in the URL path, public.
@@ -192,6 +193,8 @@ app.use('/api', recordsRouter);
 app.use('/api', require('./routes/chatImport').router); // old WhatsApp chats, by date
 app.use('/api', require('./routes/submissions').router); // answers collected by automations
 app.use('/api', require('./routes/library').router); // ready-made automations and templates
+app.use('/api', require('./routes/appMessages').adminRouter); // messages from their website or backend: settings and list
+app.use('/api', require('./routes/accountRequests').businessRouter); // a business asks for a new service
 app.use('/api', require('./routes/otp').adminRouter); // WhatsApp login codes: settings
 app.use('/api', recordsExportRouter);
 app.use('/api', reportsRouter);

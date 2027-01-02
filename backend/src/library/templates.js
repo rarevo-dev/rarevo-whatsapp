@@ -12,6 +12,7 @@ const TEMPLATES = [
   T('document_needed', 'Document needed', 'UTILITY', 'Hi {{1}}, we need your {{2}} to continue with your application. Please send it in this chat.', ['Asha', 'resume']),
   T('order_confirmed', 'Order confirmed', 'UTILITY', 'Hi {{1}}, your order {{2}} is confirmed. The expected delivery date is {{3}}. Thank you for your order.', ['Asha', 'RV-1024', '29 Dec 2026']),
   T('payment_reminder', 'Payment reminder', 'UTILITY', 'Hi {{1}}, the payment of Rs {{2}} for {{3}} is due on {{4}}. Please ignore this message if you have already paid.', ['Asha', '2,500', 'invoice 1024', '29 Dec 2026']),
+  T('account_alert', 'Alert or update', 'UTILITY', 'Hi {{1}}, there is an update about {{2}}: {{3}}. Reply here if you need help.', ['Asha', 'your account', 'your documents are approved']),
   T('feedback_request', 'Feedback request', 'MARKETING', 'Hi {{1}}, thank you for choosing us. How was your experience?', ['Asha'], { buttons: quick('Excellent', 'Good', 'Not good') }),
   T('enquiry_follow_up', 'Enquiry follow-up', 'MARKETING', 'Hi {{1}}, you asked us about {{2}}. Would you like more details or a call from our team?', ['Asha', 'website design'], { footer: 'Reply STOP to opt out', buttons: quick('More details', 'Call me') }),
   T('special_offer', 'Special offer', 'MARKETING', 'Hi {{1}}, we have a special offer for you: {{2}}. It is valid until {{3}}. Reply here to know more.', ['Asha', '20% off all services', '31 Dec 2026'], { footer: 'Reply STOP to opt out', buttons: quick('I am interested') }),

@@ -5,7 +5,7 @@
 // public lead-form endpoint, API-key clients) are not affected.
 const COOKIE = 'forgecrm_token';
 const SAFE = new Set(['GET', 'HEAD', 'OPTIONS']);
-const EXEMPT = [/^\/api\/webhook/, /^\/api\/public\//, /^\/api\/mcp\/v1/, /^\/api\/crm\/v1/, /^\/api\/otp\/v1/];
+const EXEMPT = [/^\/api\/webhook/, /^\/api\/public\//, /^\/api\/mcp\/v1/, /^\/api\/crm\/v1/, /^\/api\/otp\/v1/, /^\/api\/messages\/v1/];
 
 function allowedOrigins() {
   return [process.env.CORS_ORIGIN, process.env.APP_URL, ...(process.env.EXTRA_ALLOWED_ORIGINS || '').split(',')]

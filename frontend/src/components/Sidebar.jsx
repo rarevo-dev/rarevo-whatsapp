@@ -1,6 +1,6 @@
 import {
   Home, Zap, LayoutTemplate, MessageCircle, Users, Megaphone, Target, Image as ImageIcon, Info, Bot,
-  ClipboardList, HardDrive, Shield, Inbox, ListChecks, BarChart3, Headset, FileText, Wrench,
+  ClipboardList, HardDrive, Shield, Inbox, ListChecks, BarChart3, Headset, FileText, Wrench, Webhook, PackagePlus,
 } from 'lucide-react';
 import { OPTION_LOOK } from './OptionStatus.jsx';
 
@@ -18,6 +18,7 @@ export const NAV_ITEMS = [
   { id: 'chatbot-builder', label: 'Automations', Icon: Zap, need: ['automations.view'], group: 'Grow' },
   { id: 'ai-agent-builder', label: 'AI Agents', Icon: Bot, need: ['agents.view'], group: 'Grow' },
   { id: 'bulk-message', label: 'Broadcasts', Icon: Megaphone, need: ['campaigns.view'], group: 'Grow' },
+  { id: 'app-messages', label: 'Backend messages', Icon: Webhook, need: ['integrations.manage'], group: 'Grow' },
   { id: 'template-builder', label: 'Templates', Icon: LayoutTemplate, need: ['campaigns.view', 'campaigns.create', 'settings.edit'], group: 'Grow' },
   { id: 'marketing', label: 'Marketing', Icon: Target, need: ['automations.view', 'campaigns.view'], group: 'Grow' },
   { id: 'media-library', label: 'Media', Icon: ImageIcon, need: ['campaigns.create', 'automations.edit', 'settings.edit'], group: 'Grow' },
@@ -28,12 +29,13 @@ export const NAV_ITEMS = [
   { id: 'business-team', label: 'Team', Icon: Shield, need: ['team.view', 'team.manage', 'audit.view'], group: 'Manage' },
   { id: 'support', label: 'Support tools', Icon: Wrench, need: ['reports.view', 'team.view', 'team.manage', 'settings.edit', 'chats.reply'], group: 'Manage' },
   { id: 'business-storage', label: 'Storage', Icon: HardDrive, need: ['usage.view', 'settings.view', 'dashboard.view'], group: 'Manage' },
+  { id: 'services', label: 'New services', Icon: PackagePlus, need: ['settings.edit', 'team.manage', 'automations.edit', 'integrations.manage'], group: 'Manage' },
   { id: 'about', label: 'About Us', Icon: Info, group: 'Manage' },
 ];
 
 /** May this person open the page? Their role must allow it and the business must have the option. */
 export const canOpen = (item, { admin, actions, features }) => admin || ((!item.need || item.need.some(a => (actions || []).includes(a)))
-  && (!features || item.id === 'about' || features.includes(item.id)));
+  && (!features || item.id === 'about' || item.id === 'services' /* every business may ask for more */ || features.includes(item.id)));
 
 // What each badge counts, for screen readers and the collapsed menu's tooltip.
 const BADGE_TEXT = { chats: 'unread', 'support-desk': 'waiting for support', submissions: 'new' };

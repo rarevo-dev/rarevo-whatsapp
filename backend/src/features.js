@@ -27,6 +27,7 @@ const FEATURES = [
   { key: 'ai-agent-builder', group: 'Grow', label: 'AI Agents', hint: 'AI that answers customers', actions: ['agents.view', 'agents.edit', 'agents.logs'], goesWith: ['chats', 'integrations'] },
   { key: 'marketing', group: 'Grow', label: 'Marketing', hint: 'Ad and message results', actions: ['automations.view', 'automations.edit', ...CAMPAIGN, 'customers.view', 'customers.export'], goesWith: ['contacts', 'chatbot-builder'] },
   { key: 'bulk-message', group: 'Grow', label: 'Broadcasts', hint: 'Message many customers at once (Meta charges for these)', actions: CAMPAIGN, goesWith: ['contacts', 'template-builder', 'media-library'] },
+  { key: 'app-messages', group: 'Grow', label: 'Backend messages', hint: 'Offers, order and payment alerts from their website or backend', actions: ['integrations.manage'], goesWith: ['template-builder'] },
   { key: 'template-builder', group: 'Grow', label: 'Templates', hint: 'Messages Meta must approve', actions: ['campaigns.view', 'campaigns.create'] },
   { key: 'media-library', group: 'Grow', label: 'Media', hint: 'Saved photos and files', actions: ['campaigns.create'] },
   { key: 'reports', group: 'Reports', label: 'Reports', hint: 'Business reports and downloads', actions: ['reports.view', 'reports.export', 'analytics.view', 'usage.view'] },
@@ -45,11 +46,11 @@ const SUPPORT_TEAM = ['support-desk', 'support', 'business-team'];
 const PRESETS = [
   { key: 'basic', label: 'Reply to customers', hint: 'One person answers chats and follows leads', features: ['home', 'chats', 'contacts', 'leads', 'submissions', 'reports'] },
   { key: 'support', label: 'Support team', hint: 'Several people share the chats', features: ['home', 'chats', 'support-desk', 'support', 'business-team', 'contacts', 'leads', 'submissions', 'records', 'reports'] },
-  { key: 'marketing', label: 'Ads and offers', hint: 'Automatic replies, broadcasts and ad results', features: ['home', 'chats', 'contacts', 'leads', 'submissions', 'follow-ups', 'chatbot-builder', 'marketing', 'bulk-message', 'template-builder', 'media-library', 'reports'] },
+  { key: 'marketing', label: 'Ads and offers', hint: 'Automatic replies, broadcasts and ad results', features: ['home', 'chats', 'contacts', 'leads', 'submissions', 'follow-ups', 'chatbot-builder', 'marketing', 'bulk-message', 'app-messages', 'template-builder', 'media-library', 'reports'] },
 ];
 // What a business is for, chosen when it is added. 'otp' has its own panel; the others only start with different options.
 const CATEGORIES = [
-  { key: 'full', label: 'Full WhatsApp business', hint: 'Chats, leads, automations, broadcasts and reports', features: ['home', 'chats', 'support-desk', 'support', 'business-team', 'contacts', 'leads', 'submissions', 'records', 'follow-ups', 'chatbot-builder', 'marketing', 'bulk-message', 'template-builder', 'media-library', 'reports'] },
+  { key: 'full', label: 'Full WhatsApp business', hint: 'Chats, leads, automations, broadcasts and reports', features: ['home', 'chats', 'support-desk', 'support', 'business-team', 'contacts', 'leads', 'submissions', 'records', 'follow-ups', 'chatbot-builder', 'marketing', 'bulk-message', 'app-messages', 'template-builder', 'media-library', 'reports'] },
   ...PRESETS.map(p => ({ ...p })),
   { key: 'otp', label: 'OTP only', hint: 'Sends login codes to WhatsApp from their website, app or backend. Its own simple panel', features: ['otp', 'business-team'] },
 ];
@@ -91,7 +92,7 @@ const RULES = [
   { at: 'marketing', any: ['marketing'], read: ['chatbot-builder'] },
   { at: 'agents', any: ['ai-agent-builder'], read: ['chatbot-builder'] },
   { at: 'broadcasts category-audience whatsapp-billing', any: ['bulk-message'] },
-  { at: 'templates template-library', any: ['template-builder'], read: ['bulk-message', 'chatbot-builder', 'follow-ups'] },
+  { at: 'templates template-library', any: ['template-builder'], read: ['bulk-message', 'chatbot-builder', 'follow-ups', 'app-messages'] },
   { at: 'media-library', any: ['media-library', 'template-builder', 'bulk-message', 'chatbot-builder'], read: ['chats', 'contacts'] },
   { at: 'reports/team', any: ['support', 'business-team', 'reports'] },
   { at: 'reports', any: ['reports'] },
@@ -102,6 +103,7 @@ const RULES = [
   { at: 'categories contact-fields', any: ['settings'], read: true },
   { at: 'google-integrations', any: ['integrations', 'chatbot-builder'] },
   { at: 'ai-models', any: ['integrations'], read: ['ai-agent-builder'] },
+  { at: 'app-messages', any: ['app-messages'] },
   { at: 'otp-connection otp-usage otp-panel', any: ['integrations', 'otp'] },
   { at: 'chat-import', any: [] },
 ].flatMap(r => r.at.split(' ').map(at => ({ ...r, at }))).sort((a, b) => b.at.length - a.at.length);

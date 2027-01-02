@@ -448,7 +448,7 @@ router.post('/businesses', adminOnly, async (req, res) => {
   try {
     await client.query('BEGIN');
     if (requestId) {
-      const { rowCount } = await client.query(`SELECT 1 FROM coexistence.account_requests WHERE id = $1 AND status IN ('new','contacted','ready') FOR UPDATE`, [requestId]);
+      const { rowCount } = await client.query(`SELECT 1 FROM coexistence.account_requests WHERE id = $1 AND kind = 'account' AND status IN ('new','contacted','ready') FOR UPDATE`, [requestId]);
       if (!rowCount) throw Object.assign(new Error('This account request was already handled'), { status: 409 });
     }
     const slug = await uniqueSlug(client, name);

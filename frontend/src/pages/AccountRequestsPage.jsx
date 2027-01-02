@@ -8,7 +8,10 @@ import { AddBusinessWizard, Modal, Field, Notice, btn, inputStyle } from './Busi
 import { NEEDS, NUMBERS } from './public/ui.jsx';
 
 const STATUS = { new: ['New', '#B91C1C', '#FEF2F2'], contacted: ['Support is guiding', '#1D4ED8', '#EFF4FF'], ready: ['Ready to approve', '#92400E', '#FFF7E0'], approved: ['Account opened', '#047857', '#ECFDF5'], rejected: ['Rejected', '#52525B', '#F4F4F5'] };
+const KINDS = [['', 'Everything'], ['account', 'New businesses'], ['service', 'New services']];
+const CONNECT = { yes: 'Yes, they want it', no: 'Not needed', unsure: 'Not sure yet' };
 const TABS = [['open', 'Open'], ['new', 'New'], ['contacted', 'Guiding'], ['ready', 'Ready'], ['approved', 'Opened'], ['rejected', 'Rejected']];
+const STATUS_SERVICE = { contacted: 'We are working on it', ready: 'Nearly done', approved: 'Done' };
 export const REQUESTS_CHANGED = 'rarevo:requests-changed';
 const small = { fontSize: 14, color: C.textSecondary };
 const act = (kind, extra) => btn(kind, { height: 40, fontSize: 14, ...extra });
@@ -31,24 +34,26 @@ function AddRequest({ onClose, onSaved }) {
 
 function Request({ r, admin, onChange, onApprove, onOpenBusiness }) {
   const [note, setNote] = useState(r.note || ''); const [err, setErr] = useState(''); const [busy, setBusy] = useState(false); const [sure, setSure] = useState('');
-  const [text, color, bg] = STATUS[r.status]; const open = ['new', 'contacted', 'ready'].includes(r.status);
+  const service = r.kind === 'service'; const [text, color, bg] = service && STATUS_SERVICE[r.status] ? [STATUS_SERVICE[r.status], ...STATUS[r.status].slice(1)] : STATUS[r.status]; const open = ['new', 'contacted', 'ready'].includes(r.status);
   const run = async (fn) => { setBusy(true); setErr(''); try { await fn(); onChange(); } catch (e) { setErr(e.message); } finally { setBusy(false); setSure(''); } };
   const save = (patch) => run(() => api.accountRequests.update(r.id, patch));
-  const hello = `Hi ${r.contactName}, this is Rarevo. Thank you for your request for ${r.businessName}. When is a good time to help you with the setup?`;
+  const hello = `Hi ${r.contactName}, this is Rarevo. Thank you for your request for ${r.businessName}. When is a good time to ${service ? 'talk about it' : 'help you with the setup'}?`;
   return <article style={{ border: `1px solid ${C.border}`, borderRadius: 10, background: C.cardBg, padding: '18px 20px' }}>
-    <div style={{ display: 'flex', gap: 10, alignItems: 'center', flexWrap: 'wrap' }}><h2 style={{ margin: 0, fontSize: 18, fontWeight: 700 }}>{r.businessName}</h2><span style={{ padding: '3px 10px', borderRadius: 6, background: bg, color, fontSize: 13.5, fontWeight: 600 }}>{text}</span><span style={{ flex: 1 }} /><span style={small}>{relativeTime(r.createdAt)}{r.source === 'team' ? `, added by ${r.createdBy || 'the team'}` : ', from the home page'}</span></div>
+    <div style={{ display: 'flex', gap: 10, alignItems: 'center', flexWrap: 'wrap' }}><h2 style={{ margin: 0, fontSize: 18, fontWeight: 700 }}>{r.businessName}</h2><span style={{ padding: '3px 10px', borderRadius: 6, background: bg, color, fontSize: 13.5, fontWeight: 600 }}>{text}</span><span style={{ padding: '3px 10px', borderRadius: 6, background: '#F4F4F5', color: '#3F3F46', fontSize: 13.5, fontWeight: 600 }}>{service ? 'New service' : 'New business'}</span><span style={{ flex: 1 }} /><span style={small}>{relativeTime(r.createdAt)}{service ? ', from their account' : r.source === 'team' ? `, added by ${r.createdBy || 'the team'}` : ', from the home page'}</span></div>
     <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(190px, 1fr))', gap: '12px 24px', margin: '14px 0', fontSize: 15 }}>
-      {[['Contact', r.contactName], ['Phone', `+${r.phone}`], ['Email', r.email], ['Needs', r.categoryLabel], ['Number', NUMBERS.find(n => n.key === r.numberStatus)?.label], ['Business', [r.industry, r.website].filter(Boolean).join(', ')]].filter(x => x[1]).map(([k, v]) => <div key={k} style={{ minWidth: 0 }}><div style={{ fontSize: 13.5, color: C.textSecondary }}>{k}</div><div style={{ overflowWrap: 'anywhere', fontWeight: 500 }}>{v}</div></div>)}</div>
+      {[['Contact', r.contactName], ['Phone', `+${r.phone}`], ['Email', r.email], ...(service ? [] : [['Needs', r.categoryLabel], ['Number', NUMBERS.find(n => n.key === r.numberStatus)?.label]]), ['Connect website or backend', CONNECT[r.connect]], ['Business', [r.industry, r.website].filter(Boolean).join(', ')]].filter(x => x[1]).map(([k, v]) => <div key={k} style={{ minWidth: 0 }}><div style={{ fontSize: 13.5, color: C.textSecondary }}>{k}</div><div style={{ overflowWrap: 'anywhere', fontWeight: 500 }}>{v}</div></div>)}</div>
+    {r.services.length > 0 && <div style={{ display: 'flex', gap: 7, flexWrap: 'wrap', margin: '0 0 14px' }} aria-label="Services they want">{r.services.map(s => <span key={s} style={{ padding: '5px 11px', borderRadius: 7, background: '#ECFDF5', color: '#065F46', fontSize: 14, fontWeight: 500 }}>{s}</span>)}</div>}
     {r.message && <p style={{ margin: '0 0 14px', padding: '10px 13px', background: C.surfaceAlt, borderRadius: 8, fontSize: 15, whiteSpace: 'pre-line', overflowWrap: 'anywhere' }}>{r.message}</p>}
     {err && <Notice>{err}</Notice>}
     <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', alignItems: 'center' }}>
       <a style={linkBtn} href={`https://wa.me/${r.phone}?text=${encodeURIComponent(hello)}`} target="_blank" rel="noreferrer"><MessageCircle size={16} /> WhatsApp</a><a style={linkBtn} href={`tel:+${r.phone}`}><Phone size={16} /> Call</a><a style={linkBtn} href={`mailto:${r.email}`}><Mail size={16} /> Email</a><span style={{ flex: 1 }} />
       {r.status === 'new' && <button style={act()} disabled={busy} onClick={() => save({ status: 'contacted' })}>I am guiding them</button>}
-      {['new', 'contacted'].includes(r.status) && !admin && <button style={act('primary')} disabled={busy} onClick={() => save({ status: 'ready' })}>Ready, tell the super admin</button>}
-      {r.status === 'ready' && !admin && <span style={small}>The super admin was told.</span>}
-      {open && admin && <><button style={act()} disabled={busy} onClick={() => (sure === 'reject' ? save({ status: 'rejected' }) : setSure('reject'))}>{sure === 'reject' ? 'Yes, reject' : 'Reject'}</button><button style={act('primary')} disabled={busy} onClick={() => onApprove(r)}>Approve and open account</button></>}
+      {service && open && <button style={act('primary')} disabled={busy} onClick={() => save({ status: 'approved' })}>It is ready, tell the business</button>}
+      {!service && ['new', 'contacted'].includes(r.status) && !admin && <button style={act('primary')} disabled={busy} onClick={() => save({ status: 'ready' })}>Ready, tell the super admin</button>}
+      {!service && r.status === 'ready' && !admin && <span style={small}>The super admin was told.</span>}
+      {open && admin && <><button style={act()} disabled={busy} onClick={() => (sure === 'reject' ? save({ status: 'rejected' }) : setSure('reject'))}>{sure === 'reject' ? 'Yes, reject' : 'Reject'}</button>{!service && <button style={act('primary')} disabled={busy} onClick={() => onApprove(r)}>Approve and open account</button>}</>}
       {r.status === 'rejected' && admin && <button style={act()} disabled={busy} onClick={() => save({ status: 'new' })}>Open again</button>}
-      {r.businessId && admin && <button style={act()} onClick={() => onOpenBusiness(r.businessId)}>Open {r.createdBusiness || 'business'}</button>}
+      {(r.businessId || r.forBusinessId) && admin && <button style={act()} onClick={() => onOpenBusiness(r.businessId || r.forBusinessId)}>Open {r.createdBusiness || r.businessName}</button>}
       {!open && admin && <button style={act()} disabled={busy} onClick={() => (sure === 'delete' ? run(() => api.accountRequests.remove(r.id)) : setSure('delete'))}><Trash2 size={15} /> {sure === 'delete' ? 'Yes, erase these details' : 'Erase'}</button>}
     </div>
     {open && <div style={{ display: 'flex', gap: 8, marginTop: 12, flexWrap: 'wrap' }}><input aria-label={`Note about ${r.businessName}`} placeholder="Note for our team" value={note} onChange={e => setNote(e.target.value)} style={{ ...inputStyle, height: 40, fontSize: 14, flex: '1 1 220px', width: 'auto' }} />{note !== (r.note || '') && <button style={act()} disabled={busy} onClick={() => save({ note })}>Save note</button>}</div>}
@@ -58,18 +63,18 @@ function Request({ r, admin, onChange, onApprove, onOpenBusiness }) {
 
 export default function AccountRequestsPage({ user, onOpenBusiness, onNavigate }) {
   const admin = user?.role === 'admin';
-  const [tab, setTab] = useState('open'); const [d, setD] = useState(null); const [err, setErr] = useState(''); const [modal, setModal] = useState(null);
-  const load = useCallback(() => api.accountRequests.list(tab).then(r => { setD({ ...r, tab }); setErr(''); }).catch(e => setErr(e.message)), [tab]);
+  const [tab, setTab] = useState('open'); const [kind, setKind] = useState(''); const [d, setD] = useState(null); const [err, setErr] = useState(''); const [modal, setModal] = useState(null);
+  const load = useCallback(() => api.accountRequests.list(tab, kind).then(r => { setD({ ...r, tab: tab + kind }); setErr(''); }).catch(e => setErr(e.message)), [tab, kind]);
   useEffect(() => { load(); }, [load]);
   const changed = () => { load(); window.dispatchEvent(new Event(REQUESTS_CHANGED)); };
   const n = d?.counts || {}; const count = (k) => (k === 'open' ? (n.new || 0) + (n.contacted || 0) + (n.ready || 0) : n[k] || 0);
   return <div style={{ padding: 'clamp(16px, 3vw, 30px)', fontFamily: FONT, color: C.text, width: '100%', maxWidth: 1180, margin: '0 auto' }}>
-    <div style={{ display: 'flex', gap: 12, flexWrap: 'wrap', alignItems: 'center', marginBottom: 18 }}><div style={{ flex: '1 1 260px' }}><h1 style={{ margin: 0, fontSize: 26, fontWeight: 700 }}>Account requests</h1><div style={{ ...small, marginTop: 3 }}>{admin ? 'Approve a request to open the business and choose what it may use.' : 'Guide the customer, then tell the super admin that it is ready.'}</div></div>
+    <div style={{ display: 'flex', gap: 12, flexWrap: 'wrap', alignItems: 'center', marginBottom: 18 }}><div style={{ flex: '1 1 260px' }}><h1 style={{ margin: 0, fontSize: 26, fontWeight: 700 }}>Requests</h1><div style={{ ...small, marginTop: 3 }}>{admin ? 'New businesses to approve, and new services that your businesses ask for.' : 'Contact the customer and guide them. The super admin approves new businesses.'}</div></div>
       <button style={act()} onClick={() => onNavigate('connect-guide')}><BookOpen size={16} /> Connection guide</button><button style={act('primary')} onClick={() => setModal({ type: 'add' })}><Plus size={16} /> Add request</button></div>
-    <div role="group" aria-label="Show" style={{ display: 'flex', gap: 8, flexWrap: 'wrap', marginBottom: 16 }}>{TABS.map(([k, t]) => <button key={k} aria-pressed={tab === k} onClick={() => setTab(k)} style={act('ghost', tab === k ? { background: C.primaryLight, borderColor: C.primary, color: C.primary } : {})}>{t} {count(k)}</button>)}</div>
+    <div role="group" aria-label="Show" style={{ display: 'flex', gap: 8, flexWrap: 'wrap', marginBottom: 16 }}><select aria-label="Kind of request" value={kind} onChange={e => setKind(e.target.value)} style={{ ...inputStyle, width: 'auto', height: 40, fontSize: 14 }}>{KINDS.map(([k, t]) => <option key={k} value={k}>{t}</option>)}</select>{TABS.map(([k, t]) => <button key={k} aria-pressed={tab === k} onClick={() => setTab(k)} style={act('ghost', tab === k ? { background: C.primaryLight, borderColor: C.primary, color: C.primary } : {})}>{t} {count(k)}</button>)}</div>
     {err && <Notice>{err}</Notice>}
-    {!d || d.tab !== tab ? !err && <div style={{ ...small, padding: 40, textAlign: 'center' }}>Loading requests…</div> : d.items.length ? <div style={{ display: 'grid', gap: 12 }}>{d.items.map(r => <Request key={`${r.id}-${r.updatedAt}`} r={r} admin={admin} onChange={changed} onApprove={(x) => setModal({ type: 'approve', r: x })} onOpenBusiness={onOpenBusiness} />)}</div>
-      : <div style={{ border: `1px solid ${C.border}`, borderRadius: 10, background: C.cardBg, padding: '44px 20px', textAlign: 'center', ...small }}><div style={{ fontSize: 17, fontWeight: 700, color: C.text, marginBottom: 5 }}>No requests here</div>When someone fills in Create account on the home page, it appears here and you get a notification.</div>}
+    {!d || d.tab !== tab + kind ? !err && <div style={{ ...small, padding: 40, textAlign: 'center' }}>Loading requests…</div> : d.items.length ? <div style={{ display: 'grid', gap: 12 }}>{d.items.map(r => <Request key={`${r.id}-${r.updatedAt}`} r={r} admin={admin} onChange={changed} onApprove={(x) => setModal({ type: 'approve', r: x })} onOpenBusiness={onOpenBusiness} />)}</div>
+      : <div style={{ border: `1px solid ${C.border}`, borderRadius: 10, background: C.cardBg, padding: '44px 20px', textAlign: 'center', ...small }}><div style={{ fontSize: 17, fontWeight: 700, color: C.text, marginBottom: 5 }}>No requests here</div>Requests from Create account on the home page, and from New services inside a business, appear here. You also get a notification.</div>}
     {modal?.type === 'add' && <AddRequest onClose={() => setModal(null)} onSaved={changed} />}
     {modal?.type === 'approve' && <AddBusinessWizard request={modal.r} canPickTeam onClose={() => setModal(null)} onCreated={changed} />}
   </div>;

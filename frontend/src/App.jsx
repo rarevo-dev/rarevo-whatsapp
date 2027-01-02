@@ -8,6 +8,8 @@ import LoginGate, { loginPath } from './components/LoginGate.jsx';
 import PublicHome from './pages/public/HomePage.jsx';
 import CreateAccount from './pages/public/CreateAccount.jsx';
 import ConnectGuide from './pages/public/ConnectGuide.jsx';
+import BackendMessagesPage from './pages/BackendMessagesPage.jsx';
+import ServicesPage from './pages/ServicesPage.jsx';
 import AccountRequestsPage, { REQUESTS_CHANGED } from './pages/AccountRequestsPage.jsx';
 import SetupWizard from './components/SetupWizard.jsx';
 import AccountAlerts from './components/Topbar.jsx';
@@ -50,7 +52,7 @@ const VALID_PAGES = new Set([
   'home', 'chatbot-builder', 'template-builder', 'chats', 'records',
   'contacts', 'bulk-message', 'admin-settings', 'media-library', 'about',
   'ai-agent-builder', 'businesses', 'team', 'health', 'storage', 'business-storage', 'business-team', 'leads',
-  'follow-ups', 'marketing', 'reports', 'platform-reports', 'customer', 'support', 'support-desk', 'submissions', 'otp', 'account-requests',
+  'follow-ups', 'marketing', 'reports', 'platform-reports', 'customer', 'support', 'support-desk', 'submissions', 'otp', 'account-requests', 'app-messages', 'services',
 ]);
 
 // Pages that work without a selected business (platform level).
@@ -310,7 +312,7 @@ export default function App() {
     const loaded = business && Number(business.id) === Number(businessId);
     if (!loaded && (page === 'otp' || page === 'home')) return <div style={{ padding: 40, fontFamily: FONT, fontSize: 14, color: C.textSecondary }}>Loading…</div>;
     if (loaded && business.category === 'otp') return <>
-      <OtpWorkspace key={businessId} frame={{ ...frame, userMenu: { ...frame.userMenu, onErrors: null } }} business={business} user={user} bizActions={bizActions || []} section={page === 'business-team' ? 'team' : page === 'otp' ? subParts[0] : 'overview'} navigate={navigate} />
+      <OtpWorkspace key={businessId} frame={{ ...frame, userMenu: { ...frame.userMenu, onErrors: null } }} business={business} user={user} bizActions={bizActions || []} section={page === 'business-team' ? 'team' : page === 'services' ? 'services' : page === 'otp' ? subParts[0] : 'overview'} navigate={navigate} />
       {pwOpen && <ChangePasswordModal onClose={() => setPwOpen(false)} onChanged={() => setUser(u => (u ? { ...u, mustChangePassword: false } : u))} />}
     </>;
   }
@@ -334,6 +336,8 @@ export default function App() {
       case 'records': return <RecordsPage navigate={navigate} />;
       case 'team': return <TeamPage user={user} navigate={navigate} />;
       case 'health': return <HealthPage user={user} navigate={navigate} subParts={subParts} onOpenBusiness={openBusiness} />;
+      case 'app-messages': return <BackendMessagesPage />;
+      case 'services': return <ServicesPage />;
       case 'account-requests': return <AccountRequestsPage user={user} onOpenBusiness={openBusiness} onNavigate={navigate} />;
       case 'home': return <HomePage user={user} onPageChange={setPage} options={options} canOpenPage={canOpenPage} />;
       case 'chats': return <ChatsPage subParts={subParts} navigate={navigate} user={user} />;
@@ -355,7 +359,7 @@ export default function App() {
       brand={platformView ? { sub: isPlatformAdmin ? 'Super admin' : 'All businesses' } : { name: business?.name || 'Loading…', logoUrl: business?.logoUrl, sub: business?.accounts?.[0]?.displayPhoneNumber ? `+${business.accounts[0].displayPhoneNumber}` : 'WhatsApp not connected' }}
       groups={platformView ? [{ items: [
         { key: 'businesses', label: 'Businesses', Icon: Building2 },
-        ...(isPlatformAdmin || user.isStaff ? [{ key: 'account-requests', label: 'Account requests', Icon: UserPlus, badge: openRequests, badgeText: 'waiting' }] : []),
+        ...(isPlatformAdmin || user.isStaff ? [{ key: 'account-requests', label: 'Requests', Icon: UserPlus, badge: openRequests, badgeText: 'waiting' }] : []),
         ...(isPlatformAdmin ? [{ key: 'team', label: 'Team', Icon: UserCog }, { key: 'platform-reports', label: 'Reports', Icon: BarChart3 }, { key: 'storage', label: 'Storage', Icon: HardDrive }] : []),
         { key: 'health', label: 'Errors and problems', Icon: AlertTriangle },
         ...(isPlatformAdmin ? [{ key: 'admin-settings/users', label: 'All users', Icon: Users }] : []),
